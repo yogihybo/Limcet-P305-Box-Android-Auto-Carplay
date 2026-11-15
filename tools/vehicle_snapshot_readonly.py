@@ -23,7 +23,7 @@ Writes <out>/regs.txt (raw OpenOCD output), <out>/sram.bin, and prints the
 decoded CAN filter IDs with a self-check against the four silicon-read IDs.
 
 Usage:
-  python3 tools/vehicle_snapshot_readonly.py [--out DIR]
+  python3 tools/vehicle_snapshot_readonly.py [--label NAME] [--out DIR]
   python3 tools/vehicle_snapshot_readonly.py --decode DIR   # re-decode a capture
 """
 import argparse
@@ -44,6 +44,8 @@ FIRST = [
     ("CAN1 filter banks 0-27", 0x40006640, 56),
     ("CAN1 MCR..BTR", 0x40006400, 8),
     ("CAN2 MCR..BTR", 0x40006800, 8),
+    ("CAN1 TX/RX mailboxes", 0x40006580, 20),
+    ("CAN2 TX/RX mailboxes", 0x40006980, 20),
 ]
 REST = [
     ("RCC CR..AHBRSTR", 0x40021000, 11),
@@ -76,6 +78,10 @@ REST = [
     ("NVIC ISER", 0xE000E100, 3),
     ("NVIC IPR", 0xE000E400, 17),
     ("SCB CPUID..BFAR", 0xE000ED00, 15),
+    ("DBGMCU IDCODE, CR", 0xE0042000, 2),
+    ("PWR CR, CSR", 0x40007000, 2),
+    ("BKP DR1-DR42 area", 0x40006C00, 48),
+    ("RTC", 0x40002800, 10),
 ]
 LAST = [
     ("again: CAN1 filter banks 0-1", 0x40006640, 4),
@@ -156,16 +162,47 @@ def decode(text):
     return 0
 
 
+def decode_sram(path):
+    """Key factory-app state from the SRAM capture."""
+    if not os.path.exists(path):
+        return
+    b = open(path, "rb").read()
+    flags = 0x200001BC - 0x20000000
+    print("\nFactory app state (SRAM)")
+    print(f"  power state 0x200007E8 = {b[0x7E8]}   board variant 0x200001F2 = {b[0x1F2]}")
+    print(f"  flags 0x200001BC: +2 reverse = {b[flags + 2]}   +0xA left = {b[flags + 0xA]}   "
+          f"+9 right = {b[flags + 9]}   +0xB hazard = {b[flags + 0xB]}")
+    print(f"  setting 0x200001BC+0x44 (side camera on left indicator) = {b[flags + 0x44]}")
+    # CAN receive ring: 15 x 20-byte CanRxMsg at 0x20000270, head index at +0x12D
+    ring = 0x270
+    print(f"  CAN receive ring (head index {b[ring + 0x12D]}):")
+    seen = {}
+    for k in range(15):
+        m = b[ring + 20 * k: ring + 20 * k + 20]
+        sid = int.from_bytes(m[0:4], "little")
+        if m[8] == 0 and sid and sid < 0x800:
+            seen.setdefault(sid, []).append(m[11:11 + min(m[10], 8)].hex(" "))
+    for sid in sorted(seen):
+        print(f"    0x{sid:03X} x{len(seen[sid])}  last data {seen[sid][-1]}")
+    if not seen:
+        print("    (no standard-ID frames)")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", default=os.path.join(
         ROOT, "hardware", "MCU", "live_dumps",
         "vehicle_snapshot_" + datetime.datetime.now().strftime("%Y-%m-%d_%H%M%S")))
+    ap.add_argument("--label", default="", help="suffix for the output directory, e.g. reverse_left")
     ap.add_argument("--decode", metavar="DIR", help="decode an existing capture")
     args = ap.parse_args()
 
+    if args.label and not args.decode:
+        args.out += "_" + args.label
     if args.decode:
-        return decode(open(os.path.join(args.decode, "regs.txt")).read())
+        rc = decode(open(os.path.join(args.decode, "regs.txt")).read())
+        decode_sram(os.path.join(args.decode, "sram.bin"))
+        return rc
 
     os.makedirs(args.out, exist_ok=True)
     sram_path = os.path.join(args.out, "sram.bin")
@@ -189,7 +226,9 @@ def main():
           (f", sram.bin ({os.path.getsize(sram_path)} bytes)" if os.path.exists(sram_path) else ", NO sram.bin"))
     if "Error" in text:
         print("[!] OpenOCD reported errors -- see regs.txt")
-    return decode(text)
+    rc = decode(text)
+    decode_sram(sram_path)
+    return rc
 
 
 if __name__ == "__main__":

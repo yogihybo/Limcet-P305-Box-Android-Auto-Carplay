@@ -52,17 +52,23 @@ Headline real findings, each with much more detail in that doc:
   tracing the real firmware's own `.data` init table to its flash source
   bytes -- real algorithm, real key, real (weak, ~32-bit effective)
   entropy, all in `tea_crypto.h`/`.c`.
-- **`CMD 0x84`, `0x87`, `0x85`, `0xFF`** are all now implemented against
-  their real disassembled handlers, including a genuinely surprising one:
-  `CMD 0x84` ("Audio Route") sends real `AT+AUDROUTE=1`/`=2` over a
-  second UART (`USART3`, real pins PB10/PB11) and drives the exact same
-  GPIOC13/PC2 relay `CMD 0xA0 id=0x11` does.
+- **Prado command set (2026-11-17):** the app now follows the Prado's own
+  `Limcet-V1.0-1302` firmware, not the Volvo reference. It handles only
+  `0x81`, `0x82`, `0xA0`, `0xFF` and `0xE1`. `0x84`/`0x85`/`0x87`/`0x88`
+  (audio route, AT relay, TEA challenge) are Volvo-only and ignored.
+  `CMD 0xA0` ID `0x00` sets the camera mode (1 → 1, 2 → 2, else 0), which
+  gates the CMD `0x01` reverse bit; ID `0x11` is ignored, as on the Prado.
+  The rear DIP switch is reported as CMD `0x30`, and reverse comes only
+  from CAN. Still different from the factory: the Task 5 camera relay
+  outputs (PC12/PB8 on reverse in factory-camera mode; PC15/PC10/PA15 for
+  IDs `0x0F`/`0x10`), and ID `0x09`'s PB9 wired reverse input. See
+  `docs/MCU_COMMAND_REFERENCE.md`'s "Prado MCU: ground truth" section.
 - **The full real `CMD 0xA0` settings list was cross-referenced against
   the actual stock vendor app** (`MCUAdapter_BoxP300` in
   `usr/lib/libMcuCenter.so`) -- every populated item index matched to its
   real display label and its real MCU-side effect. `id=0x11`'s real
   vendor-assigned meaning is **"Microphone,"** not camera-related as
-  earlier guessed.
+  earlier guessed (on the Prado, the MCU ignores it).
 - The Toyota Prado 150 CAN IDs below (`0x3C4`/`0x025`/`0x127`) were
   **never actually disassembly-derived** -- they don't appear in any of
   this project's three real reference firmware binaries' own CAN

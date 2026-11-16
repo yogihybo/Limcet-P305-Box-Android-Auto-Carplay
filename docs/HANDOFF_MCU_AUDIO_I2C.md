@@ -1,6 +1,16 @@
 # Engineering Handoff: MCU Signals, Audio Pipeline & BD37033 Hardware I2C
 
 **Date**: August 27, 2026  
+
+> **Superseded in two places (2026-11-17), see `MCU_COMMAND_REFERENCE.md`'s "Prado MCU: ground truth":**
+> - **Microphone:** the `GPIOB Pin 6` mux and `CMD 0xA0 [0x09]` come from the Volvo build
+>   (`can_app.bin`). The Prado's own MCU firmware has no microphone switching; ID `0x09`
+>   selects a PB9 wired reverse input there, which is why the factory-microphone toggle
+>   never worked.
+> - **BD37033:** a later scan found no ACK on any SoC bus, including hardware I2C0
+>   (`docs/1.6_BD37033.md` section 16). The chip is driven by the **MCU** over its own I2C1
+>   (PB6/PB7) on board variant 3 (`docs/1.6_BD37033.md` sections 17–21,
+>   `MCU_FIRMWARE_VERIFIED_FINDINGS.md` sections 43, 50).
 **Status**: `master` branch up-to-date and verified on commit `57c94fb4`
 
 ---

@@ -359,6 +359,10 @@ int main() {
         bool oemMic = core::default_store().get_bool("OEMMicrophone", false, "Audio");
         // Vendor stock protocol (libMcuCenter.so / MCUAdapter_BoxP300):
         // CMD 0xA0 id=0x11 (Microphone): 0=OEM Microphone, 1=AfterMarket Microphone.
+        // The Prado's own MCU firmware ignores ID 0x11 and has no microphone
+        // switching at all, so this has no effect on the Prado -- which is why
+        // the factory microphone never worked (MCU_COMMAND_REFERENCE.md,
+        // "Prado MCU: ground truth"). Kept for other boards.
         hal::send_mcu_setting(0x11, oemMic ? 0 : 1);
         std::printf("%s [HAL:MCU] Synced hardware settings to MCU (Camera: %s, Mic: %s [0x11, %d])\n",
                     core::log_timestamp().c_str(),

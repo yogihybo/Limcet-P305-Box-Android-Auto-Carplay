@@ -1,20 +1,54 @@
 # MCU UART Command Reference — canonical, cross-checked
 
-> ⚠️ **Scope note (added 2026-09-15)**: every MCU-side ✅ CONFIRMED row below was
-> derived from `hardware/MCU/can_app.bin`, a generic `DCn32-VOLVO-V2.10-20240909`
-> reference build -- **not** this vehicle's own real firmware (see
-> `docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md`'s scope clarification for the full
-> detail). This project now holds a real, hardware-verified dump of the actual
-> firmware running on this vehicle's MCU (`Limcet-V1.0-1302`), and a first
-> re-check against it -- `docs/MCU_LIMCET_DISPATCH_RECHECK_2026-09-15.md` --
-> found the real SoC->MCU dispatch table has only 5 entries (`0x81, 0x82, 0xA0,
-> 0xFF, 0xE1`; no `0x84`/`0x85`/`0x87`/`0x88`), and found strong (but not yet
-> hardware-confirmed) evidence that the surviving command *numbers* may not map
-> to the same handlers this doc describes below -- e.g. settings-sync-shaped
-> code was found reachable via wire byte `0xFF` in the real firmware, not
-> `0xA0`. Read that doc before relying on this one's MCU-side rows for
-> anything real-vehicle-relevant; the SoC-side (`libMcuCenter.so`) rows below
-> are unaffected (that binary's provenance was never in question).
+> ⚠️ **Read this first (updated 2026-11-17).** Most of the MCU-side detail further down
+> this doc was traced in `hardware/MCU/can_app.bin`, the generic `DCn32-VOLVO` reference
+> build, **not** the Prado's own firmware. The Prado runs `Limcet-V1.0-1302`, which this
+> project now has as a verified reconstruction. The section directly below is the
+> **ground truth for the Prado**, traced in that firmware
+> (`MCU_FIRMWARE_VERIFIED_FINDINGS.md` sections 44, 50 and 51). Where anything later in
+> this doc disagrees with it, this section wins. The SoC-side rows (stock
+> `libMcuCenter.so`) are unaffected.
+
+## Prado MCU (`Limcet-V1.0-1302`): ground truth
+
+**MCU → SoC.** Ten commands, all sent through `0x08006668`:
+
+| Cmd | Payload | `custom_ui` |
+|---|---|---|
+| `0x01` | `byte0`: bit 0 = 1, bit 1 = lights, bit 2 = reverse (only while camera mode = 0, see `0xA0` ID `0x00`), bit 4 = 1, bit 7 = flag `+8` in camera mode 2. Bytes 1–5 = 0. Typical values `0x11`, `0x13` (lights), `0x15` (reverse) | lights + reverse |
+| `0x02` | `[keycode, state]`. Keys 9/12 with state 2 toggle the factory/aftermarket screen inside the MCU instead of being sent; no keys are sent while in factory-screen mode; keys `0x40`/`0x41` are rate-limited | keys |
+| `0x04` | rear radar `[L0, L1, L2, L3, 0, 0]` | logged only |
+| `0x05` | front radar, same layout | logged only |
+| `0x0A` | steering `[direction, magnitude lo, magnitude hi]`, magnitude = raw × 20, clamped to `0xA00` | logged only |
+| `0x12` | `[1 aftermarket / 2 factory LCD, state, 0]`, or `[1, 0x11]` when the side camera switches the video; not sent while reversing | LCD mode |
+| `0x20` | touch `[x lo, x hi, y lo, y hi, state]` | touch |
+| `0x30` | rear DIP switch: `[0x00, variant]` (variant 0–3) and `[0x0C, 0x6A + n]` (display profile). **Not** battery voltage | DIP Switches row |
+| `0x40` | one byte, `0x200001BC+0` | logged only |
+| `0x7F` | version, 16 bytes `Limcet-V1.0-1302` | version |
+
+There is no `0x03`, `0x06`, `0x21`/`0x22`, `0x60` or `0xE2`/`0xE4` sender in this firmware.
+
+**SoC → MCU.** The dispatch table at `0x0800B98C` has exactly five entries: `0x81` (handshake; the reply includes `0x01`, `0x40`, `0x30`, `0x12`, `0x7F`), `0x82` (app mode: 1 = aftermarket/touch polled, else 2), `0xA0` (settings, below), `0xFF` (sub-ID `0x7F` queues a CAN frame; 0–9 are no-ops) and `0xE1` (enter the bootloader for an update). **`0x84`, `0x85`, `0x87` and `0x88` are ignored**; there is no AT relay and USART3 is never enabled (its init at `0x08008306` is never called).
+
+**CMD `0xA0` settings** (`[id, value]`, handler `0x08006468`, jump table for IDs `0x00`–`0x10`):
+
+| ID | Stored at `0x200001BC+` | Prado effect |
+|---|---|---|
+| `0x00` | `0x3B` (1 → 1, 2 → 2, else 0) | **Camera type.** 1 = factory/OEM camera: while reversing, Task 5 (`0x0800700C`) drives PC12 and PB8 (the OEM camera relay), and CMD `0x01` stops reporting reverse. 0 = aftermarket. |
+| `0x07`, `0x08` | `0x3A`, `0x39` | stored, nothing reads them |
+| `0x09` | `0x38` | **Wired reverse input.** When 1, reverse comes from PB9 (active low, debounced, `0x080086B0`) and the CAN reverse handlers stand down. The stock label "Reversing mode" is correct here; the "microphone mux" meaning is Volvo-only. |
+| `0x0A` | `0x3C` (clamped to 9) | stored, nothing reads it |
+| `0x0B`, `0x0C` | `0x3D`/`0x3E`, `0x40` | front-camera switching with a timer, Task 5 |
+| `0x0D` | `0x42` | stored, nothing reads it |
+| `0x0F` | `0x43` | when 1 (and powered), Task 5 switches the video (PC15, PC10, PA15) |
+| `0x10` | `0x44` | when 1, the **left indicator** switches the video the same way (side camera) |
+| `0x01`–`0x06`, `0x0E`, ≥ `0x11` | — | ignored. **ID `0x11` (stock "Microphone"/"Video Source") does nothing on the Prado** — which is why the factory-microphone toggle never worked. |
+
+The Prado firmware has no microphone switching at all. The stock app's microphone row actually sends ID `0x00`, the camera type.
+
+**Rear DIP switch** (section 50): PC11/PA10 give the variant (touch protocol; variant 3 = the MCU initialises the BD37033 over I2C1), PA8/PC9/PC8 give the display profile.
+
+---
 
 **Supersedes**: `docs/historical/1.3_MCU_ADAPTERS.md` and `docs/historical/1.3.1_MCU_FIRMWARE_DECOMPILATION.md`
 (both archived to `docs/historical/`, 2026-08-31) — those two docs and this project's own
@@ -125,12 +159,12 @@ its own competing claim.
 | `0x05` | Radar-family telemetry, sibling of `CMD 0x04` — theory now resolved in favor of radar over HVAC | Full re-trace of the handler (`0x38190`) settles the old conflict: it builds a 4-byte `QByteArray`, one byte per `payload[0..3]`, each range-checked against the exact same `cmp X,#15`/`cmp Y,#29` clamp pattern `CMD 0x04`'s `transRadarLevel()`-family classification uses — structurally identical to `CMD 0x04`'s handler, not anything resembling `CMD 0x03`'s `AirConditionDlg` bitfield path. Posts `MsnEvent(app=0x191, type=0x5018)` — **one less than `CMD 0x04`'s `0x5019`**, i.e. an adjacent event-type constant in the same family. Real evidence now favors "front/secondary radar channel, sibling to `CMD 0x04`'s rear radar" over the old HVAC theory; zero live captures still exist either way, so this is a disassembly-only resolution, not hardware-confirmed. | 🟡 resolved by disassembly, no live capture yet |
 | `0x06` | Vehicle dynamics/safety bitfield, real structure now traced beyond "bit positions confirmed" | Handler (`0x38360`) builds a `QBitArray(8)` from `payload[1]` (byte `[3]`) — each of its 8 bits tested independently (`asr`/`tst` per bit) and packed as one `setParams()` argument, i.e. genuinely 8 independent boolean flags, not a single code. A **second, separate 4-bit field** is built from `payload[2]` (byte `[4]`) bits `4`-`7`, but re-packed in a non-obvious order (final nibble = `bit6`\|`bit7`<<1\|`bit4`<<2\|`bit5`<<3) into the other `setParams()` argument — this is a **repacked small code, not 4 independent flags**, correcting the old "bit `4`=Parking Brake / `5`=Footbrake / `6`=Turn Signals / `7`=Reverse" guess table, which assumed 4 independent booleans at those positions. Posts `MsnEvent(app=0x190, type=0x501A)`. Exact semantic labels for either field still unconfirmed — would need the real consumer in `MsnCoreApp` traced next. | 🟡 partial, structure now precise |
 | `0x07` | Confirmed hard no-op, not a real command on this adapter | Ruled out by the exhaustive dispatch-chain trace above (`0x370d4`) — `0x07` is not one of the 14 values `MCUAdapter_BoxP300::onRecvMcuProtocol` branches on, so it falls straight through to the shared no-op epilogue (`0x37348`) exactly like `0x00`/`0x40`. Corrects the old "not resolved, single never-cross-checked source" status, which had left open the possibility this was a real, unexplored command. | ✅ confirmed no-op |
-| `0x0A` | Steering angle / reverse trajectory | `byte[3]` bit `0` = direction (confirmed), `byte[4..5]` = 16-bit magnitude scaled to a signed angle (position confirmed, scale factor not cracked) | ✅ confirmed |
+| `0x0A` | Steering angle / reverse trajectory | `byte[3]` bit `0` = direction (confirmed), `byte[4..5]` = 16-bit magnitude. Prado MCU: magnitude = raw × 20, clamped to `0xA00` (`0x08006942`) | ✅ confirmed |
 | `0x12` | Reverse-gear-adjacent, real payload structure but NOT a reliable reverse-gear signal — see the [reverse-gear conflict](#the-reverse-gear-command-conflict--the-one-that-actually-matters-right-now) section, superseded 2026-09-02 by the [CRITICAL](#critical-2026-09-02-cmd-0x12-confirmed-unreliable-on-real-hardware----fires-from-headlights-alone-no-gear-change) findings further down | `payload[0]` = `0x01` entering / `0x02` exiting; only semantically meaningful in the real vendor app when `payload[1]==0x11` (every captured frame so far has `0x04` or `0x01` instead — a hard no-op per stock software, see the full trace further down) | ⚠️ confirmed unreliable |
 | `0x20` | Touch coordinate report | X = `(payload[1]<<8)\|payload[0]`, Y = `(payload[3]<<8)\|payload[2]`, native `0`-`800`/`0`-`480` px, all confirmed. All-zero payload = release, confirmed. `payload[4]` (bit `7`) values `1`/`2` possibly distinguish touch-down vs. move, but `custom_ui` never branches on it and down/move/release all already work correctly via the `touch_pressed_` + coordinate-change state machine — stays unconfirmed, not a real gap. | ✅ confirmed, most rigorously verified finding in the corpus |
 | `0x21`/`0x22` | Not resolved — hypothesis: multi-touch/gesture dispatcher | Real dispatch mechanism now confirmed (`0x37514`): both values route through a genuine virtual-function call (vtable slot `0xf8`) on an internal static object pointer, guarded by a null check — a deliberate dispatch to *something*, not dead code, but which class that pointer resolves to at runtime wasn't pinned down (the slot itself is populated by relocation-free, purely-local PIC addressing, so no symbol name is attached statically; would need the setter of that static pointer traced next). Scanned all 5 known firmware images for the MCU-side counterpart, no hit resembling an outbound frame. | ❌ unconfirmed target class, ✅ confirmed real (non-dead) dispatch |
-| `0x30` | Arkdata display-profile selector | `payload[0]==0x0C` is the only handled sub-type, everything else a silent no-op | ✅ confirmed (`/msnprofile/arkdata.ini`) |
-| `0x40` | Fires once during the startup telemetry burst | `len=1`, payload never inspected | 🟡 SoC-side no-op confirmed, MCU-side purpose unconfirmed |
+| `0x30` | Arkdata display-profile selector (SoC side) | `payload[0]==0x0C` is the only sub-type the stock app acts on. **Prado MCU: rear DIP-switch report, `[0x00, variant]` and `[0x0C, 0x6A+n]` — see the ground-truth section** | ✅ confirmed (`/msnprofile/arkdata.ini`) |
+| `0x40` | Fires once during the startup telemetry burst | `len=1`, payload never inspected. Prado MCU sends `0x200001BC+0` | 🟡 SoC-side no-op confirmed |
 | `0x60` | `CMD 0x88` TEA-challenge reply opcode | The decrypted reply's real content — see `MCU_FIRMWARE_VERIFIED_FINDINGS.md`'s `0x88` trace | ✅ confirmed |
 | `0x7F` | MCU version report | `payload[0..27]` = 28-byte ASCII string; `/tmp/mcu_version` is separately hardcoded, not sourced live | ✅ confirmed |
 | `0xE2`/`0xE4` | Firmware-update handshake | Cited strings: `"End Update Mcu!"`, `"recv update packageid:"` | ✅ confirmed — not implemented anywhere in this project |
@@ -139,7 +173,7 @@ its own competing claim.
 
 ## SoC → MCU (commands the SoC sends)
 
-The real inbound dispatch table (`0x0800B9E4` in `can_app.bin`) has exactly **9 entries** —
+**Prado: five entries only (`0x81`, `0x82`, `0xA0`, `0xFF`, `0xE1`) — see the ground-truth section; the rows below for `0x84`/`0x85`/`0x87`/`0x88` are Volvo-only.** The Volvo (DCn32) inbound dispatch table (`0x0800B9E4` in `can_app.bin`) has exactly **9 entries** —
 this set is closed and double-checked (cross-referenced between two independent disassembly
 passes, 9/9 exact address matches). No command outside this list does anything on the real
 MCU firmware.
@@ -164,18 +198,18 @@ MCU firmware.
 
 ### `CMD 0xA0` sub-table (settings sync, by `id`)
 
-Real, closed, disassembly-confirmed range: `id` `0x00`–`0x11` (18 entries, real TBB jump
+**Prado: IDs `0x00`–`0x10` only, with different effects — see the ground-truth section. This table describes the Volvo (DCn32) image.** Real, closed, disassembly-confirmed range in that image: `id` `0x00`–`0x11` (18 entries, real TBB jump
 table). Anything outside this range (e.g. a separate report's claimed `id=0x87`) falls
 outside the confirmed dispatch table and is very unlikely to do anything real.
 
 | id | Vendor label | Values | Real MCU-side effect | `custom_ui` |
 |---|---|---|---|---|
-| `0x00` | Camera Type | `0`=AfterMarket / `1`=Factory / `2`=AfterMarket 360 / `3`=Factory 360 | `GPIOB Pin 1`. **Hardware-confirmed: controls the OEM camera relay.** (Value `2` is a distinct `AT+UPGRADE` trigger, not a camera value). **Real hardware test, 2026-09-04**: a `custom_ui` home-dashboard button was wired to call `sync_video_relay(true)` (this id plus `id=0x11` and `CMD 0x84` together) directly, with no reverse-gear transition happening -- it did NOT switch the display to Factory LCD. Confirms the arm-then-trigger model: sending this command alone only updates the stored preference, it doesn't force an immediate relay switch on its own -- the MCU's own real gear-transition edge is still required to actually apply it. The button was reverted (`e9c7bbf`) since it had no real effect. No on-demand, software-only way to force a Factory LCD switch is currently known. | ✅ sent by `sync_video_relay()` |
+| `0x00` | Camera Type | `0`=AfterMarket / `1`=Factory / `2`=AfterMarket 360 / `3`=Factory 360 | **Prado: camera mode (1 → 1, 2 → 2, else 0); in mode 1 reverse drives PC12/PB8 and CMD `0x01` stops reporting reverse; no AT+UPGRADE.** Volvo: `GPIOB Pin 1`. **Hardware-confirmed: controls the OEM camera relay.** (Value `2` is a distinct `AT+UPGRADE` trigger, not a camera value). **Real hardware test, 2026-09-04**: a `custom_ui` home-dashboard button was wired to call `sync_video_relay(true)` (this id plus `id=0x11` and `CMD 0x84` together) directly, with no reverse-gear transition happening -- it did NOT switch the display to Factory LCD. Confirms the arm-then-trigger model: sending this command alone only updates the stored preference, it doesn't force an immediate relay switch on its own -- the MCU's own real gear-transition edge is still required to actually apply it. The button was reverted (`e9c7bbf`) since it had no real effect. No on-demand, software-only way to force a Factory LCD switch is currently known. | ✅ sent by `sync_video_relay()` |
 | `0x01` | — (no real label) | — (no real values) | Dead no-op — shares the same handler as `0x02`–`0x06`/`0x0E` | not wired |
 | `0x02`–`0x06` | — | — | Dead no-op (same shared handler) | not wired |
 | `0x07` | "Radar" | — | **Re-confirmed (2026-09-02)**: write-only, no consumer. Writes struct offset `0x3a` (`0x8008a4a`/`0x8008a54`); a precise, code-only sweep of the entire binary for any real `ldrb`/`ldrb.w` *read* of that offset found zero hits | not wired |
 | `0x08` | "Trajectory" | Off/On | **Re-confirmed (2026-09-02)**: write-only, no consumer. Writes offset `0x39`, same zero-hit sweep result | not wired |
-| `0x09` | "Reversing mode" *(vendor mislabel)* | Off/On | Mic/audio input mux, `GPIOB Pin 6`. Confirmed byte-identical across 5 real firmware images | ✅ "OEM Factory Microphone" |
+| `0x09` | "Reversing mode" | Off/On | Volvo: mic/audio input mux, `GPIOB Pin 6`. **Prado: wired reverse input on PB9 (label is correct there)** | not sent |
 | `0x0A` | "360 camera" | CAN Active/12V Active/P Key Active | **Re-confirmed (2026-09-02)**: write-only, no consumer. Writes offset `0x3c`, same zero-hit sweep result -- see the note below on a real near-miss caught during this re-check | not wired |
 | `0x0B` | "Front camera" | empty/dynamic | `PA15`/`PB8`/`PB9` 3-pin enable when cleared to `0` | not wired |
 | `0x0C` | "Front camera time" | Off/Radar Active/5s/10s/15s | Real reader, thresholds `0x0B`'s 3-pin group | not wired |
@@ -183,7 +217,7 @@ outside the confirmed dispatch table and is very unlikely to do anything real.
 | `0x0E` | "DVR" | Off/On | Dead no-op | not wired |
 | `0x0F` | "Right Camera" | Off/On | `PA15`/`PB8`/`PB9` relay trio (same as `0x0B`), gated by a second flag | not wired |
 | `0x10` | "Left Camera" | Off/On/12V Active | Same `PA15`/`PB8`/`PB9` trio, adjacent gate | not wired |
-| `0x11` | "Video Source" *(vendor mislabel: "Microphone")* | `0`=SoC/LVGL / `1`=OEM Camera | `GPIOC13`/`PC2` relay pair — arm-then-trigger (see below); **hardware-confirmed autonomous switching** | ✅ sent by `sync_video_relay()` |
+| `0x11` | "Video Source" *(vendor mislabel: "Microphone")* | `0`=SoC/LVGL / `1`=OEM Camera | Volvo: `GPIOC13`/`PC2` relay pair, arm-then-trigger. **Prado: ignored.** The autonomous OEM-relay switching seen on the car comes from ID `0x00` = 1 plus reverse (Task 5 drives PC12/PB8), not from this ID | sent by `sync_video_relay()` (no effect on the Prado) |
 
 **`id=0x11`'s arm-then-trigger mechanism, in short**: sending `id=0x11` only *arms* the
 preference — the physical relay switch happens later, on the MCU's own `GPIOB Pin 2` edge
@@ -228,7 +262,7 @@ Full evidence trail for every row: `docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md`.
 
 ### `CMD 0x84` / `CMD 0xA0 id=0x11`'s shared relay dispatcher — real 4-state truth table
 
-Both commands funnel into the same real dispatcher function (`0x080058A4`), confirmed by
+**Volvo (DCn32) only — the Prado has neither `0x84` nor an `0xA0` ID `0x11` handler.** Both commands funnel into the same real dispatcher function (`0x080058A4`), confirmed by
 instruction-by-instruction trace of `0x080058F8`/`0x0800591C`. Referenced from both `0x84`'s
 and `0xA0 id=0x11`'s rows above/below — kept as its own table since it's genuinely shared
 physical-pin state, not specific to either command alone:

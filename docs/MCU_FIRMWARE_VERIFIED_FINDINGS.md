@@ -5007,7 +5007,8 @@ The custom UI logs both frames on the car (`grep "cmd=0x30" /tmp/custom_ui.log`)
 | ID | Effect |
 |---|---|
 | `0x00` (camera type) | value 1 → `+0x3B` = 1 (factory), 2 → 2, else 0. While it's non-zero the MCU stops reporting reverse in CMD `0x01`. |
-| `0x07`, `0x08`, `0x09` | store to `+0x3A`, `+0x39`, `+0x38` |
+| `0x07`, `0x08` | store to `+0x3A`, `+0x39`; nothing reads them |
+| `0x09` | `+0x38`: when 1, reverse comes from PB9 (wired, active low, `0x080086B0`) and the CAN reverse handlers stand down |
 | `0x0A` | `+0x3C` (clamped to 9) |
 | `0x0B` | `+0x3D`/`+0x3E` |
 | `0x0C` | `+0x40` |
@@ -5016,9 +5017,15 @@ The custom UI logs both frames on the car (`grep "cmd=0x30" /tmp/custom_ui.log`)
 | `0x10` | `+0x44`, the side camera on the left indicator |
 | `0x01`–`0x06`, `0x0E`, and anything ≥ `0x11` | ignored |
 
-ID `0x11`, the microphone setting, is therefore ignored on the Prado. That matches the user's report that the original UI's factory-microphone toggle never worked. The Prado app has no `AT+` strings, so the AT relay over USART3 is DCn32-only; USART3 is initialised (`0x080082E8`) but nothing else uses it.
+ID `0x11`, the microphone setting, is therefore ignored on the Prado. That matches the user's report that the original UI's factory-microphone toggle never worked. The Prado app has no `AT+` strings, so the AT relay over USART3 is DCn32-only. A USART3 init function exists (`0x08008306`: 19200, 9-bit, even parity) but nothing calls it, so USART3 is never enabled.
 
-**Clean-room differences still open** (Volvo-derived, not Prado):
-- `0xA0` ID `0x00`: value 2 sends `AT+UPGRADE` over USART3 and value 3 sets mode 3. The Prado stores 2 and 0.
-- `0xA0` ID `0x11` drives the PC13/PC2 relay outputs, which the Prado ignores. `custom_ui` sends it on every reverse change.
-- The CMD `0x01` reverse bit isn't gated on the camera mode.
+**Clean-room app, fixed the same day:**
+- `0xA0` ID `0x00` now follows the Prado (1 → 1, 2 → 2, else 0).
+- `0xA0` ID `0x11` is ignored.
+- The CMD `0x01` reverse bit is only sent while the camera mode is 0.
+
+**Still different** (documented, not yet implemented):
+- Task 5's camera outputs: PC12/PB8 on reverse in factory-camera mode, and PC15/PC10/PA15 for IDs `0x0F`/`0x10` and the side camera.
+- ID `0x09`'s PB9 wired reverse input. The clean-room app polls PC0 as a "mic sense" instead, but only when ID `0x09` = 1, which `custom_ui` never sends.
+
+**Why the factory microphone never worked:** the Prado MCU has no microphone switching at all. The stock app's microphone row sends ID `0x00` (camera type), `custom_ui`'s sends ID `0x11` (ignored), and the Volvo microphone mux (ID `0x09`, PB6) is a wired reverse input on the Prado.

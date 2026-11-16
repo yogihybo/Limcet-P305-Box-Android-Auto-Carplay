@@ -1,5 +1,12 @@
 # MCU GPIO Direct-Manipulation Test Plan — SWD
 
+> **Note (2026-11-17):** the pin roles in this plan (PB6 microphone mux, the GPIOC13/PC2
+> relay behind `0xA0` ID `0x11`) come from the Volvo (DCn32) image. On the Prado the
+> MCU has no microphone mux and ignores ID `0x11`; its camera relay outputs are PC12/PB8
+> (factory camera on reverse) and PC15/PC10/PA15 (IDs `0x0F`/`0x10`). See
+> `MCU_COMMAND_REFERENCE.md`'s "Prado MCU: ground truth" section before using it on the car.
+
+
 **Status**: plan only, not yet executed. Written up for the next real hardware session.
 
 ## Why this test, and why it works despite RDP

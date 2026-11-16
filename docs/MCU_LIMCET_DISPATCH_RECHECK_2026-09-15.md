@@ -1,5 +1,16 @@
 # Re-checking the SoC↔MCU command dispatch against the real Limcet firmware (2026-09-15)
 
+> **Correction (2026-11-17): the "shifted command numbers" conclusion below is wrong.**
+> The table at `0x0800B98C` was read off by one entry, pairing each command byte with
+> the *next* entry's handler. Read as `{cmd, handler}` pairs (silicon, no reconstructed
+> words), the Prado maps exactly like the Volvo build: `0x81` → `0x0800643D`, `0x82` →
+> `0x080065D9` (the `{1,4}`/`{2,1}` app-state write), `0xA0` → `0x08006469` (the settings
+> `tbb` table, IDs `0x00`–`0x10`), `0xFF` → `0x0800660F` (sub-ID dispatch, `0x7F` acts),
+> `0xE1` → `0x0800665D` (update). The clean-room `SOC_CMD_SYNC_SETTINGS = 0xA0` is right.
+> The five-command list itself (no `0x84`/`0x85`/`0x87`/`0x88`) stands. Current reference:
+> `MCU_COMMAND_REFERENCE.md`'s "Prado MCU: ground truth" section and
+> `MCU_FIRMWARE_VERIFIED_FINDINGS.md` sections 44 and 51.
+
 ## Context and why this doc exists
 
 Every finding in `docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md` and

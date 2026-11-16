@@ -4941,3 +4941,27 @@ Only a power cycle clears this. Expect the same on the car: the MCU stops a mome
 The CAN filter-bank contents survive both the fault and the reset (section 48), so the capture holds either way.
 
 Recovery of the bench board: `stm32f1x unlock 0` (mass erase), then `tools/run_bench_end_to_end_test.py` reflashed the factory combo. All 5 phases passed.
+
+### 50. The rear DIP switch: five strap pins, variant and display profile (2026-11-17)
+
+The unit has a 5-position DIP switch on the rear. The factory app samples exactly five pins at `0x08008794`: PC11, PA10, PA8, PC9 and PC8 (bits 0–4). It acts only when two successive samples agree.
+
+| Pins | Stored as | Used for |
+|---|---|---|
+| PC11 (bit 0), PA10 (bit 1) | variant `(PA10<<1 \| PC11)` at `0x200001F2` | Touch-controller protocol, I2C2 touch-slave behaviour, BD37033 init on variant 3 (section 43, `docs/1.6_BD37033.md`). A variant change also calls `0x0800B5E4(0)`, `0x08009DAC` and the audio-arm routine `0x0800A4AE`. |
+| PA8 (bit 2), PC9 (bit 3), PC8 (bit 4) | `n = 7 − bits[4:2]` at `0x20000061`; on change, `0x200001BC+0x46 = 0x6A + n` | Display/panel profile. |
+
+The MCU reports both to the SoC through CMD `0x30` (sender `0x08006908`, scheduled from `0x0800B9D8`):
+- `[0x00, variant]` (the bench board sends `00 03`);
+- `[0x0C, 0x6A + n]`, the sub-type the SoC software uses to pick the `arkdata.ini` display profile.
+
+This answers `docs/1.7_DISPLAY_SUBSYSTEM.md`'s open question about how the DIP switch changes the panel: through the MCU, not U-Boot. The earlier pin roles in this doc (PA8/PC9 selecting CAN tables, PC8/PC7 the display profile) were traced in the Volvo DCn32 image, not this app.
+
+**Still open:**
+- which physical switch drives which pin;
+- whether ON reads low (the bench board reads PC11/PA10 high, consistent with pull-ups and switch-to-ground);
+- the car's settings.
+
+The custom UI logs both frames on the car (`grep "cmd=0x30" /tmp/custom_ui.log`), and `tools/vehicle_snapshot_readonly.py` captures the variant byte.
+
+**custom_ui bug:** `hal/mcu_input.cpp` decodes CMD `0x30` as vehicle battery voltage (`payload[0] + payload[1]/100`). With the factory MCU it is `[sub-type, value]`; variant 3 would read as "0.03 V".

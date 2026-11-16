@@ -198,6 +198,12 @@ void uart_send_lcd_source(uint8_t mode) {
     uart_send_packet(MCU_CMD_LCD_SOURCE_REPORT, payload, 3);
 }
 
+/* CMD 0x30 [sub-type, value]: the factory's sender is 0x08006908. */
+void uart_send_dip_report(uint8_t subtype, uint8_t value) {
+    uint8_t payload[2] = { subtype, value };
+    uart_send_packet(MCU_CMD_DISPLAY_PROFILE, payload, 2);
+}
+
 void uart_send_version_report(void) {
     /* Exactly as the factory app sends it: CMD 0x7F, 16 bytes, no padding
      * (bench capture, MCU_FIRMWARE_VERIFIED_FINDINGS.md section 40). */
@@ -367,6 +373,10 @@ static void handle_init_handshake(const UartPacket *p) {
     uart_send_packet(MCU_CMD_LCD_SOURCE_REPORT, lcd_payload, 3);
 
     uart_send_version_report();
+
+    /* The factory's CMD 0x81 reply also carries CMD 0x30 [0x00, variant]
+     * (bench capture: 2E 30 02 00 03 ..). */
+    uart_send_dip_report(MCU_DIP_REPORT_VARIANT, gpio_get_board_variant());
 }
 
 /* 0x82: App mode change (e.g. CarPlay/Android Auto active vs OEM head unit

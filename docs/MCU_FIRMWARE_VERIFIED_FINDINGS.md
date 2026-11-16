@@ -4965,3 +4965,12 @@ This answers `docs/1.7_DISPLAY_SUBSYSTEM.md`'s open question about how the DIP s
 The custom UI logs both frames on the car (`grep "cmd=0x30" /tmp/custom_ui.log`), and `tools/vehicle_snapshot_readonly.py` captures the variant byte.
 
 **custom_ui (fixed 2026-11-17):** `hal/mcu_input.cpp` used to decode CMD `0x30` as vehicle battery voltage (`payload[0] + payload[1]/100`), so variant 3 read as "0.03 V". It now decodes `[0x00, variant]` and `[0x0C, profile]`, logs them as "Board variant"/"Display profile", and Settings > System Information shows a "DIP Switches" row.
+
+**Clean-room app (fixed 2026-11-17, not yet bench-tested):** `gpio_driver.c` had labelled the DIP-switch pins as video and reverse senses and sent a reverse-gear report whenever PC9 changed. Its mask started at 0, so on a board with PC9 high it reported "reversing" (CMD `0x01` = `0x15`) about 100 ms after boot. The last bench end-to-end log shows exactly that, with no car attached. It now mirrors `0x08008794`:
+- the five pins are DIP switches 0–4;
+- the variant and display profile are computed as above and sent as CMD `0x30` when they change;
+- the CMD `0x81` reply includes `[0x00, variant]`;
+- the touch driver takes its variant from `gpio_get_board_variant()`;
+- reverse comes only from CAN.
+
+`tools/run_bench_end_to_end_test.py` step 2 now fails if the clean-room app reports reverse with no car attached, or if its variant differs from the factory app's.

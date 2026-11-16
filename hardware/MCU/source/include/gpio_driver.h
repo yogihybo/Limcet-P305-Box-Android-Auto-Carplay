@@ -7,12 +7,16 @@
 /* ==============================================================================
  * Discrete Hardware Input Pins (Reversed from factory dump 0x08006EAC - 0x08007000)
  * ============================================================================== */
-#define GPIO_PIN_CFG_SENSE0         8   /* GPIOA Pin 8: configuration input, with PC9 the debounced
-                                          * 2-bit value reported by CMD 0x30 (0x08006EE2). Not ACC. */
-#define GPIO_PIN_REV_SENSE          9   /* GPIOC Pin 9: 12V Reverse Camera Trigger (0x08006EF0) */
-#define GPIO_PIN_SYNC_SENSE         8   /* GPIOC Pin 8: Video Sync / Illumination Detect (0x08006EFE) */
-#define GPIO_PIN_VID_DET0           11  /* GPIOC Pin 11: Video source detect bit 0 (0x08006EC6) */
-#define GPIO_PIN_VID_DET1           10  /* GPIOA Pin 10: Video source detect bit 1 (0x08006ED4) */
+/* Rear 5-position DIP switch, sampled by the factory at 0x08008794 (pin readers
+ * 0x08006EC6-0x08006EFE) -- MCU_FIRMWARE_VERIFIED_FINDINGS.md section 50.
+ * Switches 0/1 give the board variant (PA10 << 1 | PC11): touch-controller
+ * protocol and, on variant 3, the factory's BD37033 init. Switches 2-4 give
+ * the display profile. None of them is a reverse or video-sense input. */
+#define GPIO_PIN_DIP0               11  /* GPIOC Pin 11: variant bit 0 */
+#define GPIO_PIN_DIP1               10  /* GPIOA Pin 10: variant bit 1 */
+#define GPIO_PIN_DIP2               8   /* GPIOA Pin 8:  display-profile bit 0 */
+#define GPIO_PIN_DIP3               9   /* GPIOC Pin 9:  display-profile bit 1 */
+#define GPIO_PIN_DIP4               8   /* GPIOC Pin 8:  display-profile bit 2 */
 #define GPIO_PIN_ACC_SENSE          2   /* GPIOD Pin 2: ACC / ignition, ACTIVE LOW (0x08006EAC). Read
                                           * by the factory power state machine (0x08007CD2) and ACC
                                           * gate (0x080088B0); MCU_FIRMWARE_VERIFIED_FINDINGS.md 30.3. */
@@ -58,10 +62,11 @@ void gpio_set_run_mode_outputs(void);
 void gpio_set_powerdown_outputs(void);
 void gpio_apply_factory_run_config(void);
 bool gpio_get_acc_status(void);
-bool gpio_get_reverse_status(void);
-bool gpio_get_sync_status(void);
 bool gpio_get_mic_sense(void);
-uint8_t gpio_get_composite_sense_mask(void);
+/* Board variant 0-3 from DIP switches 0/1 (0 until the first stable sample). */
+uint8_t gpio_get_board_variant(void);
+/* Display profile byte sent as CMD 0x30 [0x0C, profile] (0 = not set). */
+uint8_t gpio_get_display_profile(void);
 void gpio_poll_senses(void);
 
 #endif /* GPIO_DRIVER_H */

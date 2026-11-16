@@ -280,6 +280,21 @@ def main():
                 cr_ver_found = True
         print()
     assert cr_ver_found, "Clean-room app did not return expected Limcet-V1.0-1302 version string!"
+
+    # No false reverse: with no car there is no CAN reverse, so CMD 0x01 bit 2
+    # must stay clear. (The clean-room app used to treat DIP switch PC9 as a
+    # reverse input and reported reversing at boot on this board.)
+    for cmd, p in step2_frames:
+        assert not (cmd == 0x01 and p and p[0] & 0x04), \
+            f"Clean-room app reports reverse gear with no car attached (CMD 0x01 {p.hex()})"
+    # DIP-switch report: CMD 0x30 [0x00, variant], matching the factory app's.
+    cr_variant = [p[1] for cmd, p in step2_frames if cmd == 0x30 and len(p) >= 2 and p[0] == 0x00]
+    fa_variant = [p[1] for cmd, p in step1_frames if cmd == 0x30 and len(p) >= 2 and p[0] == 0x00]
+    assert cr_variant, "Clean-room app sent no CMD 0x30 board-variant report"
+    if fa_variant:
+        assert cr_variant[-1] == fa_variant[-1], \
+            f"Board variant differs: clean-room {cr_variant[-1]}, factory {fa_variant[-1]}"
+    print(f" [+] No false reverse; board variant {cr_variant[-1]} (factory: {fa_variant[-1] if fa_variant else '?'})")
     print(" [+] Step 2 PASSED: Clean-room app programmed in-place over UART and verified running.")
 
     # -------------------------------------------------------------------------

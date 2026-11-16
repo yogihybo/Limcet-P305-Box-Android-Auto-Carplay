@@ -28,7 +28,10 @@
                                           * payload[0] = 0x02: Factory LCD mode (OEM feed active).
                                           * Re-announced on screen switches, headlights, reverse disengage. */
 #define MCU_CMD_STATUS_QUERY        0x20 /* Resistive touch coordinate report (X_hi, X_lo, Y_hi, Y_lo, state). */
-#define MCU_CMD_DISPLAY_PROFILE     0x30 /* Arkdata display-profile selector (payload[0]==0x0C). */
+#define MCU_CMD_DISPLAY_PROFILE     0x30 /* Rear DIP-switch report, [sub-type, value] (findings 50):
+                                          * [0x00, board variant 0-3] and [0x0C, display profile]. */
+#define MCU_DIP_REPORT_VARIANT          0x00
+#define MCU_DIP_REPORT_DISPLAY_PROFILE  0x0C
 #define MCU_CMD_STARTUP_BURST       0x40 /* Telemetry burst marker (len=1). */
 #define MCU_CMD_CRYPTO_REPLY        0x60 /* CMD 0x88 TEA-cipher challenge decrypted reply opcode. */
 #define MCU_CMD_VERSION_REPORT      0x7F /* MCU version string report (28-byte ASCII string). */
@@ -36,7 +39,6 @@
 
 /* Backward-compatibility aliases */
 #define MCU_CMD_HANDSHAKE_VER       MCU_CMD_ILLUMINATION_STATUS
-#define MCU_CMD_DIP_PROFILE         MCU_CMD_LCD_SOURCE_REPORT
 #define MCU_CMD_STATUS_BITS         MCU_CMD_HVAC_STATUS
 #define MCU_CMD_STATUS_5018         MCU_CMD_FRONT_RADAR
 #define MCU_CMD_REVERSE_GEAR        MCU_CMD_VEHICLE_DYNAMICS
@@ -200,6 +202,7 @@ void uart_send_reverse_state(bool reverse_active);
 void uart_send_headlights_state(bool lights_on);
 void uart_send_lcd_source(uint8_t mode);
 void uart_send_version_report(void);
+void uart_send_dip_report(uint8_t subtype, uint8_t value);
 void uart_send_steering_angle(int16_t angle_deci_degrees);
 void uart_send_radar_levels(uint8_t left, uint8_t mid_left, uint8_t mid_right, uint8_t right);
 void uart_send_composite_vehicle_status(void);

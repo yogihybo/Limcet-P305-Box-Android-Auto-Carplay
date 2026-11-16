@@ -383,7 +383,7 @@ static void touch_poll_98(uint32_t now) {
 }
 
 static void touch_poll(uint32_t now) {
-    switch (gpio_get_composite_sense_mask() & 3) {
+    switch (gpio_get_board_variant()) {
         case 1: case 3: touch_poll_ba(now); break;
         case 2:         touch_poll_98(now); break;
         default:        break;

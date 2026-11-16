@@ -3,9 +3,13 @@
 #include "uart_protocol.h"
 
 /* Debounced hardware sense state */
-static uint8_t s_current_sense_mask = 0;
-static uint8_t s_last_raw_mask = 0;
-static uint8_t s_debounce_count = 0;
+/* DIP-switch scan state, mirroring the factory's 0x2000005F (last raw
+ * sample), 0x200001F2 (variant), 0x20000062 (profile index) and
+ * 0x200001BC+0x46 (profile byte). */
+static uint8_t s_last_raw_dip = 0;
+static uint8_t s_board_variant = 0;
+static uint8_t s_profile_index = 0;
+static uint8_t s_display_profile = 0;
 
 /* Helper to configure 4-bit GPIO pin mode in CRL/CRH */
 static void configure_pin_mode(GPIO_TypeDef *gpio, uint8_t pin, uint8_t mode_cnf) {
@@ -32,25 +36,18 @@ void gpio_driver_init(void) {
     AFIO->MAPR = (AFIO->MAPR & ~(7UL << 24)) | (2UL << 24);
 
     /* 3. Configure Input Pins with Pull-Up / Pull-Down (Mode: 00, CNF: 10 -> 0x08) */
-    /* PA8: configuration sense input (Pull-down: ODR=0) */
-    configure_pin_mode(GPIOA, GPIO_PIN_CFG_SENSE0, 0x08);
-    GPIOA->BRR = (1UL << GPIO_PIN_CFG_SENSE0);
-
-    /* PC9: Reverse 12V Camera Trigger (Pull-down: ODR=0) */
-    configure_pin_mode(GPIOC, GPIO_PIN_REV_SENSE, 0x08);
-    GPIOC->BRR = (1UL << GPIO_PIN_REV_SENSE);
-
-    /* PC8: Video Sync Detect (Pull-up: ODR=1) */
-    configure_pin_mode(GPIOC, GPIO_PIN_SYNC_SENSE, 0x08);
-    GPIOC->BSRR = (1UL << GPIO_PIN_SYNC_SENSE);
-
-    /* PC11: Video Source Detect 0 (Pull-up: ODR=1) */
-    configure_pin_mode(GPIOC, GPIO_PIN_VID_DET0, 0x08);
-    GPIOC->BSRR = (1UL << GPIO_PIN_VID_DET0);
-
-    /* PA10: Video Source Detect 1 (Pull-up: ODR=1) */
-    configure_pin_mode(GPIOA, GPIO_PIN_VID_DET1, 0x08);
-    GPIOA->BSRR = (1UL << GPIO_PIN_VID_DET1);
+    /* Rear DIP switch (see gpio_driver.h). Pulls unchanged from before;
+     * gpio_apply_factory_run_config() then sets the factory's own config. */
+    configure_pin_mode(GPIOA, GPIO_PIN_DIP2, 0x08);   /* PA8: pull-down */
+    GPIOA->BRR = (1UL << GPIO_PIN_DIP2);
+    configure_pin_mode(GPIOC, GPIO_PIN_DIP3, 0x08);   /* PC9: pull-down */
+    GPIOC->BRR = (1UL << GPIO_PIN_DIP3);
+    configure_pin_mode(GPIOC, GPIO_PIN_DIP4, 0x08);   /* PC8: pull-up */
+    GPIOC->BSRR = (1UL << GPIO_PIN_DIP4);
+    configure_pin_mode(GPIOC, GPIO_PIN_DIP0, 0x08);   /* PC11: pull-up */
+    GPIOC->BSRR = (1UL << GPIO_PIN_DIP0);
+    configure_pin_mode(GPIOA, GPIO_PIN_DIP1, 0x08);   /* PA10: pull-up */
+    GPIOA->BSRR = (1UL << GPIO_PIN_DIP1);
 
     /* PD2: ACC sense, active low (Pull-up: ODR=1, so a floating pin reads "off") */
     configure_pin_mode(GPIOD, GPIO_PIN_ACC_SENSE, 0x08);
@@ -226,64 +223,49 @@ bool gpio_get_acc_status(void) {
 #endif
 }
 
-bool gpio_get_reverse_status(void) {
-    return (GPIOC->IDR & (1UL << GPIO_PIN_REV_SENSE)) != 0;
-}
-
-bool gpio_get_sync_status(void) {
-    return (GPIOC->IDR & (1UL << GPIO_PIN_SYNC_SENSE)) != 0;
-}
-
 bool gpio_get_mic_sense(void) {
     return (GPIOC->IDR & (1UL << GPIO_PIN_MIC_SENSE)) != 0;
 }
 
-uint8_t gpio_get_composite_sense_mask(void) {
-    return s_current_sense_mask;
+uint8_t gpio_get_board_variant(void) {
+    return s_board_variant;
 }
 
-/* 50ms periodic sampling (matches Task 5 at 0x0800700C and 0x08008794) */
+uint8_t gpio_get_display_profile(void) {
+    return s_display_profile;
+}
+
+/* Rear DIP-switch scan, polled every 50 ms -- the factory's 0x08008794.
+ * Acts only when two successive samples agree, then:
+ *   variant = DIP1 << 1 | DIP0, reported as CMD 0x30 [0x00, variant];
+ *   profile index n = 7 - (DIP4..DIP2); when n changes (it starts at 0, as
+ *   in the factory), profile = 0x6A + n, reported as CMD 0x30 [0x0C, profile].
+ * The factory's other variant-change actions (audio arm 0x0800A4AE and
+ * friends) belong to subsystems this app doesn't implement. */
 void gpio_poll_senses(void) {
     uint8_t raw = 0;
 
-    /* Bit 0: PC11 Video Source Detect 0 */
-    if (GPIOC->IDR & (1UL << GPIO_PIN_VID_DET0)) {
-        raw |= (1 << 0);
-    }
-    /* Bit 1: PA10 Video Source Detect 1 */
-    if (GPIOA->IDR & (1UL << GPIO_PIN_VID_DET1)) {
-        raw |= (1 << 1);
-    }
-    /* Bit 2: PA8 configuration sense */
-    if (GPIOA->IDR & (1UL << GPIO_PIN_CFG_SENSE0)) {
-        raw |= (1 << 2);
-    }
-    /* Bit 3: PC9 Reverse Camera 12V Trigger */
-    if (GPIOC->IDR & (1UL << GPIO_PIN_REV_SENSE)) {
-        raw |= (1 << 3);
-    }
-    /* Bit 4: PC8 Video Sync Sense */
-    if (GPIOC->IDR & (1UL << GPIO_PIN_SYNC_SENSE)) {
-        raw |= (1 << 4);
+    if (GPIOC->IDR & (1UL << GPIO_PIN_DIP0)) raw |= (1 << 0);
+    if (GPIOA->IDR & (1UL << GPIO_PIN_DIP1)) raw |= (1 << 1);
+    if (GPIOA->IDR & (1UL << GPIO_PIN_DIP2)) raw |= (1 << 2);
+    if (GPIOC->IDR & (1UL << GPIO_PIN_DIP3)) raw |= (1 << 3);
+    if (GPIOC->IDR & (1UL << GPIO_PIN_DIP4)) raw |= (1 << 4);
+
+    if (raw != s_last_raw_dip) {
+        s_last_raw_dip = raw;
+        return;
     }
 
-    /* Debounce: 2 consecutive matching samples (100ms stability) */
-    if (raw == s_last_raw_mask) {
-        if (s_debounce_count < 2) {
-            s_debounce_count++;
-            if (s_debounce_count == 2) {
-                uint8_t changed = s_current_sense_mask ^ raw;
-                s_current_sense_mask = raw;
+    uint8_t variant = raw & 3;
+    if (variant != s_board_variant) {
+        s_board_variant = variant;
+        uart_send_dip_report(MCU_DIP_REPORT_VARIANT, variant);
+    }
 
-                /* Handle Reverse Gear Trigger change (Bit 3) */
-                if (changed & (1 << 3)) {
-                    bool rev_active = (raw & (1 << 3)) != 0;
-                    uart_send_reverse_state(rev_active);
-                }
-            }
-        }
-    } else {
-        s_last_raw_mask = raw;
-        s_debounce_count = 0;
+    uint8_t index = (uint8_t)(7 - ((raw >> 2) & 7));
+    if (index != s_profile_index) {
+        s_profile_index = index;
+        s_display_profile = (uint8_t)(0x6A + index);
+        uart_send_dip_report(MCU_DIP_REPORT_DISPLAY_PROFILE, s_display_profile);
     }
 }

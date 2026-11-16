@@ -173,8 +173,13 @@ void uart_send_touch_coordinates(uint16_t x, uint16_t y, uint8_t state) {
 
 static uint8_t g_vehicle_status_byte = MCU_STATUS_BASE_FLAGS; /* 0x11 resting state */
 
+/* CMD 0xA0 settings mirror of the factory's 0x200001BC struct (handler below). */
+static McuSettings g_settings;
+
 void uart_send_reverse_state(bool reverse_active) {
-    if (reverse_active) {
+    /* Prado factory (0x080066D4): the reverse bit is only reported while
+     * the camera mode (CMD 0xA0 ID 0x00) is 0, aftermarket camera. */
+    if (reverse_active && g_settings.mode_3b == 0) {
         g_vehicle_status_byte |= MCU_STATUS_BIT_REVERSE; /* Bit 2 -> 0x15 (reversing) */
     } else {
         g_vehicle_status_byte &= ~MCU_STATUS_BIT_REVERSE; /* Clear Bit 2 -> 0x11 */
@@ -417,38 +422,6 @@ uint8_t uart_get_app_mode(void) {
     return (g_app_mode == 1) ? 1 : 2;
 }
 
-/* Real firmware's shared 4-state dispatcher (0x080058A4), disassembled this
- * session -- drives GPIOC Pin 13 and GPIOC Pin 2 together, reached from BOTH
- * CMD 0xA0 id=0x11 (r0=2/3) and CMD 0x84's audio-route handler (r0=0/1).
- * Real truth table, traced instruction-by-instruction (0x080058F8 drives
- * Pin 13, 0x0800591C drives Pin 2):
- *   state 0: Pin13=LOW,  Pin2=LOW
- *   state 1: Pin13=LOW,  Pin2=HIGH
- *   state 2: Pin13=LOW,  Pin2=LOW   (same physical result as state 0)
- *   state 3: Pin13=HIGH, Pin2=LOW
- * Two real call sites sharing one relay pair is consistent with GPIOC13/PC2
- * being a combined audio+video OEM-bypass relay, not video-only -- see
- * MCU_FIRMWARE_VERIFIED_FINDINGS.md's discussion of the CMD 0x84 finding
- * that prompted this refactor. */
-static void shared_relay_dispatch(uint8_t state) {
-    switch (state) {
-        case 1:
-            GPIOC->BRR  = (1UL << 13);
-            GPIOC->BSRR = (1UL << 2);
-            break;
-        case 3:
-            GPIOC->BSRR = (1UL << 13);
-            GPIOC->BRR  = (1UL << 2);
-            break;
-        case 0:
-        case 2:
-        default:
-            GPIOC->BRR = (1UL << 13);
-            GPIOC->BRR = (1UL << 2);
-            break;
-    }
-}
-
 /* 0x84: Audio Route. Real firmware (0x08008808) is NOT a simple PA1 mute
  * toggle -- that was never independently disassembly-confirmed (its
  * originally-cited address, 0x0800599C, was already proven wrong for a
@@ -554,7 +527,6 @@ void USART3_IRQHandler(void) {
  * including the real firmware's .data init-table trace that located the key
  * bytes in flash). */
 
-static McuSettings g_settings;
 
 const McuSettings *mcu_settings_get(void) {
     return &g_settings;
@@ -574,51 +546,15 @@ static void handle_sync_settings(const UartPacket *p) {
     uint8_t value = p->payload[1];
 
     switch (setting_id) {
-        case 0x00: /* Real firmware (0x080089F8) is a real 4-way branch, not a simple
-                    * binary flag -- re-traced precisely this session:
-                    *   value==1 -> struct[0x3b]=1
-                    *   value==2 -> struct[0x3b]=0, AND sends the literal ASCII string
-                    *               "AT+UPGRADE\r\n" out over USART3 (the same
-                    *               Bluetooth-module UART CMD 0x87 uses) -- a real,
-                    *               concrete finding, not a guess: read directly from
-                    *               the real firmware's own embedded string constant.
-                    *   value==3 -> struct[0x3b]=3
-                    *   else     -> struct[0x3b]=0
-                    * GPIOB Pin 1 itself is driven by a SEPARATE poll site
-                    * (0x08005E4C) that fires HIGH specifically when struct[0x3b]==1
-                    * -- that part of the original finding stands; the LOW case for
-                    * struct[0x3b]==0/3 wasn't individually traced, so this still
-                    * drives LOW for any non-1 value as a reasonable simplification.
-                    *
-                    * REAL-WORLD MEANING (2026-08-29, app-side trace): this GPIOB1
-                    * toggle (value 0/1, never touching the value==2 upgrade path) is
-                    * very likely THE REAL microphone-source relay -- the stock head
-                    * unit app's own MCUAdapter_BoxP300::getSetItemValueTexts(0)
-                    * returns exactly ["OEM Microphone","AfterMarket Microphone"] for
-                    * this same id=0x00, sent unmodified by syncSettingDataToMcu().
-                    * Real, separately confirmed vendor bug in the STOCK app (not this
-                    * firmware): its own Settings UI shows this row as "Reversing
-                    * camera", not "Microphone" -- a different function
-                    * (getSetItemText()) switches on the same id and has drifted out
-                    * of sync with the one that actually builds the wire frame.
-                    * Strong candidate explanation for a real "stock factory mic never
-                    * worked" complaint -- see custom_ui's "Microphone Source
-                    * (OEM/AfterMarket)" toggle and
-                    * docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md's "COMPLETE" section for
-                    * the full chain. */
-            switch (value) {
-                case 1: g_settings.mode_3b = 1; break;
-                case 2: {
-                    g_settings.mode_3b = 0;
-                    static const uint8_t kAtUpgrade[] = "AT+UPGRADE\r\n";
-                    usart3_relay_send(kAtUpgrade, sizeof(kAtUpgrade) - 1);
-                    break;
-                }
-                case 3: g_settings.mode_3b = 3; break;
-                default: g_settings.mode_3b = 0; break;
-            }
-            /* No GPIO: PB1 is steering-wheel ADC channel 9 on this unit (MCU_FIRMWARE_VERIFIED_FINDINGS.md section 42);
-             * driving it would change the ladder's pull-up. */
+        case 0x00: /* Camera type. Prado factory 0x08006486: value 1 -> mode 1
+                    * (factory/OEM camera), 2 -> mode 2, anything else -> 0
+                    * (aftermarket). The mode gates the CMD 0x01 reverse bit
+                    * (uart_send_reverse_state()) and, in the factory, the
+                    * reverse relay logic in Task 5 (0x0800700C). The earlier
+                    * AT+UPGRADE-on-2 / mode-3 behaviour came from the DCn32
+                    * (Volvo) image; the Prado app has no AT strings at all
+                    * (MCU_FIRMWARE_VERIFIED_FINDINGS.md section 51). */
+            g_settings.mode_3b = (value == 1 || value == 2) ? value : 0;
             break;
 
         case 0x01: case 0x02: case 0x03: case 0x04: case 0x05: case 0x06:
@@ -685,45 +621,16 @@ static void handle_sync_settings(const UartPacket *p) {
             g_settings.value_44 = value;
             break;
 
-        case 0x11: /* Real firmware (0x08008B5E): stores to offset 0x45, then --
-                     * ONLY if struct offset 0x5e (whatever sets it is untraced) == 1 --
-                     * calls the shared_relay_dispatch() helper above (real address
-                     * 0x080058A4) with state=2 (value==0) or state=3 (value!=0).
-                     * Now correctly drives BOTH GPIOC13 and GPIOC2 via the shared
-                     * helper (previously only GPIOC13 was wired; GPIOC2 was left
-                     * unimplemented) -- corrected as part of the CMD 0x84 audio-route
-                     * finding, which uses the exact same dispatcher and revealed the
-                     * full real truth table.
-                     *
-                     * GPIOC Pin 13 was previously believed to collide with the SoC
-                     * hardware-reset line; re-verified this session that the real SoC
-                     * reset pin is GPIOB Pin 14 (0x08005A18), a different port/pin
-                     * entirely -- see main.c's gpio_hardware_init(). GPIOC13/PC2's
-                     * real function is most plausibly a combined audio+video OEM-
-                     * bypass relay (CMD 0x84 sends real "AT+AUDROUTE=1/2" over USART3
-                     * alongside driving this same dispatcher -- see handle_audio_route()
-                     * above), not video-only as first guessed from
-                     * docs/historical/1.3.1_MCU_FIRMWARE_DECOMPILATION.md's claim alone.
-                     *
-                     * REAL, UNRESOLVED CROSS-REFERENCE (2026-08-29): the stock app's
-                     * own Settings UI labels THIS id (0x11) "Microphone" -- but its
-                     * real value options (Off/On/12V Active, from
-                     * getSetItemValueTexts(17)) have nothing to do with OEM/
-                     * AfterMarket mic selection, and the REAL "OEM Microphone"/
-                     * "AfterMarket Microphone" value pair actually lives at id=0x00
-                     * (see that case above), which the stock UI itself mislabels
-                     * "Reversing camera". So id=0x11's "Microphone" label is very
-                     * likely just another instance of the same stock-app labeling
-                     * bug, not independent evidence this GPIOC13/C2 relay is mic-
-                     * related -- not chased further; flagged here so a future pass
-                     * doesn't rediscover the same false lead. */
-            g_settings.value_45 = value;
-            if (g_settings.flag_5e == 1) {
-                shared_relay_dispatch(value != 0 ? 3 : 2);
-            }
+        case 0x11: /* Microphone source in the stock UI. The Prado factory's
+                    * jump table (0x08006470) covers IDs 0x00-0x10 only, so
+                    * 0x11 is ignored there -- which is why the factory
+                    * microphone toggle never worked. The relay dispatch that
+                    * used to run here came from the DCn32 (Volvo) image and
+                    * would toggle PC13/PC2 on every reverse change, since
+                    * custom_ui sends this ID then. Ignored, as on the Prado. */
             break;
 
-        default: /* settingId >= 0x12: out-of-range in the real firmware too */
+        default: /* 0x01-0x06, 0x0E and >= 0x11 are ignored by the Prado factory too */
             break;
     }
 }

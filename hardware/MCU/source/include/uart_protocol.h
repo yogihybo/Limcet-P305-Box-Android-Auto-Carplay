@@ -126,14 +126,14 @@ typedef struct {
  * table but have no confirmed hardware action yet -- ids 0x01-0x06 and 0x0e are genuinely
  * no-op/unimplemented in the real firmware too, not a gap in this reimplementation. */
 typedef struct {
-    uint8_t  mode_3b;      /* id=0x00: multi-way mode, drives GPIOB Pin 1 when == 1 */
+    uint8_t  mode_3b;      /* id=0x00: camera type, 0 aftermarket / 1 factory / 2; gates the CMD 0x01 reverse bit */
     uint8_t  flag_3a;      /* id=0x07: write-only in the real firmware, as far as a scan
                              * of every immediate-offset ldrb/strb access to this offset
                              * in can_app.bin can show -- found only the handler's own
                              * write, no reader anywhere else via that addressing form.
                              * Caveat: doesn't rule out a register-indexed read. */
     uint8_t  flag_39;      /* id=0x08: same write-only finding/caveat as id=0x07 above. */
-    uint8_t  mic_mux_38;   /* id=0x09: mic/audio input mux -- real, drives GPIOB Pin 6 (PB6) */
+    uint8_t  mic_mux_38;   /* id=0x09: Volvo mic mux; on the Prado it selects the PB9 wired reverse input (findings 51) */
     uint8_t  value_3c;     /* id=0x0a: same write-only finding/caveat as id=0x07 above. */
     uint8_t  group_3d;     /* id=0x0b: clears to 0 -> fires PA15/PB8/PB9 HIGH together */
     uint16_t value_40;     /* id=0x0c: REAL READER FOUND (0x08005D8E, same poll function
@@ -150,39 +150,6 @@ typedef struct {
     uint8_t  flag_42;      /* id=0x0d: same write-only finding/caveat as id=0x07 above. */
     uint8_t  value_43;     /* id=0x0f: plain stored value, confirmed NO GPIO effect */
     uint8_t  value_44;     /* id=0x10: plain stored value, confirmed NO GPIO effect */
-    uint8_t  value_45;     /* id=0x11: gated by flag_5e; real target GPIOC Pin 13,
-                             * a likely camera/video relay mux -- NOT the SoC reset
-                             * pin (that's GPIOB Pin 14, corrected this session; see
-                             * the handle_sync_settings id=0x11 case comment) */
-    uint8_t  flag_5e;      /* Gates id=0x11's real GPIO effect (== 1 required). FULLY
-                             * TRACED 2026-08-31 (was previously "not traced in this
-                             * pass"). Set by a real polling function (entry 0x080084A4,
-                             * writer sites at 0x800859A/0x80085AE) that reads FIVE real
-                             * GPIO input pins into a packed status byte -- GPIOA Pin 8,
-                             * GPIOC Pin 9, GPIOC Pin 8, GPIOC Pin 7, and GPIOB Pin 2 --
-                             * change-detects the whole byte against a stored "last
-                             * known" value, then separately change-detects GPIOB Pin
-                             * 2's own (inverted) bit. flag_5e is set to 1 specifically
-                             * when GPIOB Pin 2 is newly read as LOW (0) -- set to 0
-                             * when it reads HIGH. Real, disassembly-confirmed via
-                             * ldr r3,[r2,#8] (the GPIO IDR/input-data-register offset)
-                             * -- a genuine input read, not a write/output-control
-                             * function. GPIOB Pin 2's real-world physical meaning on
-                             * this board (what it senses -- a strap, a connector
-                             * signal, something else) is NOT independently confirmed;
-                             * this is the disassembly-verified trigger CONDITION, not
-                             * yet the trigger's real-world SOURCE. See
-                             * docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md's flag_5e section
-                             * for the full trace, including a real correction to this
-                             * project's own earlier GPIO pinout table (0x080059E8 was
-                             * previously mislabeled "GPIOA Pin 2, Bluetooth Module
-                             * Power" -- it's actually GPIOB Pin 2, a plain input read,
-                             * not GPIOA, not a power-gate write). Clean-room default
-                             * (0, inert) is unchanged -- this project's own
-                             * reimplementation doesn't drive GPIOB Pin 2 as an input
-                             * sense line at all, so id=0x11 stays inert here regardless
-                             * of this finding; this comment documents the REAL
-                             * firmware's behavior for reference. */
 } McuSettings;
 
 typedef void (*UartCmdHandlerFunc)(const UartPacket *packet);

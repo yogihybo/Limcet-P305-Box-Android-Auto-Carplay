@@ -4964,4 +4964,4 @@ This answers `docs/1.7_DISPLAY_SUBSYSTEM.md`'s open question about how the DIP s
 
 The custom UI logs both frames on the car (`grep "cmd=0x30" /tmp/custom_ui.log`), and `tools/vehicle_snapshot_readonly.py` captures the variant byte.
 
-**custom_ui bug:** `hal/mcu_input.cpp` decodes CMD `0x30` as vehicle battery voltage (`payload[0] + payload[1]/100`). With the factory MCU it is `[sub-type, value]`; variant 3 would read as "0.03 V".
+**custom_ui (fixed 2026-11-17):** `hal/mcu_input.cpp` used to decode CMD `0x30` as vehicle battery voltage (`payload[0] + payload[1]/100`), so variant 3 read as "0.03 V". It now decodes `[0x00, variant]` and `[0x0C, profile]`, logs them as "Board variant"/"Display profile", and Settings > System Information shows a "DIP Switches" row.

@@ -185,8 +185,14 @@ public:
     // human (log/UI), nothing more, until that gap is closed for real.
     bool is_link_alive() const;
 
-    // Vehicle battery voltage reported via CMD 0x30
-    float get_battery_voltage() const;
+    // CMD 0x30: the factory MCU reports its rear DIP-switch settings
+    // (MCU_FIRMWARE_VERIFIED_FINDINGS.md section 50), as [sub-type, value]:
+    //   [0x00, variant]       variant 0-3 from switches PC11/PA10 (3 = the
+    //                         MCU initialises the BD37033 audio processor)
+    //   [0x0C, 0x6A + n]      display/panel profile from switches PA8/PC9/PC8
+    // It is not battery voltage. Both return -1 until the MCU has sent them.
+    int get_board_variant() const;
+    int get_display_profile() const;
 
     // Synchronize UI setting to MCU via CMD 0xA0
     void sync_setting(uint8_t setting_id, uint8_t value);
@@ -272,7 +278,8 @@ private:
 
     std::atomic<bool> night_mode_{false};
     std::atomic<bool> reverse_gear_{false};
-    std::atomic<float> battery_voltage_{0.0f};
+    std::atomic<int> board_variant_{-1};
+    std::atomic<int> display_profile_{-1};
     mutable std::atomic<uint64_t> last_touch_ms_{0};
 
     // 2026-09-04: link-liveness tracking -- see is_link_alive()'s own
@@ -305,13 +312,14 @@ McuInputHal * get_mcu_instance();
 
 // Global helper for the live MCU traffic log -- see
 // McuInputHal::get_recent_frames(). Returns an empty vector if no MCU
-// instance is running (mirrors get_mcu_version()/get_mcu_battery_voltage()'s
+// instance is running (mirrors get_mcu_version()/get_mcu_board_variant()'s
 // existing null-safety pattern).
 std::vector<std::string> get_mcu_recent_frames();
 
-// Global helpers for version string and voltage telemetry
+// Global helpers for the version string and the DIP-switch settings (CMD 0x30)
 std::string get_mcu_version();
-float get_mcu_battery_voltage();
+int get_mcu_board_variant();
+int get_mcu_display_profile();
 
 // 2026-09-05: real hardware bug found via code review -- the physical
 // HOME button used to be forwarded to AndroidAutoClient unconditionally,

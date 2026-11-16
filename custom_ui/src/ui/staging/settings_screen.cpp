@@ -894,6 +894,18 @@ lv_obj_t * create_settings_screen() {
                 mcu_ver = "Unknown (not reported by MCU)";
             }
 
+            // DIP-switch settings as reported by the MCU (CMD 0x30).
+            std::string board_cfg = "Not reported by MCU";
+            const int variant = hal::get_mcu_board_variant();
+            const int profile = hal::get_mcu_display_profile();
+            if (variant >= 0 || profile >= 0) {
+                char var_buf[8] = "?";
+                char prof_buf[8] = "?";
+                if (variant >= 0) std::snprintf(var_buf, sizeof(var_buf), "%d", variant);
+                if (profile >= 0) std::snprintf(prof_buf, sizeof(prof_buf), "0x%02X", profile);
+                board_cfg = std::string("Variant ") + var_buf + ", display profile " + prof_buf;
+            }
+
             lv_display_t * disp = lv_display_get_default();
             char ui_buf[64];
             std::snprintf(ui_buf, sizeof(ui_buf), "LVGL %d.%d.%d, %dx%d framebuffer",
@@ -940,6 +952,7 @@ lv_obj_t * create_settings_screen() {
             add_info_row(modal, "Software Version", std::string("custom_ui ") + core::build_git_rev());
             add_info_row(modal, "Kernel Version", kernel_ver);
             add_info_row(modal, "MCU Firmware", mcu_ver);
+            add_info_row(modal, "DIP Switches", board_cfg);
             add_info_row(modal, "Bluetooth Subsystem", hal::get_bluetooth_hardware_info());
             add_info_row(modal, "Main Processor", read_cpu_description());
             lv_obj_t * cpu_val_lbl = add_info_row(modal, "CPU Usage", cpu_buf);

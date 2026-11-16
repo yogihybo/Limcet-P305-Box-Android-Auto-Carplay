@@ -835,11 +835,19 @@ void McuInputHal::run() {
             }
             std::printf("%s [HAL:MCU] MCU Firmware Version: \"%s\" (CMD 0x7F len=%u)\n",
                         core::log_timestamp().c_str(), ver.c_str(), len);
-        } else if (cmd == 0x30 && len >= 1) {
-            float v = static_cast<float>(payload[0]) + (len >= 2 ? static_cast<float>(payload[1]) / 100.0f : 0.0f);
-            battery_voltage_.store(v, std::memory_order_relaxed);
-            std::printf("%s [HAL:MCU] Vehicle Battery Voltage: %.2fV (CMD 0x30)\n",
-                        core::log_timestamp().c_str(), v);
+        } else if (cmd == 0x30 && len >= 2) {
+            // [sub-type, value] from the factory MCU's DIP-switch scan
+            // (0x08008794, sent by 0x08006908) -- see get_board_variant().
+            if (payload[0] == 0x00) {
+                board_variant_.store(payload[1], std::memory_order_relaxed);
+                std::printf("%s [HAL:MCU] Board variant (DIP switches PC11/PA10): %u%s (CMD 0x30)\n",
+                            core::log_timestamp().c_str(), payload[1],
+                            payload[1] == 3 ? ", MCU drives the BD37033" : "");
+            } else if (payload[0] == 0x0C) {
+                display_profile_.store(payload[1], std::memory_order_relaxed);
+                std::printf("%s [HAL:MCU] Display profile (DIP switches PA8/PC9/PC8): 0x%02X (CMD 0x30)\n",
+                            core::log_timestamp().c_str(), payload[1]);
+            }
         }
         // 2026-09-02: no more generic "unhandled command" dump here --
         // log_frame() above now unconditionally prints every frame's
@@ -916,8 +924,12 @@ std::string McuInputHal::get_mcu_version() const {
     return mcu_version_;
 }
 
-float McuInputHal::get_battery_voltage() const {
-    return battery_voltage_.load(std::memory_order_relaxed);
+int McuInputHal::get_board_variant() const {
+    return board_variant_.load(std::memory_order_relaxed);
+}
+
+int McuInputHal::get_display_profile() const {
+    return display_profile_.load(std::memory_order_relaxed);
 }
 
 void McuInputHal::log_frame(unsigned char cmd, const unsigned char * payload, unsigned char len) {
@@ -1130,11 +1142,18 @@ std::string get_mcu_version() {
     return "Unknown (Standalone)";
 }
 
-float get_mcu_battery_voltage() {
+int get_mcu_board_variant() {
     if (g_mcu_instance) {
-        return g_mcu_instance->get_battery_voltage();
+        return g_mcu_instance->get_board_variant();
     }
-    return 0.0f;
+    return -1;
+}
+
+int get_mcu_display_profile() {
+    if (g_mcu_instance) {
+        return g_mcu_instance->get_display_profile();
+    }
+    return -1;
 }
 
 bool consume_home_navigate_request() {

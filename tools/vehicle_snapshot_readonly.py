@@ -153,6 +153,11 @@ def decode(text):
             print(f"    {name} 0x{sid:03X}  (raw {half:04X}{', RTR' if rtr else ''}{', IDE' if ide else ''})  {note}")
         print("  self-check: " + ("PASS -- the four silicon-read IDs are where expected, so id2/id5 are real"
                                  if ok else "FAIL -- registers don't hold the factory set-up; don't trust id2/id5"))
+    cr1, sr1, sr2 = first.get(0x40005400), first.get(0x40005414), first.get(0x40005418)
+    if cr1 is not None:
+        print(f"\nI2C1 (PB6/PB7: touch controller and BD37033): CR1 {cr1:04X} "
+              f"({'enabled' if cr1 & 1 else 'disabled'})  SR1 {sr1 or 0:04X}  SR2 {sr2 or 0:04X}"
+              f"{'  BUSY' if (sr2 or 0) & 2 else ''}")
     later = parse(tail)
     if later:
         same = all(later.get(a) == first.get(a) for a in range(0x40006640, 0x40006650, 4))
@@ -173,6 +178,14 @@ def decode_sram(path):
     print(f"  flags 0x200001BC: +2 reverse = {b[flags + 2]}   +0xA left = {b[flags + 0xA]}   "
           f"+9 right = {b[flags + 9]}   +0xB hazard = {b[flags + 0xB]}")
     print(f"  setting 0x200001BC+0x44 (side camera on left indicator) = {b[flags + 0x44]}")
+    # BD37033 audio processor, driven by the MCU itself over I2C1 (PB6/PB7) at
+    # 0x80 when the PC11/PA10 straps give variant 3 (docs/1.6_BD37033.md 17-21).
+    u16 = lambda a: b[a] | b[a + 1] << 8
+    variant = b[0x1F2]
+    print(f"  BD37033: variant {variant} ({'MCU drives it' if variant == 3 else 'MCU does not drive it'})"
+          f"   audio step 0x2000007D = {b[0x7D]}   settle ticks 0x2000007E = {u16(0x7E)}")
+    print(f"           last write reg 0x{b[0x1022]:02X} = 0x{b[0x1023]:02X}   "
+          f"failed attempts 0x2000102C = {b[0x102C]} (0 with writes done = chip ACKs)")
     # CAN receive ring: 15 x 20-byte CanRxMsg at 0x20000270, head index at +0x12D
     ring = 0x270
     print(f"  CAN receive ring (head index {b[ring + 0x12D]}):")

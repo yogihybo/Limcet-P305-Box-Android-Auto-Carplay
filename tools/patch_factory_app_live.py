@@ -28,10 +28,10 @@ FACTORY_APP_PATCH_MAP = {
     # CATEGORY B: Isolated Non-VTOR Missing Words / Filter Collisions
     # =========================================================================
     0x08003594: (0x20000004, "AHBPrescTable pointer in SystemCoreClockUpdate"),
-    0x080069CC: (0x0003F88D, "strb.w r0, [sp, #3] (CAN1_TxFrame payload[3] stack store)"),
-    0x08008368: (0x0006F8AD, "strh.w r0, [sp, #6] (UART timeout configuration frame stack store)"),
-    0x0800A9B8: (0x0004F88D, "strb.w r0, [sp, #4] (ARK1668 0x2E 0xE1 packet construction store)"),
-    0x0800AB54: (0x0006F88D, "strb.w r0, [sp, #6] (Host UART checksum computation stack store)"),
+    0x080069CC: (0x20000003, "strb.w r0, [sp, #3] hw2 (prefix F88D is silicon at 0x080069CA) / movs r0, #0 -- CMD 0x05 radar payload[3]; matches DCn32 Acura/Volvo"),
+    0x08008368: (0x20000004, "strh.w r0, [sp, #4] hw2 (prefix F8AD is silicon at 0x08008366) / movs r0, #0 -- USART3 init WordLength=9b, StopBits=1; matches DCn32 Acura"),
+    0x0800A9B8: (0x20000004, "strb.w r0, [sp, #4] hw2 (prefix F88D is silicon at 0x0800A9B6) / movs r0, #0 -- clears byte 5 at the join point; matches DCn32 Acura"),
+    0x0800AB54: (0x20000005, "strb.w r0, [sp, #5] hw2 (prefix F88D is silicon at 0x0800AB52) / movs r0, #0 -- USART1 CMD 0x71 frame byte 5 = 0x56, bytes 6-7 = 0; matches DCn32 Acura"),
 
     # =========================================================================
     # BLOCK 1: Startup, Exceptions & CAN1/CAN2 ISRs (0x08003200 - 0x08003234)

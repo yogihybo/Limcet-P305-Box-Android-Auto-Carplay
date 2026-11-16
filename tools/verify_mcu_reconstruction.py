@@ -27,6 +27,12 @@ sections 32-33):
 5. Literal check: a reconstructed `ldr rX, [pc, #imm]` must load a literal
    that some silicon-read `ldr` also loads -- a wrong offset reads code or
    a neighbouring literal (section 35).
+6. Straddle check: where a silicon-read halfword starts a 32-bit
+   instruction whose second halfword was reconstructed, that instruction
+   must decode sensibly (no PC as a load/store register, no sp offset past
+   0x200). Catches patches written as a whole instruction one halfword too
+   late, which leaves `F88D F88D` (`strb.w pc, [sp, #0x88d]`) -- four such
+   words were found this way (section 51).
 
 Exit status 0 = clean. Needs `capstone` (pip install capstone).
 
@@ -316,6 +322,27 @@ def check_branches_and_literals(img, raw, base):
     return bad
 
 
+def check_straddles(img, raw, base, pmap):
+    from capstone import CS_MODE_MCLASS
+    mdm = Cs(CS_ARCH_ARM, CS_MODE_THUMB | CS_MODE_MCLASS)  # mrs/msr decode
+    gap = [img[i] != raw[i] for i in range(len(img))]
+    hw = lambda o: img[o] | (img[o + 1] << 8)
+    bad = []
+    for o in range(4, len(img) - 2, 2):
+        if not gap[o] or any(gap[o - 2:o]) or not is32(hw(o - 2)) or is32(hw(o - 4)) or is_data(base + o, pmap):
+            continue
+        ins = next(mdm.disasm(img[o - 2:o + 2], base + o - 2, 1), None)
+        if ins is None:
+            bad.append(f"0x{base + o - 2:08X}: silicon-read 32-bit prefix plus reconstructed halfword does not decode")
+            continue
+        off = re.search(r"\[sp, #(0x[0-9a-fA-F]+|\d+)\]", ins.op_str)
+        if (re.fullmatch(r"(ldr|str)[bh]?(\.w)?", ins.mnemonic) and ins.op_str.startswith("pc,")) or \
+                (off and int(off.group(1), 0) > 0x200):
+            bad.append(f"0x{base + o - 2:08X}: silicon-read 32-bit prefix plus reconstructed halfword decodes as "
+                       f"`{ins.mnemonic} {ins.op_str}` -- patch likely written one halfword too late")
+    return bad
+
+
 def main():
     failed = False
     for name, stem, tool, var, base in TARGETS:
@@ -327,6 +354,7 @@ def main():
         ann = check_annotations(img, base, pmap)
         calls, nknown = check_calls(img, raw, base, pmap)
         calls += check_branches_and_literals(img, raw, base)
+        calls += check_straddles(img, raw, base, pmap)
         print(f"{name}: annotation check {len(ann)} flagged; call-target check {len(calls)} flagged "
               f"({nknown} silicon-read call targets)")
         for line in ann + calls:

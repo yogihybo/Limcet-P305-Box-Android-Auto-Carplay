@@ -4974,3 +4974,51 @@ The custom UI logs both frames on the car (`grep "cmd=0x30" /tmp/custom_ui.log`)
 - reverse comes only from CAN.
 
 `tools/run_bench_end_to_end_test.py` step 2 now fails if the clean-room app reports reverse with no car attached, or if its variant differs from the factory app's.
+
+### 51. MCU <-> SoC protocol review; four more reconstructed words were misaligned (2026-11-17)
+
+**Four misaligned words.** Four of the patch map's isolated "Category B" words had been written one halfword too late. In each, silicon already holds the first halfword of a 32-bit `strb.w`/`strh.w` at word−2. The patch then wrote a whole new instruction, so the CPU saw `F88D F88D` (`strb.w pc, [sp, #0x88d]`, architecturally unpredictable) followed by a stray halfword. All four are corrected, each confirmed against the same code in the DCn32 images:
+
+| Word | Was | Now | Code | Effect of the error |
+|---|---|---|---|---|
+| `0x080069CC` | `0x0003F88D` | `0x20000003` | CMD `0x05` front-radar sender | Frames went out as `[L0,L1,L2,0,L3,L3]` instead of `[L0,L1,L2,L3,0,0]`, plus a stray store ~2 KB above SP |
+| `0x08008368` | `0x0006F8AD` | `0x20000004` | USART3 init (19200, 9-bit, even parity) | WordLength never stored; StopBits got `0x1000` |
+| `0x0800A9B8` | `0x0004F88D` | `0x20000004` | Status bitfield builder | Byte 5 wasn't cleared before being OR'd into |
+| `0x0800AB54` | `0x0006F88D` | `0x20000005` | USART1 CMD `0x71` frame | Byte 5 never stored; bytes 6–7 got a stale register value |
+
+`tools/verify_mcu_reconstruction.py` gains check 6, a straddle check that flags exactly these four and nothing else. SHA-256 of the app is `d5b2d19c...`. Not yet bench-tested.
+
+**MCU → SoC.** The factory app sends ten commands, all through `0x08006668`:
+
+| Cmd | Payload | custom_ui |
+|---|---|---|
+| `0x01` | byte 0: bit 0 = 1, bit 1 = lights (`+1`), bit 2 = reverse (`+2`, only while camera mode `+0x3B` = 0), bit 4 = 1, bit 7 = `+8` while mode 2; bytes 1–5 = 0 | ✅ bits 1/2 |
+| `0x02` | `[keycode, state]`. Keys 9/12 with state 2 toggle the factory/aftermarket screen inside the MCU; no keys are forwarded while in factory-screen mode; keys `0x40`/`0x41` are rate-limited | ✅ |
+| `0x04` / `0x05` | rear / front radar levels `[L0..L3, 0, 0]` | logged only |
+| `0x0A` | `[direction, magnitude lo, hi]`, magnitude = raw × 20, clamped to `0xA00` | logged only |
+| `0x12` | `[1 aftermarket / 2 factory LCD, 0x25A[1], 0]`, or `[1, 0x11]` for the side-camera switch; not sent during reverse | ✅ |
+| `0x20` | `[x lo, x hi, y lo, y hi, state]` | ✅ |
+| `0x30` | `[0x00, variant]` / `[0x0C, profile]` (section 50) | ✅ since today |
+| `0x40` | `[0x200001BC+0]` | logged only |
+| `0x7F` | 16-byte version string | ✅ |
+
+**SoC → MCU.** The Prado's dispatcher handles `0x81`, `0x82`, `0xA0`, `0xFF` and `0xE1` (section 44). `custom_ui` also sends `0x84` (audio route), which the Prado ignores. CMD `0xA0` settings (handler `0x08006468`, jump table for IDs `0x00`–`0x10`):
+
+| ID | Effect |
+|---|---|
+| `0x00` (camera type) | value 1 → `+0x3B` = 1 (factory), 2 → 2, else 0. While it's non-zero the MCU stops reporting reverse in CMD `0x01`. |
+| `0x07`, `0x08`, `0x09` | store to `+0x3A`, `+0x39`, `+0x38` |
+| `0x0A` | `+0x3C` (clamped to 9) |
+| `0x0B` | `+0x3D`/`+0x3E` |
+| `0x0C` | `+0x40` |
+| `0x0D` | `+0x42` |
+| `0x0F` | `+0x43` |
+| `0x10` | `+0x44`, the side camera on the left indicator |
+| `0x01`–`0x06`, `0x0E`, and anything ≥ `0x11` | ignored |
+
+ID `0x11`, the microphone setting, is therefore ignored on the Prado. That matches the user's report that the original UI's factory-microphone toggle never worked. The Prado app has no `AT+` strings, so the AT relay over USART3 is DCn32-only; USART3 is initialised (`0x080082E8`) but nothing else uses it.
+
+**Clean-room differences still open** (Volvo-derived, not Prado):
+- `0xA0` ID `0x00`: value 2 sends `AT+UPGRADE` over USART3 and value 3 sets mode 3. The Prado stores 2 and 0.
+- `0xA0` ID `0x11` drives the PC13/PC2 relay outputs, which the Prado ignores. `custom_ui` sends it on every reverse change.
+- The CMD `0x01` reverse bit isn't gated on the camera mode.

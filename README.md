@@ -28,6 +28,7 @@ ArkMicro ARK1668). Other Limcet boards and cars may differ in panel, camera and 
 
 | I want to... | Go to |
 |---|---|
+| Understand how the parts fit together | [How it works](docs/HOW_IT_WORKS.md) |
 | Install it | [Installation](docs/guide/INSTALL.md) |
 | Build an image or cut a release | [Building and releasing](docs/guide/RELEASING.md) |
 | Work on the interface | [`custom_ui/README.md`](custom_ui/README.md) |

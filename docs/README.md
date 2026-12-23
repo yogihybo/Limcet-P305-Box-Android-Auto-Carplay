@@ -1,5 +1,7 @@
 # Documentation
 
+**New here? Read [How it works](HOW_IT_WORKS.md) first.**
+
 - **[guide/](guide/)**: how to do something.
 - **[reference/](reference/)**: how the hardware and software work.
 - **[mcu/](mcu/)**: the STM32F105 companion microcontroller.

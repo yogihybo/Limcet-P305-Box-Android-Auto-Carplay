@@ -99,7 +99,10 @@ $(UI_TARGET): $(UI_OBJS) $(UI_C_OBJS) $(LVGL_OBJS)
 # Build revision for Settings -> System Information. build/git_rev.h is
 # rewritten only when the revision actually changes, so an unchanged tree
 # doesn't recompile/relink on every make.
+# Pass GIT_REV=... to skip asking git (the image builder does).
+ifndef GIT_REV
 GIT_REV := $(shell git describe --always --dirty 2>/dev/null || echo unknown)
+endif
 
 $(BUILD_DIR)/git_rev.h: FORCE
 	@mkdir -p $(dir $@)

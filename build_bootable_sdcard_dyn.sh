@@ -296,7 +296,8 @@ else
     # sub-scripts have their own $(HOME)/build-deps-style defaults; under
     # sudo the ambient $HOME is /root, which silently breaks all of them
     # (a real dbus/dbus.h build failure this exact fix closed earlier).
-    if ! HOME="$REAL_HOME" BUILDROOT_OUTPUT_DIR="$BUILDROOT_OUTPUT_DIR" make -j"$(nproc)" -C "$CUSTOM_UI_DIR" GIT_REV="$FIRMWARE_REV" ui androidauto-sidecar > "$BUILD_LOG" 2>&1; then
+    # Compile outside fakeroot: it isn't needed here and slows every file access.
+    if ! env -u LD_PRELOAD -u FAKEROOTKEY HOME="$REAL_HOME" BUILDROOT_OUTPUT_DIR="$BUILDROOT_OUTPUT_DIR" make -j"$(nproc)" -C "$CUSTOM_UI_DIR" GIT_REV="$FIRMWARE_REV" ui androidauto-sidecar > "$BUILD_LOG" 2>&1; then
         echo -e "${RED}ERROR: custom_ui/androidauto-sidecar build failed -- last 40 lines of $BUILD_LOG:${RESET}" >&2
         tail -n 40 "$BUILD_LOG" >&2
         exit 1

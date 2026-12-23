@@ -121,7 +121,7 @@
 
 ## 5. Next Steps for Hardware I2C & BD37033
 
-1. **Update Device Tree (`hardware/ark1668-limcet-prado.dts`)**:
+1. **Update Device Tree (`docs/archive/early-drivers/ark1668-limcet-prado.dts`)**:
    - Enable dedicated hardware `&i2c0` (`0xe4300000`) with `pinctrl_i2c0` (Bank 2 Pin 6 / Pin 7).
    - Remove conflicting software `i2c-gpio-0` / `i2c-gpio-1` nodes to prevent stealing LCD Red pixel lines (`r0`, `r1`, `r7`).
 2. **Live Device Validation**:

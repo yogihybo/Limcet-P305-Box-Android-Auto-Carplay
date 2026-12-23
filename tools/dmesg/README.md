@@ -10,7 +10,7 @@ Installed as `/usr/bin/dmesg`. Since `/bin` (where BusyBox's `dmesg`
 symlink lives) comes before `/usr/bin` in `$PATH` (see `/etc/profile`),
 this binary does *not* shadow the BusyBox applet by bare name --
 `/etc/profile` gets a `dmesg` alias pointing at the absolute path
-instead (see `build_bootable_sdcard.sh`'s `install_diag_tools()`).
+instead (see `stock/build_bootable_sdcard.sh`'s `install_diag_tools()`).
 
 ## Build
 
@@ -85,7 +85,7 @@ arm-linux-gnueabihf-strip -o dmesg dmesg
 ```
 
 `/etc/profile` aliases bare `dmesg` to `/usr/bin/dmesg --color=always`
-(see `firmware_overlay/prado/etc/profile`) so a plain `dmesg` at the
+(see `stock/firmware_overlay/prado/etc/profile`) so a plain `dmesg` at the
 shell gets color by default. Deliberately no `-T` (ctime/absolute-date
 timestamps) — this device has no RTC/NTP sync, so `-T` shows a
 meaningless boot-epoch date instead of anything useful; the default

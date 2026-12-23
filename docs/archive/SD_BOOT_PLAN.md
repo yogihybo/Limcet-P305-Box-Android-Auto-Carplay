@@ -2,10 +2,10 @@
 > This was the original planning document written before SD boot was implemented.
 > The approach it recommended (Option 2, building U-Boot from source) was not
 > taken — SD boot ships today via the binary-patch approach (Option 1),
-> implemented in `patch_uboot.py` and `build_bootable_sdcard.sh`.
+> implemented in `patch_uboot.py` and `stock/build_bootable_sdcard.sh`.
 > The current, accurate description of how SD boot actually works — partition
 > layout, `/nanddata/` symlinks, rcS userdata fallback, RSTK format, and
-> `build_bootable_sdcard.sh` usage — lives in the README's
+> `stock/build_bootable_sdcard.sh` usage — lives in the README's
 > [Booting from SD Card or USB](../guide/DEVICE_GUIDE.md#60-booting-stock-kernel-from-sd-card-or-usb-non-destructive)
 > section. Some details below (partition sizes, script name, env-patch
 > mechanics) no longer match the shipped implementation.
@@ -452,7 +452,7 @@ the current steering angle and composites it over the camera feed.
 
 ### How the SD image handles these partitions
 
-`build_bootable_sdcard.sh` copies the partition files into `/nanddata/`
+`stock/build_bootable_sdcard.sh` copies the partition files into `/nanddata/`
 on the rootfs partition (p2) during the build. The `patch_rcs()` step
 inserts the following block into `rcS` after `mdev -s`:
 
@@ -511,7 +511,7 @@ dd if=/dev/mtd11 of=/tmp/unicode
 3. **Prepare SD p1** — write patched `UBOOT.BIN` + `zImage` to FAT32;
    add ext4 rootfs to p2 and test root mount
 4. **Modify `rcS`** for SD /data mount (Phase 3)
-5. **Build full image** using `build_bootable_sdcard.sh` and produce `sd_boot.img`
+5. **Build full image** using `stock/build_bootable_sdcard.sh` and produce `sd_boot.img`
 6. **Full boot test** — serial console, verify app init, BT, WiFi AP
 
 ---
@@ -520,7 +520,7 @@ dd if=/dev/mtd11 of=/tmp/unicode
 
 | File | Change |
 |------|--------|
-| `build_bootable_sdcard.sh` | Assembles bootable SD image — interactive, patches rcS and populates /nanddata/ |
+| `stock/build_bootable_sdcard.sh` | Assembles bootable SD image — interactive, patches rcS and populates /nanddata/ |
 | `patch_uboot.py` | Patches compiled-in U-Boot env for SD boot |
 | `Prado firmware reconstructed/mtd6_rootfs/rootfs/etc/rc.d/rcS` | **Not modified** — patch applied at build time to the SD copy only |
 | `Prado firmware reconstructed/mtd8_bootlogo/bootlogo` | Raw bootlogo partition dump |

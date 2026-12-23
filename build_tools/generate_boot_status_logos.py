@@ -2,7 +2,7 @@
 """
 build_tools/generate_boot_status_logos.py — Generate boot-status bootlogo variants
 
-sd_bootable/bootlogo.raw is the real Toyota logo, originally built from
+image/boot/bootlogo.raw is the real Toyota logo, originally built from
 make_touch2_bootlogo.py + convert_bootlogo.py -- confirmed byte-for-byte
 identical by regenerating it from that same pipeline. This script reuses
 that exact composition (gradient, cropped/alpha-blended Toyota emblem,
@@ -32,7 +32,7 @@ W, H = 800, 480
 FONT_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 FONT_REG = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 EMBLEM_PATH = "firmware_dumps/Prado firmware dump/mtd6_rootfs/msnprofile/bootlogo/logo17.jpg"
-OUT_DIR = Path("sd_bootable")
+OUT_DIR = Path("image/boot")
 
 BG_TOP = (14, 16, 20)
 BG_BOTTOM = (30, 33, 40)

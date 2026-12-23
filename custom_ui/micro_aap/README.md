@@ -80,7 +80,7 @@ The resulting stripped binary is generated at:
 ### Staging to Firmware Overlay
 
 ```bash
-cp custom_ui/micro_aap/build/micro-androidauto-sidecar firmware_overlay_dyn/usr/bin/androidauto-sidecar
+cp custom_ui/micro_aap/build/micro-androidauto-sidecar image/rootfs/usr/bin/androidauto-sidecar
 ```
 
 ### Full Bootable SD Card Build
@@ -88,7 +88,7 @@ cp custom_ui/micro_aap/build/micro-androidauto-sidecar firmware_overlay_dyn/usr/
 To build the complete bootable SD card image with the new sidecar:
 
 ```bash
-./build_bootable_sdcard_dyn.sh
+image/build.sh
 ```
 
 ---

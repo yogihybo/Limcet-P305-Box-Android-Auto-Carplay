@@ -18,7 +18,7 @@
 # itself, so link against -lncurses, not -ltinfo/-ltinfow.
 set -euo pipefail
 
-BUILDROOT_OUTPUT_DIR="${BUILDROOT_OUTPUT_DIR:-$HOME/Downloads/linux-arkmicro/buildroot/output}"
+BUILDROOT_OUTPUT_DIR="${BUILDROOT_OUTPUT_DIR:-$(cd "$(dirname "$0")/../../.." && pwd)/linux-arkmicro/buildroot/output}"
 STAGE="$BUILDROOT_OUTPUT_DIR/staging"
 CC="$BUILDROOT_OUTPUT_DIR/host/bin/arm-buildroot-linux-gnueabihf-gcc"
 STRIP="$BUILDROOT_OUTPUT_DIR/host/bin/arm-buildroot-linux-gnueabihf-strip"

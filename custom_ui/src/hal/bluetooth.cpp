@@ -801,7 +801,7 @@ void ensure_bluetooth_daemon_running() {
         // chance to win first. Poll for up to 8s (40x200ms) before concluding BlueZ
         // genuinely isn't up (firmware upload over 115200 baud UART takes ~3.8s alone).
         // 2026-11-14: wait on rcS's own "bring-up in progress" marker
-        // (firmware_overlay_dyn/etc/rc.d/rcS creates /tmp/bt_bringup.running
+        // (image/rootfs/etc/rc.d/rcS creates /tmp/bt_bringup.running
         // before launching custom_ui and removes it when its BlueZ bring-up
         // finishes) rather than a fixed 8s. Real report: Bluetooth sometimes
         // took a minute or two to come back after a warm reboot -- the chip's

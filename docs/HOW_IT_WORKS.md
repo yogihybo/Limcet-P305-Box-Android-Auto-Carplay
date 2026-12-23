@@ -106,19 +106,19 @@ Phone calls don't come through here. They stay on the factory head unit's own Bl
 | Interface, car input | `custom_ui/src/` | `/usr/bin/custom_ui` |
 | Android Auto | `custom_ui/micro_aap/` | `/usr/bin/androidauto-sidecar` |
 | Equaliser | `custom_ui/ladspa_eq/` | `/usr/lib/ladspa/carpi_eq.so` |
-| Startup, Wi-Fi, Bluetooth, sound setup | `firmware_overlay_dyn/etc/` | `/etc/` |
+| Startup, Wi-Fi, Bluetooth, sound setup | `image/rootfs/etc/` | `/etc/` |
 | Kernel, U-Boot, drivers | [`linux-arkmicro`](https://github.com/yogihybo/linux-arkmicro) | SD partition 1, `/lib/modules/` |
 | Base Linux system | Buildroot, in `linux-arkmicro` | the rest of partition 2 |
-| Boot logos, panel settings, stock fallback | `sd_bootable/` | SD partition 1 |
+| Boot logos, panel settings, stock fallback | `image/boot/` | SD partition 1 |
 | MCU firmware | `hardware/MCU/` | **not installed**: the factory firmware stays |
 
-`build_bootable_sdcard_dyn.sh` puts these together:
+`make image` puts these together:
 
 ```mermaid
 flowchart LR
-    K["linux-arkmicro<br/>kernel, U-Boot, Buildroot"] --> B["build_bootable_sdcard_dyn.sh"]
+    K["linux-arkmicro<br/>kernel, U-Boot, Buildroot"] --> B["image/build.sh"]
     U["custom_ui<br/>compiled by the script"] --> B
-    O["firmware_overlay_dyn<br/>+ sd_bootable"] --> B
+    O["image/rootfs<br/>+ image/boot"] --> B
     B --> I["SD image"]
     I --> P1["1: boot files"]
     I --> P2["2: Linux, read-only"]
@@ -166,10 +166,8 @@ Most confusing faults come from changing one side of these and not the other.
 
 ## Going deeper
 
-[Interface code](../custom_ui/README.md) ·
-[Android Auto code](../custom_ui/micro_aap/README.md) ·
-[MCU messages](mcu/MCU_COMMAND_REFERENCE.md) ·
-[Bluetooth](reference/BLUEZ_AND_KERNEL_BLUETOOTH.md) ·
-[Hardware](reference/HARDWARE_AND_SOC_REFERENCE.md) ·
-[Building](guide/RELEASING.md) ·
-[everything else](README.md)
+One page per part: [Startup and storage](system/startup.md) · [Screen and camera](system/screen.md) ·
+[Sound](system/sound.md) · [Phone](system/phone.md) · [Car](system/car.md)
+
+To build it: [Building and releasing](guide/RELEASING.md). For everything else:
+[documentation index](README.md).

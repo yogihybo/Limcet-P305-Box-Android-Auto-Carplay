@@ -14,7 +14,7 @@ reformat-and-recover fallback if it's unrecoverably corrupt -- see the
 rcS comment at the actual call site.
 
 Installed via the same generic mechanism every other `tools/*/` binary
-uses (`build_bootable_sdcard_dyn.sh`'s tools-copy loop) -- every file
+uses (`image/build.sh`'s tools-copy loop) -- every file
 in this directory lands flatly in `/usr/bin/`. `mkfs.ext4`/`fsck.ext4`
 are real symlinks to `mke2fs`/`e2fsck` (not copied as separate builds):
 e2fsprogs' own `mke2fs.c`/`e2fsck` derive their real ext4 behavior from

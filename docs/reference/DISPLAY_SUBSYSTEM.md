@@ -307,7 +307,7 @@ misc_register(10,255)       (export dev "10:255")          (mknod /dev/ark_displ
   2. The kernel's `check_var()` function (`ark1668_lcdfb.c`) hardcoded `red.offset = 16, blue.offset = 0` (telling userspace/Qt that memory is BGR).
   3. Qt wrote Red to Byte 2 and Blue to Byte 0. But the hardware LCDC (in `RGB` mode) sent Byte 2 to Blue panel pins, swapping Red and Blue on screen.
 - **Resolution**:
-  - Configured `RgbMode = 5` (`RGB`) in `firmware_overlay/msnprofile/arkdata.ini` and `firmware_overlay/msnprofile/arkdata/arkdata_0.ini` so `MsnCoreApp` receives `RgbMode=5` (`RGB`) via the rootfs build overlay without altering the pristine `firmware_source/` baseline.
+  - Configured `RgbMode = 5` (`RGB`) in `stock/firmware_overlay/msnprofile/arkdata.ini` and `stock/firmware_overlay/msnprofile/arkdata/arkdata_0.ini` so `MsnCoreApp` receives `RgbMode=5` (`RGB`) via the rootfs build overlay without altering the pristine `firmware_source/` baseline.
   - Updated `ark1668_lcdfb_check_var()` in `ark1668_lcdfb.c` to set `red.offset = 0` and `blue.offset = 16` for 24bpp/32bpp depths, matching `bootlogo.raw` and physical panel PCB wiring byte-for-byte.
 
 ---
@@ -426,11 +426,11 @@ No change to rootfs, kernel, or mtd4 arkdata is required. The
 reconstructed `userdata.img` already contains the correct
 `MsnProductInfo.ini`.
 
-To flash userdata only via SD card, run `build_update.sh`, deselect
+To flash userdata only via SD card, run `stock/build_update.sh`, deselect
 everything except User Data (mtd7), then generate:
 
 ```bash
-bash build_update.sh
+bash stock/build_update.sh
 # n to deselect all, arrow keys + Space to select only User Data, then g to generate
 ```
 

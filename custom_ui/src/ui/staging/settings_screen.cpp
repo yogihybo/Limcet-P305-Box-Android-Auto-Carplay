@@ -767,7 +767,7 @@ lv_obj_t * create_settings_screen() {
     create_section_header(card, "SYSTEM & ABOUT");
 
     /* 2026-09-01: root's password is intentionally empty on this rootfs
-     * (see firmware_overlay_dyn/etc/ssh/sshd_config's PermitEmptyPasswords
+     * (see image/rootfs/etc/ssh/sshd_config's PermitEmptyPasswords
      * yes) so SSH just works with zero prompts on the private carplay_wifi
      * network -- genuinely convenient, but also means sshd being reachable
      * at all is a real (private-network-only, but still real) exposure.

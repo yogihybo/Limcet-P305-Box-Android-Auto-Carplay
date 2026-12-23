@@ -13,7 +13,7 @@ flowchart TD
     Start(["Stock Limcet P306 device"]) --> Q1{"What do you need?"}
 
     Q1 -->|"Recovery / monitoring,<br/>interrupt boot"| Serial["Solder to serial header -- §2.0"]
-    Q1 -->|"Root shell, no soldering,<br/>keep stock firmware"| Telnet["USB Telnet Payload -- §3.0<br/>payloads/msn_autocopy"]
+    Q1 -->|"Root shell, no soldering,<br/>keep stock firmware"| Telnet["USB Telnet Payload -- §3.0<br/>stock/payloads/msn_autocopy"]
     Q1 -->|"Run stock OR the full custom firmware,<br/>zero NAND writes"| SDBoot["Boot from SD/USB -- §6.0 / §7.0<br/>reverts to stock if card removed"]
     Q1 -->|"Commit to new firmware<br/>permanently"| Flash["Flash via SD Update Package -- §11.0 / §10.0<br/>permanently alters NAND"]
 
@@ -48,7 +48,7 @@ flowchart TD
 - [Choose Your Path](#choose-your-path)
 - [1.0 Hardware](#10-hardware)
 - [2.0 Serial Console (recovery / monitoring)](#20-serial-console-recovery--monitoring)
-- [3.0 USB Auto-Update (`payloads/msn_autocopy`)](#30-usb-auto-update-payloadsmsn_autocopy)
+- [3.0 USB Auto-Update (`stock/payloads/msn_autocopy`)](#30-usb-auto-update-stockpayloadsmsn_autocopy)
 - [4.0 Boot Sequence (stock NAND)](#40-boot-sequence-stock-nand)
 - [5.0 U-Boot Prompt](#50-u-boot-prompt)
 - [6.0 Booting Stock Kernel from SD Card or USB (non-destructive)](#60-booting-stock-kernel-from-sd-card-or-usb-non-destructive)
@@ -185,7 +185,7 @@ The device runs three distinct software stacks depending on which boot path is a
 | S-Loader — Stepldr | `Stepldr.bin` — proprietary, closed source; initializes DDR3, checks the SD card FAT32 partition (p1) for `UBOOT.BIN` before falling back to NAND `0x020000`, and validates a 96-byte ARK header (magic `0x12345678`) before accepting any U-Boot binary | unchanged — the same binary chainloads both stock and this project's custom U-Boot; the header is injected into the custom build via `build_tools/inject_ark_header.py` so Stepldr accepts it | same as previous column |
 | Bootloader | U-Boot 2012.10 — proprietary board port, closed source | U-Boot 2018.07 — `ark1668_limcet_p305` board port, built from `linux-arkmicro` source (§7.0) | same as previous column |
 | Kernel | Linux 3.4.0 | Linux 4.19.192, built from `linux-arkmicro` source | same as previous column |
-| Root filesystem | BusyBox 1.25.0-based | BusyBox 1.30.1, rebuilt from source (~390 applets, incl. `/sbin/init`) — the "static" rootfs (`firmware_overlay/`) | **separate Buildroot-based rootfs** (`firmware_overlay_dyn/` + `build_bootable_sdcard_dyn.sh`) — not the static rootfs used by the other two columns |
+| Root filesystem | BusyBox 1.25.0-based | BusyBox 1.30.1, rebuilt from source (~390 applets, incl. `/sbin/init`) — the "static" rootfs (`stock/firmware_overlay/`) | **separate Buildroot-based rootfs** (`image/rootfs/` + `image/build.sh`) — not the static rootfs used by the other two columns |
 | UI framework | Qt 4.7.4 (QWS + DirectFB/fbdev), closed-source `MsnCoreApp` | unchanged — stock Qt UI runs unmodified on the new kernel | **LVGL v9** (C, open source) — CPU compositing direct to `/dev/fb0`, no DirectFB or GPU/EGL dependency |
 | Main application | `MsnCoreApp` — head-unit UI, settings, USB auto-copy mechanism | unchanged (stock binary reused) | replaced by [`custom_ui/`](../../custom_ui/README.md) (C++17) + sidecars: `androidauto-sidecar` (`micro_aap`, own from-scratch AAP implementation) and `carplay-sidecar` (talks to the vendor's `sink` binary over D-Bus, reusing its licensed MFi auth) |
 | GPU driver/lib | `galcore.ko` + `libGAL.so` (Vivante, vendor-shipped) | `galcore.ko` 6.2.4.p1.8 + matched `libGAL.so`, rebuilt for 4.19.192 — background: [§1.1](../reference/HARDWARE_AND_SOC_REFERENCE.md), [§1.5](../reference/AUDIO_SUBSYSTEM_INVESTIGATION.md) | **not used** — LVGL's CPU compositing has no GPU/DirectFB dependency at all |
@@ -293,7 +293,7 @@ Colours of the attached wires and corresponding pin:
 
 A generic USB-serial adapter (e.g. PL2303) or Raspberry Pi GPIO UART can be used to read the serial lines. A header or wiring can be soldered to the used pins on the board. The solder mask may need scraping to expose the metal for solder to adhere.
 
-In stock configuration, both U-Boot and the Linux kernel write their output to this serial line (boot log, `dmesg`, kernel messages), but keystroke input only works at the U-Boot prompt — once Linux has booted, the line is receive-only, since the stock rootfs doesn't run a console on it. For an interactive shell instead, see the [USB Auto-Update telnet payload](#30-usb-auto-update-payloadsmsn_autocopy), which enables telnet over the existing WiFi AP.
+In stock configuration, both U-Boot and the Linux kernel write their output to this serial line (boot log, `dmesg`, kernel messages), but keystroke input only works at the U-Boot prompt — once Linux has booted, the line is receive-only, since the stock rootfs doesn't run a console on it. For an interactive shell instead, see the [USB Auto-Update telnet payload](#30-usb-auto-update-stockpayloadsmsn_autocopy), which enables telnet over the existing WiFi AP.
 
 **Connecting via USB-serial adapter (Windows / PuTTY):**
 
@@ -328,7 +328,7 @@ Once U-Boot hands off, the same serial UART carries the Linux kernel's boot log 
 
 The same serial console stays active during SD/USB boot, and can be made interactive if the rootfs is modified accordingly. A framebuffer console on the LCD (via `console=tty0`) was attempted but never produced visible output.
 
-## 3.0 USB Auto-Update (`payloads/msn_autocopy`)
+## 3.0 USB Auto-Update (`stock/payloads/msn_autocopy`)
 
 `MsnCoreApp` (the main head-unit application) has a built-in, **unauthenticated** file-drop mechanism —
 almost certainly meant for factory/dealer servicing (patch the device without a full firmware reflash).
@@ -336,22 +336,22 @@ No password, PIN, or confirmation dialog gates it — just physically inserting 
 
 | | |
 |---|---|
-| **Copies from** | `payloads/msn_autocopy/` at the root of the inserted USB drive or SD card |
+| **Copies from** | `stock/payloads/msn_autocopy/` at the root of the inserted USB drive or SD card |
 | **Copies to** | `/` — the live root filesystem (the `rootfs` UBIFS partition, see [§9.0 NAND Partition Layout](#90-nand-partition-layout)), remounted read-write for the operation |
 | **Trigger** | Automatic, on normal disk auto-mount — no button press, no menu, no confirmation prompt |
 | **Runs as** | root (the whole userspace already runs as root on this device) |
 
-**Practical use:** put a folder named `payloads/msn_autocopy` at the root of a USB drive or SD card, with any
-files inside it laid out exactly as they should land under `/` (e.g. `payloads/msn_autocopy/usr/bin/whatever`
+**Practical use:** put a folder named `stock/payloads/msn_autocopy` at the root of a USB drive or SD card, with any
+files inside it laid out exactly as they should land under `/` (e.g. `stock/payloads/msn_autocopy/usr/bin/whatever`
 lands at `/usr/bin/whatever`), insert it, and the device copies them in on its own the moment it
 auto-mounts the media. No SSH, no serial console, no U-Boot interrupt needed.
 
-**Ready-to-use payload:** [`payloads/msn_autocopy/`](../../payloads/msn_autocopy/) contains a pre-built `payloads/msn_autocopy/etc/rc.d/rcS`
+**Ready-to-use payload:** [`stock/payloads/msn_autocopy/`](../../stock/payloads/msn_autocopy/) contains a pre-built `stock/payloads/msn_autocopy/etc/rc.d/rcS`
 — stock's own dumped `rcS` with `busybox telnetd -l /bin/sh` (already compiled into stock's busybox,
 no binary transplant needed) added as a passwordless root telnet listener on port 23. **Confirmed
 working on real hardware, 2026-07-13.** Copy the folder to the root of a FAT32 USB drive/SD card,
 insert into the head unit, reboot, then `telnet <device-ip> 23` over the `carplay_wifi` AP for an
-immediate root shell — no login prompt. See [`payloads/msn_autocopy/README.md`](../../payloads/msn_autocopy/README.md) for
+immediate root shell — no login prompt. See [`stock/payloads/msn_autocopy/README.md`](../../stock/payloads/msn_autocopy/README.md) for
 full deployment steps, the debugging history (why the first attempt silently failed —
 `/dev/pts` wasn't mounted), and the diagnostic-log-to-USB fallback for retrieving logs without a
 working shell.
@@ -489,7 +489,7 @@ Building a bootable SD card or USB drive image for this custom U-Boot/kernel pat
 
 ## 8.0 Building a Bootable SD Card or USB Drive
 
-One tool, `build_bootable_sdcard.sh`, builds the image used by both the stock env-relocated
+One tool, `stock/build_bootable_sdcard.sh`, builds the image used by both the stock env-relocated
 auto-boot path ([§6.0](#60-booting-stock-kernel-from-sd-card-or-usb-non-destructive)) and the
 custom U-Boot/kernel path ([§7.0](#70-custom-u-boot-and-kernel)) — despite the script's name, the
 image it produces works the same way whether written to an SD card or a USB drive; only the
@@ -510,13 +510,13 @@ target).
 Build (recommended path — zero NAND writes, falls back to stock if the card/drive is removed):
 
 ```bash
-sudo bash build_bootable_sdcard.sh
+sudo bash stock/build_bootable_sdcard.sh
 ```
 
 Then write the resulting image to either an SD card or a USB drive:
 
 ```sh
-sudo dd if=sd_bootable/sd_boot.img of=/dev/sdX bs=4M status=progress && sync
+sudo dd if=image/boot/sd_boot.img of=/dev/sdX bs=4M status=progress && sync
 ```
 
 **Background:** full interactive menu, CLI-flag reference (including the custom-board-port flags
@@ -548,7 +548,7 @@ sudo dd if=sd_bootable/sd_boot.img of=/dev/sdX bs=4M status=progress && sync
 
 On power-on, U-Boot checks for a FAT32 SD card. If a file named `UpConfig` is present in the SD root, U-Boot runs `arkupdate`, which reads the `update` script and flashes each listed NAND partition in sequence, then reboots — remove the SD card afterward so it doesn't re-flash. See [§9.0 NAND Partition Layout](#90-nand-partition-layout) for offsets/sizes.
 
-**Quick start:** build `rootfs.img`/`userdata.img` (`build_rootfs.sh`/`build_userdata.sh`), use `build_update.sh` (§11.0) to select partitions and generate the SD package, copy `firmware_source/sd_update_template/output/` to a FAT32 SD card (max 32 GB), then power-cycle the head unit with the card inserted and wait for the automatic reboot before removing it.
+**Quick start:** build `rootfs.img`/`userdata.img` (`stock/build_rootfs.sh`/`stock/build_userdata.sh`), use `stock/build_update.sh` (§11.0) to select partitions and generate the SD package, copy `firmware_source/sd_update_template/output/` to a FAT32 SD card (max 32 GB), then power-cycle the head unit with the card inserted and wait for the automatic reboot before removing it.
 
 **Safety:** never flash S-Loader (Nboot) via SD — corruption bricks the board and needs JTAG to recover. userdata flash erases all paired BT devices/call history/settings (recreated on first boot); rootfs flash replaces the entire filesystem (a known bad block is handled automatically).
 
@@ -557,15 +557,15 @@ On power-on, U-Boot checks for a FAT32 SD card. If a file named `UpConfig` is pr
 ## 11.0 Build & Flash Tool
 
 CAUTION: this update process will permanently alter the NAND contents. Use with caution!
-`build_update.sh` is an interactive terminal tool that combines building firmware images and generating a NAND flash update package staged on an SD card into a single workflow. This flashes internal NAND — it is **not** the non-destructive SD-boot image described in [§6.0](#60-booting-stock-kernel-from-sd-card-or-usb-non-destructive) (that's `build_bootable_sdcard.sh`). Run it under Linux or WSL:
+`stock/build_update.sh` is an interactive terminal tool that combines building firmware images and generating a NAND flash update package staged on an SD card into a single workflow. This flashes internal NAND — it is **not** the non-destructive SD-boot image described in [§6.0](#60-booting-stock-kernel-from-sd-card-or-usb-non-destructive) (that's `stock/build_bootable_sdcard.sh`). Run it under Linux or WSL:
 
 ```bash
-bash build_update.sh
+bash stock/build_update.sh
 ```
 
 An arrow-key menu selects which images to build (rootfs, userdata, U-Boot env) and which NAND partitions to include in the generated SD update package; rootfs and userdata are selected by default, early-boot partitions (kernel, U-Boot, arkdata) default to off to avoid accidental reflash. Output lands in `firmware_source/sd_update_template/output/` — copy to a FAT32 SD card to flash. Requires `mtd-utils` and `u-boot-tools` (`sudo apt install mtd-utils u-boot-tools`).
 
-**Background:** full menu layout, the standalone `build_rootfs.sh`/`build_userdata.sh` scripts, and dependency/`$PATH` detail: [`docs/guide/BUILD_FLASH_TOOL.md`](BUILD_FLASH_TOOL.md).
+**Background:** full menu layout, the standalone `stock/build_rootfs.sh`/`stock/build_userdata.sh` scripts, and dependency/`$PATH` detail: [`docs/guide/BUILD_FLASH_TOOL.md`](BUILD_FLASH_TOOL.md).
 
 ## 12.0 Device Access
 
@@ -644,6 +644,6 @@ The ARK1680 USB gadget stack is configured to use CDC-NCM (`g_ncm.ko`), which cr
 
 ### 12.1 Diagnostic & On-Device Utility Tools
 
-`tools/` holds static ARM binaries (and a few POSIX shell wrappers), each with its own `README.md`. Synced into `firmware_overlay/prado/usr/bin/`, so they're unconditionally part of every build's rootfs (see that directory's `README.md`) — no separate install step or toggle. All statically linked, no dependency on anything else in the rootfs — they work even while chasing a boot/crash problem elsewhere in the system.
+`tools/` holds static ARM binaries (and a few POSIX shell wrappers), each with its own `README.md`. Synced into `stock/firmware_overlay/prado/usr/bin/`, so they're unconditionally part of every build's rootfs (see that directory's `README.md`) — no separate install step or toggle. All statically linked, no dependency on anything else in the rootfs — they work even while chasing a boot/crash problem elsewhere in the system.
 
 Full tool-by-tool breakdown (I2C/GPIO/pinmux, display/video, touch/MCU, general shell utilities, host-side scripts): [`tools/README.md`](../../tools/README.md).

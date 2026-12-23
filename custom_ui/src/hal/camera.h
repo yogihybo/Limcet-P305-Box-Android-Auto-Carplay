@@ -1,6 +1,6 @@
 // Reversing-camera HAL. Wraps two real kernel devices this project's
 // own linux-arkmicro reconstruction exposes -- see
-// docs/ARCHITECTURE.md's "Reversing camera" section for the full
+// docs/system/screen.md's "Reversing camera" section for the full
 // research trail this is built on:
 //
 //  - /dev/dvr (ARK_DVR_* ioctls, driver:

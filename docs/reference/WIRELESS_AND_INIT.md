@@ -446,7 +446,7 @@ this same `ark_musb_set_mode()`).
 Implemented as two paired changes:
 - `linux-arkmicro` `83ab185e6` — `usb0`'s DTS `dr_mode` changed
   `otg` → `host`.
-- `firmware_overlay/prado/etc/switchotg.sh` (main repo `9aa0fec`) —
+- `stock/firmware_overlay/prado/etc/switchotg.sh` (main repo `9aa0fec`) —
   new overlay override, fixing two real bugs in the stock script
   (wrong sysfs paths — `/sys/devices/platform/musb-ark1680.N/...`
   never existed on this kernel, real path is
@@ -534,7 +534,7 @@ DTS doesn't capture) sequenced as a side effect of `usb0`'s own OTG
 negotiation, which no longer runs? — needs real investigation before
 trying this again, not just flipping the DTS value back and forth.
 
-`firmware_overlay/prado/etc/switchotg.sh`'s fix (correct sysfs paths,
+`stock/firmware_overlay/prado/etc/switchotg.sh`'s fix (correct sysfs paths,
 root-mounted-on-`usb0` safety guard) was **not** reverted — both parts
 are still independently valid regardless of `usb0`'s boot-time
 `dr_mode`, since `ark_musb_set_mode()` does an unconditional GPIO/
@@ -653,18 +653,18 @@ regression. It wasn't. In order, what was actually ruled out and found:
    `ENOENT`, and the embedded `\r` mid-message is what garbled the
    printed error into what looked like `/bin/...` when raw serial bytes
    got reinterpreted.
-5. **Why the stray `\r` was there**: `build_bootable_sdcard.sh` strips
+5. **Why the stray `\r` was there**: `stock/build_bootable_sdcard.sh` strips
    CRLF at the end of step 8 (`sed 's/\r$//'` across `/tmp/sd_p2`), but
-   `apply_overlay()` — which rsyncs `firmware_overlay/` on top —
+   `apply_overlay()` — which rsyncs `stock/firmware_overlay/` on top —
    doesn't run until step 11, *after* that cleanup. This repo's working
    tree can carry CRLF in text files independent of git history (e.g.
-   `firmware_overlay/etc/inittab` has clean LF at `HEAD`, confirmed via
+   `stock/firmware_overlay/etc/inittab` has clean LF at `HEAD`, confirmed via
    `git show`, but picks up CRLF on-disk in this environment — this
    repo lives on a Windows-fed shared folder, and the project already
    documents Windows-checkout artifacts affecting symlinks the same
    way). So a CRLF-carrying overlay file placed *after* step 8's
    cleanup silently reintroduces the exact bug step 8 already fixed.
-   **Fixed** in `build_bootable_sdcard.sh` (`8d609a5`): the same CRLF
+   **Fixed** in `stock/build_bootable_sdcard.sh` (`8d609a5`): the same CRLF
    strip now also runs at the end of step 11, after `apply_overlay` and
    its rcS/autolaunch patches have all applied. The already-affected
    stick was also fixed directly (`sed -i 's/\r$//'` on its `inittab`
@@ -923,7 +923,7 @@ And in the main `prado-firmware-reconstruction` repo:
 
 | Commit | What |
 |---|---|
-| `8d609a5` | `build_bootable_sdcard.sh`: re-strip CRLF after `apply_overlay`, not just before it |
+| `8d609a5` | `stock/build_bootable_sdcard.sh`: re-strip CRLF after `apply_overlay`, not just before it |
 | `d1c2ebc` | `switchotg.sh`/`rcS`: reflects usb0=storage-only, usb1=CarPlay; `carplay-ncm0` rename |
 | `9f2ef8d` | `switchotg.sh`: force `usb1` to host mode on USB-stick test boots for fast WiFi |
 | `c1515fe` | `rcS`: actually call `switchotg.sh` — it had no caller at all before this |
@@ -954,7 +954,7 @@ section flagged but never built:
   negotiation retries) for that path specifically, since a USB-stick
   test boot already occupies the one connector a CarPlay cable would
   need, so there's no tradeoff to make there.
-- `firmware_overlay/etc/switchotg.sh`'s comment (previously stated
+- `stock/firmware_overlay/etc/switchotg.sh`'s comment (previously stated
   `usb0` has *no* gadget capability at all, unconditionally) corrected
   to describe the new per-boot-command behavior — the runtime script
   still has nothing to do for `usb0` on either path, just for
@@ -1266,7 +1266,7 @@ evidence, in order, before the real cause was found:
    `/tmp/wlan.ko -> /lib/modules/3.4.0/wlan_rtl8821cu.ko` -- but no
    module by that exact name has ever been built in this tree (only
    `rtl8811cu.ko`, USB, exists). Confirmed real and fixed
-   (`build_bootable_sdcard.sh`'s `install_new_kernel_modules()` now adds
+   (`stock/build_bootable_sdcard.sh`'s `install_new_kernel_modules()` now adds
    this alias explicitly, main repo commit `0dc38b0`) -- but checking the
    pre-driver-swap backup confirmed this exact gap existed with the *old*
    driver too, so it couldn't be the actual regression. Manually creating

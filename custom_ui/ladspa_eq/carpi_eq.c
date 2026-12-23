@@ -13,7 +13,7 @@
  *
  * Real fix: this plugin is inserted into the ONE place all audio sources
  * on this device actually converge before reaching hardware -- ALSA's
- * shared `dmix` node (see firmware_overlay_dyn/etc/asound.conf, where
+ * shared `dmix` node (see image/rootfs/etc/asound.conf, where
  * every softvolN control routes to the same dmix). Wiring it as dmix's
  * own downstream slave (dmix -> this plugin -> hw:0,0) means exactly ONE
  * instance processes the fully-mixed output of every source at once --

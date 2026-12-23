@@ -148,7 +148,7 @@ loader.
 
 ## Result (first fix, `fbdev.c` only)
 
-Deployed to `firmware_overlay/usr/lib/directfb-1.7-4/systems/libdirectfb_fbdev.so`.
+Deployed to `stock/firmware_overlay/usr/lib/directfb-1.7-4/systems/libdirectfb_fbdev.so`.
 Hardware-tested: base UI now starts and displays correctly with plain
 `start_msn` (previously black/scrambled) -- the pool-priority root cause
 fix works for ordinary rendering.
@@ -277,7 +277,7 @@ Verified: zero `GLIBCXX_*` version requirements at all
 ## Result (both fixes + static libstdc++)
 
 Deployed:
-- `firmware_overlay/usr/lib/directfb-1.7-4/systems/libdirectfb_fbdev.so`
-- `firmware_overlay/usr/lib/libdirectfb-1.7.so.4.0.0` (new, statically links libstdc++/libgcc)
+- `stock/firmware_overlay/usr/lib/directfb-1.7-4/systems/libdirectfb_fbdev.so`
+- `stock/firmware_overlay/usr/lib/libdirectfb-1.7.so.4.0.0` (new, statically links libstdc++/libgcc)
 
 Not yet hardware-tested at time of writing.

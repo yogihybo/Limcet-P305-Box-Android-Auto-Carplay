@@ -5,13 +5,13 @@
 # this tool assumes that already succeeded (hci0 UP RUNNING).
 #
 # NOT a stack switcher, NOT wired into any UI or the production boot
-# path (firmware_overlay/) -- this exists purely to answer whether a
+# path (stock/firmware_overlay/) -- this exists purely to answer whether a
 # real BlueZ D-Bus stack works against this device's hci0 at all,
 # before anything gets promoted into the production rootfs.
 #
 # Requires the kernel already have CONFIG_BT_RFCOMM/_TTY,
 # CONFIG_BT_BNEP(_MC_FILTER/_PROTO_FILTER), CONFIG_BT_HIDP,
-# CONFIG_RFKILL built in -- see hardware/kernel_dot_config, same
+# CONFIG_RFKILL built in -- see docs/archive/early-drivers/kernel_dot_config, same
 # kernel build as ../rtk-hciattach-test/'s CONFIG_BT_HCIUART_3WIRE.
 #
 # Uses the device's own existing dbus-daemon/libdbus (already on this

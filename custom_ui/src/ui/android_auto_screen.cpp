@@ -2,7 +2,7 @@
 // androidauto-sidecar (a separate process, see
 // sidecars/androidauto/main.cpp) over a small local socket protocol
 // via hal::AndroidAutoClient. This binary itself has NO aasdk/Boost/
-// Protobuf knowledge -- see docs/ARCHITECTURE.md's carplay-sidecar
+// Protobuf knowledge -- see docs/system/phone.md's carplay-sidecar
 // section for the same "heavy dependency stays isolated in its own
 // process" reasoning this mirrors.
 #include "ui/android_auto_screen.h"

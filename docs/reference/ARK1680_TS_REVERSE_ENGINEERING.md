@@ -553,7 +553,7 @@ raises a new question about the crash location:**
 
 **`strace` now available.** Cross-compiled upstream strace v7.1
 statically for the target (`tools/strace/`, wired into
-`build_bootable_sdcard.sh`'s diagnostic-tools install alongside
+`stock/build_bootable_sdcard.sh`'s diagnostic-tools install alongside
 `i2c-scan`/`ark-ts-test`/`lcd-test`) — no host-gdb needed to trace the
 segfault; `strace -f start_msn` (or `strace -f MsnCoreApp -qws`) on
 the next boot should show the exact syscall sequence up to the
@@ -569,7 +569,7 @@ ARM's `__do_user_fault()` prints the exact faulting PC/address to
 (`UDBG_SEGV = 1<<3 = 8`, `arch/arm/include/asm/system_misc.h`) — not a
 runtime-toggleable sysfs value, has to be on the kernel command line.
 Added `user_debug=8` to both `bootargs=` lines in
-`generate_uenv_txt()` in `build_bootable_sdcard.sh` — next SD build
+`generate_uenv_txt()` in `stock/build_bootable_sdcard.sh` — next SD build
 will have it. Next test: reflash, run `start_msn`, then `dmesg | tail`
 — should show the exact crashing address directly, resolving the
 "where exactly" question without needing gdb/core dumps at all.

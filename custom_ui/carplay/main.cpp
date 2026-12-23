@@ -4,7 +4,7 @@
 // Connects to sink's existing com.arkmicro.auto service (system bus,
 // 4 methods: requestLinkStatus/requestTouchStatus/requestWheelStatus/
 // requestKeyValue, plus the onLinkStatusChange signal -- see
-// ../../docs/ARCHITECTURE.md), and re-exposes a minimal local protocol
+// docs/system/phone.md), and re-exposes a minimal local protocol
 // over a Unix domain socket for the main UI process to consume.
 //
 // Deliberately NOT D-Bus-to-D-Bus: the main UI binary should not need

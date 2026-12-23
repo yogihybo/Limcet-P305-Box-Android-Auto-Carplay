@@ -1,0 +1,26 @@
+Port 22
+Protocol 2
+# Generated on first boot by rcS. The two /etc/ssh keys only exist in images
+# built with image/rootfs.local/; sshd just warns when they are absent.
+HostKey /data/ssh/ssh_host_ed25519_key
+HostKey /etc/ssh/ssh_host_rsa_key
+HostKey /etc/ssh/ssh_host_dsa_key
+
+PidFile /var/run/sshd.pid
+
+LoginGraceTime 60
+PermitRootLogin yes
+StrictModes no
+
+PubkeyAuthentication yes
+AuthorizedKeysFile /root/.ssh/authorized_keys
+
+PasswordAuthentication yes
+# root's password is set at image-build time (image/build.sh).
+# Whether sshd runs at all is the "SSH Access" toggle in custom_ui's Settings
+# (hal/ssh_access.h), off by default.
+PermitEmptyPasswords no
+ChallengeResponseAuthentication no
+
+# UsePAM no
+TCPKeepAlive yes

@@ -3,7 +3,7 @@
 // full protocol definition. Deliberately knows NOTHING about aasdk,
 // Boost, or the wireless-AA handshake itself -- just a small text
 // protocol over a socket, same "no libdbus/aasdk knowledge in the UI
-// binary" principle docs/ARCHITECTURE.md already documents for
+// binary" principle docs/system/phone.md already documents for
 // carplay-sidecar. This is why src/androidauto/ (the real, heavy aasdk-
 // backed session code) is no longer linked into custom_ui's own
 // binary -- see Makefile's UI_TARGET comment.

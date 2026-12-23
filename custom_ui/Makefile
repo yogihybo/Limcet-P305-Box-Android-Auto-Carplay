@@ -7,7 +7,8 @@
 #   - carplay-sidecar     : CarPlay projection sidecar daemon
 # ==============================================================================
 
-BUILDROOT_OUTPUT_DIR ?= $(HOME)/Downloads/linux-arkmicro/buildroot/output
+ARKMICRO_DIR         ?= $(abspath $(CURDIR)/../../linux-arkmicro)
+BUILDROOT_OUTPUT_DIR ?= $(ARKMICRO_DIR)/buildroot/output
 BUILDROOT_STAGING    ?= $(BUILDROOT_OUTPUT_DIR)/staging
 CROSS_COMPILE        ?= $(BUILDROOT_OUTPUT_DIR)/host/bin/arm-buildroot-linux-gnueabihf-
 
@@ -62,7 +63,7 @@ androidauto-sidecar: $(ANDROIDAUTO_SIDECAR_TARGET) $(BUILD_DIR)/hal.conf $(BUILD
 # Hosted via ALSA's own built-in "type ladspa" PCM plugin (confirmed
 # compiled directly into this target's libasound.so, no separate staged
 # module needed for the hosting mechanism itself -- see
-# firmware_overlay_dyn/etc/asound.conf's own comment). Real, plain-C
+# image/rootfs/etc/asound.conf's own comment). Real, plain-C
 # shared library, zero dependency beyond the vendored ladspa.h (a single,
 # stable, 20+ year old interface header, not a build/runtime dependency
 # on any actual LADSPA SDK or plugin collection). See

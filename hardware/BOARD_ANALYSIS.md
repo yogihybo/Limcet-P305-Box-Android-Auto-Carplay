@@ -3,7 +3,7 @@
 **Board:** DC_LIMCET_MB_REV_003
 **Photos taken:** 2026-06-26
 
-See [`ark1668-limcet-prado.dts`](ark1668-limcet-prado.dts) for a structured
+See [`ark1668-limcet-prado.dts`](../docs/archive/early-drivers/ark1668-limcet-prado.dts) for a structured
 device-tree-style writeup combining this physical inspection with the kernel/
 userspace RE findings in [`docs/reference/HARDWARE_AND_SOC_REFERENCE.md`](../docs/reference/HARDWARE_AND_SOC_REFERENCE.md)
 — note the real firmware has no device tree at all (ATAG boot), so that file

@@ -8,8 +8,8 @@ answers the next question: does a standard BlueZ D-Bus stack actually
 work against this hardware, not just the raw HCI transport.
 
 **Not a stack switcher, not wired into any UI or the production boot
-path** (`firmware_overlay/`) -- same philosophy as every other `tools/`
-diagnostic here. Nothing gets promoted into `firmware_overlay/etc/profile`
+path** (`stock/firmware_overlay/`) -- same philosophy as every other `tools/`
+diagnostic here. Nothing gets promoted into `stock/firmware_overlay/etc/profile`
 (which currently starts nothing bluetooth-related beyond a *session*
 `dbus-launch`, and still runs `blueware`) until this is hardware-confirmed
 working end to end.
@@ -248,7 +248,7 @@ this needs redoing:
 
 Deployed via `tools/bluetoothd-test/dbus-daemon` (top-level file in
 this dir), same as `bluetoothd` -- `install_diag_tools()`
-(`build_bootable_sdcard.sh`) copies it straight to `/usr/bin/`,
+(`stock/build_bootable_sdcard.sh`) copies it straight to `/usr/bin/`,
 **directly replacing** the stock 1.0.2 binary at that exact path on
 every full image rebuild (that function runs after `apply_overlay()`
 specifically so `tools/` wins). `bluez-bringup.sh` additionally checks
@@ -281,7 +281,7 @@ differently at its own original vendor build time; this rebuild
 didn't carry that over since `configure` was never given a matching
 `--datadir` override (see this file's own build recipe above).
 Fixed by adding a copy of the real session.conf content at
-`firmware_overlay/usr/share/dbus-1/session.conf` (that directory
+`stock/firmware_overlay/usr/share/dbus-1/session.conf` (that directory
 already exists in the overlay for `services/com.arkmicro.auto.service`,
 confirming it's the real, intended session-bus datadir on this
 device) -- lands on every rebuild via `apply_overlay()`, same as every
@@ -310,7 +310,7 @@ other overlay file, restoring the ordinary per-login session bus
 `CONFIG_BT_RFCOMM`, `CONFIG_BT_RFCOMM_TTY`, `CONFIG_BT_BNEP`,
 `CONFIG_BT_BNEP_MC_FILTER`, `CONFIG_BT_BNEP_PROTO_FILTER`,
 `CONFIG_BT_HIDP`, `CONFIG_RFKILL` -- all newly enabled this session
-(`hardware/kernel_dot_config`), on top of `CONFIG_BT_HCIUART_3WIRE`
+(`docs/archive/early-drivers/kernel_dot_config`), on top of `CONFIG_BT_HCIUART_3WIRE`
 already flashed for `../rtk-hciattach-test/`. A2DP/GATT/LE profiles don't
 need RFCOMM/HIDP/BNEP, but SPP/HID-over-Bluetooth do -- built in now so
 this doesn't become a second silent gap the way `-s 1500000` was for the
@@ -332,7 +332,7 @@ sidestepped entirely by passing `--address=` explicitly rather than
 relying on it) and stages this tool's own `dbus-policy/bluetooth.conf`
 (BlueZ's stock `org.bluez` D-Bus security policy, root-owned since
 everything runs as root here) into `/usr/etc/dbus-1/system.d/` at
-runtime, not via `firmware_overlay/`.
+runtime, not via `stock/firmware_overlay/`.
 
 ## Usage
 

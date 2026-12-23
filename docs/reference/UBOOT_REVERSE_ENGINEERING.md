@@ -53,7 +53,7 @@ work on this build, so the leading technique is now `patch_uboot_env.py`, which
 sidesteps the compiled-in env space wall entirely by *relocating* the default
 env into free image space and repointing it (a data move + a few constant
 patches, no code injection, no disassembler). Generated at
-`experimental_sdboot/uboot_relocenv.bin`. `build_bootable_sdcard.sh` uses it
+`experimental_sdboot/uboot_relocenv.bin`. `stock/build_bootable_sdcard.sh` uses it
 **by default** when patching the stock U-Boot (`--no-reloc-env` falls back to
 the prompt-drop patch). See §10 for the full offset map.
 
@@ -104,7 +104,7 @@ the old `--mode sdboot` patch (which needs ~500 bytes for the full preset)
 there zeroed ~4000 bytes of that command table and pointer data — the same
 strings ("set_default_env", "env_import") disappear entirely from the output.
 
-### Fix applied (`patch_uboot.py`, `build_bootable_sdcard.sh`)
+### Fix applied (`patch_uboot.py`, `stock/build_bootable_sdcard.sh`)
 
 Added `measure_env_capacity()`: scans forward from the env's own double-null
 terminator, counts only genuinely-zero bytes as safe, and `patch_env_block()`
@@ -120,7 +120,7 @@ silently overwriting real data. Verified:
   itself — see §3 for why that reproduction is still built on a corrupted
   base).
 
-`build_bootable_sdcard.sh`'s auto-detection now prefers a repo-root
+`stock/build_bootable_sdcard.sh`'s auto-detection now prefers a repo-root
 `uboot_sdboot.bin` (if present) over the raw NAND dump, since only a real
 reserved-buffer binary can safely hold the full SD-boot preset.
 
@@ -342,7 +342,7 @@ depends on a source we don't have (real BSP compile). Instead:
   the now-known-wrong claims and instructions, rather than deleting them
   outright, so the history of what was believed and what turned out to be
   true stays visible.
-- `build_bootable_sdcard.sh`'s U-Boot-patching path is left in place (now
+- `stock/build_bootable_sdcard.sh`'s U-Boot-patching path is left in place (now
   safe, thanks to the §1 fix) but documented as currently non-functional for
   producing a working auto-boot image; the rootfs/userdata/`/nanddata/`
   portions of that tool are unaffected and still useful.
@@ -457,7 +457,7 @@ be promoted/renamed accordingly; if `source` needs the wrapped format,
 regenerate `s` and retest; if something more fundamental is wrong, record
 what failed here for the next attempt.
 
-### `build_bootable_sdcard.sh` now uses this method
+### `stock/build_bootable_sdcard.sh` now uses this method
 
 The build tool's "Patch U-Boot for SD boot" toggle was switched from the old
 `--mode sdboot` (needs a real BSP-compiled source, doesn't fit the raw dump)
@@ -614,7 +614,7 @@ was written to NAND).
 
 ### Build integration
 
-`build_bootable_sdcard.sh` gained a **`--reloc-env`** flag, **on by default**.
+`stock/build_bootable_sdcard.sh` gained a **`--reloc-env`** flag, **on by default**.
 When patching the stock U-Boot (`--no-new-uboot` + patch toggle on), the patch
 step runs `patch_uboot_env.py --preset sdboot --patch-nand-offset` (full SD
 auto-boot). Pass **`--no-reloc-env`** to fall back to
@@ -1317,8 +1317,8 @@ clean status line. Went with swapping the whole OSD1 splash image
 between pre-rendered variants instead, reusing the existing bootlogo
 infrastructure rather than adding new text-rendering machinery.
 
-**Real Toyota logo, not the repo's placeholder.** `sd_bootable/`
-(the SD-card staging directory `build_bootable_sdcard.sh` assembles
+**Real Toyota logo, not the repo's placeholder.** `image/boot/`
+(the SD-card staging directory `stock/build_bootable_sdcard.sh` assembles
 from) was entirely `.gitignore`'d, and its `bootlogo.raw` turned out
 to be the ONLY copy on the machine of a real, hand-placed Toyota logo
 -- not reproducible from anything else in the repo. `firmware_source/
@@ -1327,13 +1327,13 @@ variants from, turned out to be a **Holden logo** (same class of
 Holden-vs-Limcet-P306 contamination found earlier this session with `sink`/
 `libAndroidAuto.so`) -- the real Limcet P306 dump never captured its
 `mtd8_bootlogo` partition at all. Generating variants from that Holden
-source and pushing the result over `sd_bootable/bootlogo.raw`
+source and pushing the result over `image/boot/bootlogo.raw`
 overwrote the real Toyota file with no way to recover it through git,
 since the whole directory was ignored. **User re-supplied the real
 file from a USB backup.**
 
-**Fixed the underlying gap that let this happen**: `sd_bootable/` is
-now tracked in git (only `sd_bootable/sd_boot.img`, the 536MB
+**Fixed the underlying gap that let this happen**: `image/boot/` is
+now tracked in git (only `image/boot/sd_boot.img`, the 536MB
 generated disk image, stays ignored -- too large for git, pure build
 output, trivially regenerable). Hand-placed assets living in a fully
 gitignored directory with no other copy anywhere is exactly the

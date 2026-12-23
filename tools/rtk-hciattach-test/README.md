@@ -249,7 +249,7 @@ ERROR: Can't initialize device 22, Invalid argument
 done) -- the *currently running* kernel has no `N_HCI` line discipline
 registered at all, because it doesn't have `CONFIG_BT_HCIUART` built
 in. This is exactly the kernel already built earlier this session
-(`hardware/kernel_dot_config`, commit `ed37ab2`: `CONFIG_BT=y`,
+(`docs/archive/early-drivers/kernel_dot_config`, commit `ed37ab2`: `CONFIG_BT=y`,
 `CONFIG_BT_HCIUART=y`, `CONFIG_BT_HCIUART_3WIRE=y` plus their real
 `CONFIG_SERIAL_DEV_BUS`/`CONFIG_SERIAL_DEV_CTRL_TTYPORT` prerequisites)
 -- built successfully (`zImage.w_dtb`) but never flashed/booted. That's
@@ -305,7 +305,7 @@ override so SYNC happens at the chip's real 115200 default; (3) moving
 GPIO91 handling into `rtk_hciattach` itself with the fd held open
 across the reset pulse and a settle delay before the final pulse pair,
 matching `blueware`'s real decompiled order; (4) building and flashing
-a kernel with `CONFIG_BT_HCIUART_3WIRE=y` (`hardware/kernel_dot_config`,
+a kernel with `CONFIG_BT_HCIUART_3WIRE=y` (`docs/archive/early-drivers/kernel_dot_config`,
 commit `ed37ab2`).
 
 Not yet exercised: any real profile traffic over this `hci0` (no
@@ -348,7 +348,7 @@ real silicon markings/datasheet.
 ## Prerequisites (not yet done)
 
 The running kernel needs `CONFIG_BT=y`, `CONFIG_BT_HCIUART=y`,
-`CONFIG_BT_HCIUART_3WIRE=y` at minimum -- `hardware/kernel_dot_config`
+`CONFIG_BT_HCIUART_3WIRE=y` at minimum -- `docs/archive/early-drivers/kernel_dot_config`
 currently has `CONFIG_BT=y`/`CONFIG_BT_HCIUART=y` but none of the
 UART-protocol driver options (`H4`, `3WIRE`, `RTL` aren't even
 Kconfig-visible without 3WIRE support built). **Deliberately not

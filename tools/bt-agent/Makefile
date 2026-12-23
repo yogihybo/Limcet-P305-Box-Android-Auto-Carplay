@@ -1,8 +1,9 @@
-CROSS_COMPILE ?= $(HOME)/Downloads/linux-arkmicro/buildroot/output/host/bin/arm-buildroot-linux-gnueabihf-
+ARKMICRO_DIR ?= $(abspath $(CURDIR)/../../../linux-arkmicro)
+CROSS_COMPILE ?= $(ARKMICRO_DIR)/buildroot/output/host/bin/arm-buildroot-linux-gnueabihf-
 CC = $(CROSS_COMPILE)gcc
 STRIP = $(CROSS_COMPILE)strip
 
-BR_STAGING ?= $(HOME)/Downloads/linux-arkmicro/buildroot/output/staging
+BR_STAGING ?= $(ARKMICRO_DIR)/buildroot/output/staging
 STAGE_DIR ?= $(BR_STAGING)
 ALSA_DIR ?= $(BR_STAGING)/usr
 NSS_STUB ?= ../nss-stub/nss_stub.o

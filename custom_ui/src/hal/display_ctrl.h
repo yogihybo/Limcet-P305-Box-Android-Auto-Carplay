@@ -1,6 +1,6 @@
 // /dev/ark_display HAL -- per-layer hue/saturation/brightness/contrast,
 // backing the Settings screen's Display panel (Phase 3, Basic tier).
-// See docs/ARCHITECTURE.md's "Display" section: misc device,
+// See docs/system/screen.md's "Display" section: misc device,
 // ARKDISP_GET_VDE_CFG/ARKDISP_SET_VDE_CFG ioctls, layer_id 0-4.
 //
 // Ioctl numbers and struct ark_disp_vde_cfg_arg layout confirmed
@@ -23,7 +23,7 @@ enum class DisplayLayer {
     Osd3 = 2,
     Video = 3,
     Video2 = 4,  // reversing-camera pipeline, DISPLAY_LAYER=4 per
-                 // docs/ARCHITECTURE.md -- do not fight
+                 // docs/system/screen.md -- do not fight
                  // src/hal/camera.h for control of this layer
 };
 

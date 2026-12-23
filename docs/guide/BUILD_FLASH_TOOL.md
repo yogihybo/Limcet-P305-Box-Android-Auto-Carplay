@@ -50,8 +50,8 @@ The individual scripts are retained for use without the interactive menu:
 
 | Script | Purpose |
 |--------|---------|
-| `build_rootfs.sh` | Build rootfs UBI image only |
-| `build_userdata.sh` | Build userdata UBI image only |
+| `stock/build_rootfs.sh` | Build rootfs UBI image only |
+| `stock/build_userdata.sh` | Build userdata UBI image only |
 
 ## Requirements
 
@@ -61,6 +61,6 @@ Build steps require `mkfs.ubifs`, `ubinize` (rootfs/userdata), and `mkenvimage` 
 sudo apt install mtd-utils u-boot-tools   # Debian / Ubuntu / WSL
 ```
 
-`build_update.sh` checks for all three on startup and prints their status before showing the menu. Missing tools only block the build steps that need them — you can still select partitions and generate the SD package without them.
+`stock/build_update.sh` checks for all three on startup and prints their status before showing the menu. Missing tools only block the build steps that need them — you can still select partitions and generate the SD package without them.
 
-`mtd-utils`, `u-boot-tools`, `parted`, `dosfstools`, `e2fsprogs`, and `util-linux` all install their binaries to `/usr/sbin` or `/sbin`, which isn't always on `$PATH` for non-root shells (WSL, non-login shells). `build_update.sh`, `build_bootable_sdcard.sh`, `build_rootfs.sh`, and `build_userdata.sh` all add `/usr/sbin:/sbin` to `$PATH` themselves, so this should be transparent — but if you see "not found" for a tool `dpkg -l` shows as installed, check `which mkfs.ubifs` / `which ubinize` / `which mkenvimage` / `which parted` / `which mkfs.fat` / `which mkfs.ext4` / `which losetup` for the actual path.
+`mtd-utils`, `u-boot-tools`, `parted`, `dosfstools`, `e2fsprogs`, and `util-linux` all install their binaries to `/usr/sbin` or `/sbin`, which isn't always on `$PATH` for non-root shells (WSL, non-login shells). `stock/build_update.sh`, `stock/build_bootable_sdcard.sh`, `stock/build_rootfs.sh`, and `stock/build_userdata.sh` all add `/usr/sbin:/sbin` to `$PATH` themselves, so this should be transparent — but if you see "not found" for a tool `dpkg -l` shows as installed, check `which mkfs.ubifs` / `which ubinize` / `which mkenvimage` / `which parted` / `which mkfs.fat` / `which mkfs.ext4` / `which losetup` for the actual path.

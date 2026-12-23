@@ -145,7 +145,7 @@ testing the correct field, and is genuinely exhausted, not still open.
 ## Ground truth from real stock hardware (2026-07-19) — investigation resolved
 
 Got a root shell on real stock firmware via the `msn_autocopy` telnetd
-payload (`payloads/msn_autocopy/README.md`, no separate SD card build
+payload (`stock/payloads/msn_autocopy/README.md`, no separate SD card build
 needed — the user telnetted directly into the already-installed
 payload). With stock's UI showing correctly-blended elements on
 screen, read the three relevant registers with stock's own `busybox

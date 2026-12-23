@@ -89,7 +89,7 @@ echo "--- 2. BD37033 bus presence (i2c-gpio2, addr 0x40) ---"
 # see tools/i2c-scan/README.md and PIN_MASTER_LIST.md's driver source table.
 # Resolve i2c-scan across either layout this project ships it in: the
 # tools/i2c-scan/i2c-scan tree (manual copy), flat in the same directory as
-# this script, or flat in /usr/bin (build_bootable_sdcard.sh's
+# this script, or flat in /usr/bin (stock/build_bootable_sdcard.sh's
 # install_diag_tools installs everything into one flat directory, not a
 # tools/ subtree -- checked 2026-07-14 while wiring this script into it).
 I2CSCAN="$(dirname "$0")/../i2c-scan/i2c-scan"

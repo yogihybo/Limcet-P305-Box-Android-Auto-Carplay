@@ -1,0 +1,251 @@
+#!/bin/sh
+mount -t proc none /proc
+mount -t sysfs none /sys
+mount -t ramfs -n none /tmp
+mkdir -p /media
+mount -t ramfs -n none /media
+mkdir -p /var
+mount -t ramfs -n none /var
+mkdir -p /var/run/
+mkdir -p /var/lib/lockdown
+mkdir -p /var/log
+sync
+/sbin/mdev -s
+
+# Persistent hotplug listener: `mdev -s` above is coldplug-only (one-shot).
+# `-df` daemonizes and listens on a netlink socket for kobject uevents.
+# Needs busybox 1.33.0 (CONFIG_FEATURE_MDEV_DAEMON, static-linked -- see
+# tools/nss-stub/README.md and project_usb_udisk_automount memory for why
+# static+nss-stub, not the old 1.30.1 dynamic build).
+#
+# Note: busybox's daemon mode also does its own internal coldplug scan
+# before it starts listening (so it doesn't miss devices that appeared
+# before its netlink socket bound) -- this means mdev.conf rules (e.g.
+# usb_domount.sh) legitimately fire twice at boot, once from `-s` above
+# and once from this daemon's own startup. Harmless/idempotent, kept
+# rather than dropping the explicit `-s` because this daemon is
+# backgrounded and not guaranteed to finish its scan before later
+# synchronous steps in this script need device nodes to already exist.
+/sbin/mdev -df &
+
+# Low-latency socket busy-polling, system-wide -- AA audio-stutter
+# mitigation, since sink (vendor binary) never opts in via
+# SO_BUSY_POLL itself. Deliberate deviation from stock (this sysctl
+# didn't exist until Linux 3.11; stock is 3.4). 50us is a generic
+# starting point, not hardware-derived; revisit if CPU usage rises.
+sysctl -w net.core.busy_poll=50 >/dev/null 2>&1
+sysctl -w net.core.busy_read=50 >/dev/null 2>&1
+
+# Turn on ALSA's XRUN debug logging (compiled in via
+# CONFIG_SND_PCM_XRUN_DEBUG, but off by default -- needs this proc
+# write per substream). 1 = one log line per XRUN. See
+# project_aa_audio_stutter_investigation memory.
+for f in /proc/asound/card0/pcm0p/xrun_debug /proc/asound/card0/pcm0c/xrun_debug; do
+	[ -e "$f" ] && echo 1 > "$f" 2>/dev/null
+done
+
+# Set each MUSB controller's operating mode (usb1 CarPlay wired/WiFi
+# role, USB-stick test-boot fast path). Run early so it can override
+# the kernel's own in-progress OTG negotiation. See
+# docs/reference/WIRELESS_AND_INIT.md sec 7.
+/etc/switchotg.sh
+
+# Feed the hardware watchdog so a kernel hang triggers a real reset
+# instead of the unit sitting dead. -T must match the kernel driver's
+# configured timeout (ARK_WATCHDOG_DEFAULT_TIME, drivers/watchdog/
+# ark_wdt.c); 5s feed / 15s timeout gives a 3x margin.
+watchdog -t 5 -T 15 /dev/watchdog
+
+# Clear U-Boot's boot-attempt counter once this boot has stayed up a
+# short stable period, so it doesn't creep toward bootlimit and fall
+# back to nandboot. Backgrounded+delayed so a crash-loop still gets
+# caught by bootcheck on the next boot.
+#
+# QUIETED: U-Boot currently has no valid env location
+# (CONFIG_ENV_IS_NOWHERE, see docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md
+# §83) so this would just print harmless errors every boot. Re-enable
+# once env persistence works again.
+# (sleep 15 && fw_setenv bootcount 0) &
+
+# Vendor libs hardcode buffer-allocator/decoder/DVR device paths under
+# /tmp/dev/ that don't match where our kernel actually creates them
+# (mdev creates the real nodes under /dev/). Symlink compat shims so
+# open() succeeds instead of silently failing -- see
+# docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md sections 1b/56/57/7.
+mkdir -p /tmp/dev
+ln -sf /dev/memalloc /tmp/dev/memalloc
+echo "device-node compat symlinks: /dev/hx170dec (Hantro hx170dec H.264/MPEG2 hardware decoder, used by Android Auto video) -> /tmp/dev/hx170"
+ln -sf /dev/hx170dec /tmp/dev/hx170
+echo "device-node compat symlinks: /dev/dvr (ITU656 camera/carback ioctl interface) -> /tmp/dev/dvr"
+ln -sf /dev/dvr /tmp/dev/dvr
+
+touchdriver="/msnprofile/ark1680_ts"
+
+# Select the right touch-export symlink for whichever touch driver is
+# present. ark1680_ts is built into the kernel (no modprobe needed).
+if [ -e $touchdriver ]; then
+        ln -s   /msnprofile/touch_ark1680_ts_export /tmp/touch_export
+else
+        ln -s /msnprofile/touch_gt9xx_export /tmp/touch_export
+fi
+
+#insmod  /lib/modules/3.4.0/kernel/drivers/input/misc/pwm-beeper.ko
+#insmod  /lib/modules/3.4.0/galcore.ko registerMemBase=0xE0F00000 irqLine=32 contiguousSize=0x400000 physSize=0x80000000 powerManagement=0
+
+# Mount userdata: ext4 p3 (SD or USB, whichever root came from) first,
+# NAND UBI fallback, then yaffs2. ROOTDEV comes from the kernel's own
+# root= bootarg so the same rcS works for bootmmc and bootusb alike.
+ROOTDEV=$(cat /proc/cmdline | sed -n 's/.*root=\([^ ]*\).*/\1/p')
+USERDATADEV="${ROOTDEV%?}3"
+if mount -o sync -t ext4 "$USERDATADEV" /data 2>/dev/null; then
+	echo "userdata: ext4 ($USERDATADEV)"
+	resetenv=$(fw_printenv factory_reset 2>/dev/null || echo "factory_reset=0")
+	if [ "${resetenv##*=}" = "1" ]; then
+		echo "==============Factory reset, reformat userdata!==========="
+		umount /data
+		mkfs.ext4 -O ^64bit,^metadata_csum -F "$USERDATADEV"
+		mount -o sync -t ext4 "$USERDATADEV" /data
+		fw_setenv factory_reset 0 2>/dev/null || true
+	fi
+else
+	USERDATAFS=`cat /proc/mounts | grep ubifs`
+	if [ "${USERDATAFS}" != "" ]; then
+		mtd_partition=7
+		resetenv=$(fw_printenv factory_reset 2>/dev/null || echo "factory_reset=0")
+		if [ "${resetenv##*=}" = "1" ]; then
+			echo "==============Factory reset, erase data partition!==========="
+			flash_eraseall /dev/mtd$mtd_partition
+			ubiattach /dev/ubi_ctrl -m $mtd_partition
+			ubimkvol  /dev/ubi1 -N userdata -m 14
+			ubidetach /dev/ubi_ctrl -m $mtd_partition -d 1
+			fw_setenv factory_reset 0 2>/dev/null || true
+		fi
+		ubiattach /dev/ubi_ctrl -m $mtd_partition
+		mount -o sync -t ubifs ubi1_0 /data
+		if [ $? -eq 0 ]; then
+			echo "userdata: NAND UBI"
+		else
+			sync; sleep 1
+			mount -o sync -t ubifs ubi1_0 /data
+			if [ $? -ne 0 ]; then
+				echo "mount failed! then reformat the volume!"
+				ubidetach /dev/ubi_ctrl -m $mtd_partition -d 1
+				flash_eraseall /dev/mtd$mtd_partition
+				ubiattach /dev/ubi_ctrl -m $mtd_partition
+				ubimkvol  /dev/ubi1 -N userdata -m 14
+				mount -o sync -t ubifs ubi1_0 /data
+				sync
+			fi
+		fi
+	else
+		USERDATAFS=`cat /proc/mounts | grep yaffs2`
+		if [ "${USERDATAFS}" != "" ]; then
+			mount -t yaffs2 /dev/mtdblock6 /data/
+		fi
+	fi
+fi
+#mount /dev/mmcblk0p1 /mnt
+#cd /etc
+#./memalloc_load.sh
+#./driver_load.sh
+#./itu656_load.sh
+
+#ulimit -c unlimited
+
+# carplay-ncm0 up/hostname/mode-switch: now handled by /etc/switchotg.sh
+# (called near the top of this script) -- that script also fixes the
+# sysfs path below, which never existed on this kernel at all.
+#tcpdump -i carplay-ncm0 >> /var/tcpdump &
+#testiap &
+#echo 1 4 0x3000001 > /proc/display
+#alsainit&
+#mdnsd&
+#rm -rf /tmp/qtembedded-0
+#. /etc/profile
+#carplay&
+#DV695 -qws -display directfb &
+#mirrordemo &
+#Launcher -qws &
+chmod 600 /etc/ssh/ssh_host_*_key
+mkdir -p /var/run/sshd
+mkdir -p /var/empty
+chmod 755 /var/empty
+/usr/bin/sshd -f /etc/ssh/sshd_config &
+
+# Load GPU driver. registerMemBase/irqLine are required -- the DT node
+# is disabled/unmatched, so galcore only binds via the legacy
+# drv_init() module-param path; without these it defaults to the
+# wrong register base and irqLine=-1. contiguousSize=0x800000 matches
+# stock's real (etc/profile) insmod line -- see
+# docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md section 21/22.
+modprobe galcore registerMemBase=0xE0F00000 irqLine=32 contiguousSize=0x800000 physSize=0x80000000 powerManagement=0
+
+# Load USB WiFi driver. rtw_drv_log_level=2 keeps real errors visible
+# while dropping routine chatter. rtw_country_code=US avoids the
+# driver's WORLDWIDE regulatory fallback (no 5GHz), which broke
+# wireless CarPlay/AA hostapd setup -- see
+# project_wireless_carplay_aa_channel_plan memory. cfg80211 is loaded
+# explicitly first since relying on rtl8811cu's own dependency chase
+# raced it (observed failing twice on real boots before succeeding).
+modprobe cfg80211
+modprobe rtl8811cu rtw_drv_log_level=2 rtw_country_code=US
+
+# Set up DHCP lease directory and file
+mkdir -p /data
+touch /data/udhcpd.leases
+
+# Static-SSID AP (etc/wifi_ap.sh) disabled: sink generates its own
+# per-connection dynamic AP, and a static one already bound to wlan0
+# blocks that -- see project_static_wifi_ap_vs_dynamic memory. STA
+# mode still available by hand via etc/wifi_client.sh.
+#/etc/wifi_ap.sh &
+#/etc/wifi_client.sh &
+
+# Auto-start MsnCoreApp (main UI) at boot. Sources /etc/profile first
+# in the same subshell -- launching without it races a real GPU-driver
+# page fault (missing CARPLAY_*/touch env vars that only /etc/profile
+# sets), hardware-confirmed fixed 2026-08-03. 1s delay is a margin for
+# /etc/profile's own dependencies, not GPU-related.
+(sleep 1 && . /etc/profile && /usr/bin/start_msn_directfb) &
+
+# --- diagnostic tools banner (stock/firmware_overlay/prado) ---
+echo ""
+echo "=== Diagnostic tools ==="
+echo "  i2c-scan /dev/i2c-0 /dev/i2c-1 ...   - scan I2C buses for ACKing devices"
+echo "  i2c-dump /dev/i2c-N slave_addr [num] - dump registers of an I2C device"
+echo "  i2c-write /dev/i2c-N addr reg val    - raw single-register i2c write (bypasses kernel client)"
+echo "  ark-ts-test regs                      - dump ARK1680 touch ADC/syscon registers"
+echo "  ark-ts-test events /dev/input/eventN  - watch touch evdev events"
+echo "  lcd-test                             - print fb/display info, then cycle through solid fills, bars, and gradient"
+echo "  strace -f -o /data/x.log <cmd>       - trace syscalls (e.g. strace -f start_msn)"
+echo "  nano <file>                          - edit a file (e.g. nano /msnprofile/MsnProductInfo.ini)"
+echo "  less <file>                          - page through a file/log (e.g. dmesg | less)"
+echo "  htop                                 - interactive process/CPU/memory viewer"
+echo "  tmux new -s <name>                   - start a session that survives a dropped connection"
+echo "  gdbserver :2345 --attach <pid>       - live remote debugging from a host gdb, see tools/gdbserver/README.md"
+echo "  touch-selftest.sh                    - automated touch pass/fail (needs a real touch)"
+echo "  uart-test.sh                         - passive listen on MCU (ttyHS0) + MSNEry (ttyS2) links"
+echo "  audio-test.sh [file.wav]             - sound card + BD37033 bus/mixer check"
+echo "  bt-test.sh                           - GPIO91/ttyHS1/blueware check"
+echo "  usb-test.sh                          - USB regression check vs known-good baseline"
+echo "  mmc-test.sh                          - read-only MMC/SD check"
+echo "  mcu-handshake                        - manual MCU handshake daemon to enable touch panel"
+echo "  fb-alpha-test                        - paint alpha/channel-order test bands directly to /dev/fb0"
+echo "  lcd-blend-sweep.sh                   - live devmem sweep of OSD1 blend-mode/format/Y2R registers (no rebuild needed)"
+echo "  lcd-overlay-watch.sh [secs]          - poll all 5 LCDC layer enable-bits/addrs, log only on change (for the red-overlay bug)"
+echo "  lcd-osd1ctl-directfb-watch.sh [--no-hardware|--no-systemonly|--stock-config] [secs] - watches OSD1_CTL rgb_order + OSD1 enable/addr while running start_msn_directfb; --stock-config replicates stock's exact real QWS_DISPLAY/directfbrc (no systemonly, clearing enabled) to test whether the black screen is a config gap or a real driver-stack bug"
+echo "  start_msn_linuxfb / start_msn_directfb - start MsnCoreApp on a specific QWS backend without editing start_msn"
+echo "  dmesg                                - now aliased to /usr/bin/dmesg --color=always (busybox lacks --color)"
+echo "  mem-dump <phys_addr> [len]           - hex-dump physical memory via mmap'd /dev/mem (works on DMA carve-outs plain dd can't reach)"
+echo "  mem-fill <phys_addr> <len> <pattern>  - fill physical memory with a repeating 32-bit pattern via mmap'd /dev/mem (stage a test frame, see tools/mem-fill/README.md)"
+echo "  hx170-test                           - direct standalone hx170dec H.264 decode test via libmfc.so, bypasses sink/AA entirely (see tools/hx170-test/README.md)"
+echo "  fb-scan [threshold]                  - locate solid-color regions in /dev/fb0, predict expected color for black cells via row-fit"
+echo "  lcdc-regdump [label]                 - dump every named ARK1668 LCDC register, for diffing a stock vs our-build run"
+echo "  pin-force <pin 2-9> <status|gpio-low|gpio-high|lcd> - force an LCD RGB data pin (r0-r7) to GPIO at a level, or restore it to LCD function"
+echo "  pinmux-watch [secs]                  - poll the LCD r0-r7/g0-g7/b0-b7 pad-mux registers, log any live function-select change"
+echo "  gpio-i2c-probe <sda-pin> <scl-pin>   - bit-bang I2C over two arbitrary sysfs GPIOs, scan for ACKs (hunt real chip wiring)"
+echo "  i2c-gpio-bruteforce <target-addr>    - try every candidate pin pair as SCL/SDA, checking for a real ACK from a known I2C address"
+echo "  i2c-read-raw /dev/i2c-N addr len     - plain multi-byte I2C read, no register-address write phase"
+echo "  pin-dump.sh                          - dump every ARK1668 pinmux pad's live hardware mux value via devmem"
+echo "========================="
+echo ""

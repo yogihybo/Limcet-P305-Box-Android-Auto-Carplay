@@ -163,7 +163,7 @@ from naming convention alone.
 | `AAPCONN` / `AAPDISC` | action | STRING-ONLY | Connect/disconnect the AA-projection-specific link. |
 | `AAPDEV=` | broadcast | BROADCAST-SEEN | **Confirmed, load-bearing for this whole project** — real device-identity broadcast on genuine AA-capable-device SDP detection. See `project_aa_bluetooth_auto_start` memory for the full mechanism this project's auto-start feature is built on. |
 | `AAPSTAT=` | broadcast | BROADCAST-SEEN | Confirmed live, cycles alongside `AAPDEV=` around one real detection event. |
-| `IAPCONN` / `IAPDISC` | action | STRING-ONLY | Apple iAP (CarPlay-equivalent) connect/disconnect — this project's CarPlay work uses a different path (see `docs/ARCHITECTURE.md`'s carplay-sidecar section); unclear whether this AT-level path is actually exercised by anything in this codebase. |
+| `IAPCONN` / `IAPDISC` | action | STRING-ONLY | Apple iAP (CarPlay-equivalent) connect/disconnect — this project's CarPlay work uses a different path (see `docs/system/phone.md`); unclear whether this AT-level path is actually exercised by anything in this codebase. |
 | `IAPDEV=` / `IAPSTAT=` | broadcast | STRING-ONLY | iAP device/status broadcasts, mirrors the AAP shape. |
 | `HICARDEV=` | broadcast | STRING-ONLY | "HiCar" (Huawei's AA/CarPlay-equivalent protocol) device broadcast — this module apparently supports detecting a third projection standard this project has never touched. |
 

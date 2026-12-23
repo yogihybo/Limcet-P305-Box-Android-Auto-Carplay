@@ -5,20 +5,18 @@ __pycache__/
 # Image builds: work files, disk images, release packages
 /build/
 /dist/
-/sd_boot.img
-/uboot_sdboot.bin
-sd_bootable/sd_boot.img
-sd_bootable/sd_boot_dyn.img
+image/boot/sd_boot.img
+image/boot/sd_boot_dyn.img
 
-# Your own SSH keys and device tweaks, applied by build_bootable_sdcard_dyn.sh
+# Your own SSH keys and device tweaks, applied by image/build.sh
 # to development images only -- never commit these, never in a release
-/firmware_overlay_dyn.local/
+/image/rootfs.local/
 
 # Large vendor images kept outside git
 firmware_dumps/CarSyncTech Toyota/CSTech-202511-IP17/rootfs.img
 firmware_dumps/CarSyncTech Toyota/CSTech-202511-IP17/userdata.img
 
-# NAND update package output (build_update.sh, build_rootfs.sh, build_userdata.sh)
+# NAND update package output (stock/build_update.sh, stock/build_rootfs.sh, stock/build_userdata.sh)
 firmware_source/sd_update_template/output/
 firmware_source/mtd6_rootfs/rootfs.ubifs
 firmware_source/mtd6_rootfs/rootfs.img

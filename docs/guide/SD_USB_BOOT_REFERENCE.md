@@ -4,7 +4,7 @@ Background doc for [Device Guide §6.0 Booting Stock Kernel from SD Card or USB]
 
 **Status:** Reference — full command sequences and file layouts behind §6.0's summary table. All
 three methods below are hardware-confirmed for kernel loading; see the table in Device Guide §6.0 for
-the current per-method status. For `build_bootable_sdcard.sh` itself (menu, flags, image
+the current per-method status. For `stock/build_bootable_sdcard.sh` itself (menu, flags, image
 contents), see [`docs/guide/BUILD_BOOTABLE_IMAGE.md`](BUILD_BOOTABLE_IMAGE.md).
 
 ## SD card layout
@@ -26,7 +26,7 @@ mkfs.ext4 -O ^64bit,^metadata_csum -L rootfs   /dev/sdX2
 mkfs.ext4 -O ^64bit,^metadata_csum -L userdata /dev/sdX3
 ```
 
-`build_bootable_sdcard.sh` applies this automatically (both at format time and in
+`stock/build_bootable_sdcard.sh` applies this automatically (both at format time and in
 the on-device factory-reset reformat). To audit an existing card or image, check
 the superblock with `dumpe2fs -h /dev/sdX2 | grep 'Filesystem features'` — neither
 `64bit` nor `metadata_csum` should be listed.
@@ -62,13 +62,13 @@ The interactive menu features:
 - Preset selection: Hybrid Boot (`hybrid`), Drop to Console Prompt (`ubootconsole`), or Pure SD Boot (`sdboot`)
 - Pre-flight confirmation box reviewing all parameters prior to patching
 - Header banner version string patching (`U-Boot 2012.10 (hybrid YYYY-MM-DD HH:MM:SS)`)
-- Automatic copying of stock kernel (`zImage`) to `sd_bootable/zImage_stock`
+- Automatic copying of stock kernel (`zImage`) to `image/boot/zImage_stock`
 
 **SD card contents for Hybrid Boot:**
 
 | Source file | Filename required on SD card | Partition | Notes |
 |-------------|-------------------------------|-----------|-------|
-| `sd_bootable/uboot_hybrid.bin` | `uboot_hybrid.bin` (or `UBOOT.BIN`) | p1 (FAT32) | Patched U-Boot (relocated env + NAND CRC invalidation) |
+| `image/boot/uboot_hybrid.bin` | `uboot_hybrid.bin` (or `UBOOT.BIN`) | p1 (FAT32) | Patched U-Boot (relocated env + NAND CRC invalidation) |
 | `firmware_source/mtd5_kernel/zImage` | `zImage_stock` | p1 (FAT32) | Stock 3.4 kernel loaded by hybrid U-Boot |
 | NAND partition 6 | — | NAND MTD 6 (`ubi0:rootfs`) | Stock NAND rootfs mounted by hybrid U-Boot |
 | rootfs tree | — (copied as the partition's directory contents, not a single file) | p2 (ext4) |
@@ -85,7 +85,7 @@ The rootfs `rcS` copy on p2 is patched to try SD userdata first, falling back to
 
 Four MTD partitions (bootlogo, bootanimation, reversingtrack, Unicode) are read by the running app via `/dev/mtdN` character devices but are not part of the rootfs or userdata images. Access to them is plain `open()`/`read()`, not MTD ioctls, so a regular file works as a transparent replacement for the character device.
 
-`build_bootable_sdcard.sh` copies these into `/nanddata/` on p2 when the "Redirect bootlogo/bootanimation/etc to SD" build option is on (default; `--no-mtd-redirect` or toggling it off in the menu leaves `/dev/mtdN` reading whatever's already in NAND instead, and skips populating `/nanddata/` entirely):
+`stock/build_bootable_sdcard.sh` copies these into `/nanddata/` on p2 when the "Redirect bootlogo/bootanimation/etc to SD" build option is on (default; `--no-mtd-redirect` or toggling it off in the menu leaves `/dev/mtdN` reading whatever's already in NAND instead, and skips populating `/nanddata/` entirely):
 
 | MTD | Partition | Source file | Status |
 |-----|-----------|--------------|--------|

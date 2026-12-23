@@ -23,8 +23,7 @@ reversing camera, with a fully open, customizable UI.
   interface; it re-exposes a small local protocol over a Unix domain socket
   for the main UI to consume.
 
-See `docs/ARCHITECTURE.md` for the full hardware/IPC interface reference
-this app is built against.
+See [How it works](../docs/HOW_IT_WORKS.md) for how this connects to the rest of the system.
 
 ## Layout
 
@@ -48,8 +47,6 @@ custom_ui/
 │                               hal.conf, default_settings.conf)
 ├── assets/                    fonts
 ├── scripts/                   device deploy/diagnostic helpers
-├── docs/
-│   └── ARCHITECTURE.md          hardware + IPC interface reference
 └── Makefile                   builds ui, carplay-sidecar,
                                 androidauto-sidecar, ladspa-eq
 ```

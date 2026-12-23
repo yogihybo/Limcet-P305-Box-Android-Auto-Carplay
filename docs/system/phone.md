@@ -1,0 +1,56 @@
+# Phone: Bluetooth, Wi-Fi and Android Auto
+
+Part of [How it works](../HOW_IT_WORKS.md), which has the connection diagram. Describes the system
+as it is now.
+
+## Who does what
+
+| Part | Job |
+|---|---|
+| `rtk_hciattach` | Loads the Bluetooth chip's firmware over `/dev/ttyHS1` |
+| `bluetoothd` (BlueZ 5.66) | Runs Bluetooth |
+| `bt-agent` | Accepts pairing requests. Started by `custom_ui` |
+| `custom_ui` | Offers the Android Auto Bluetooth service, manages paired phones, passes the connection on |
+| `androidauto-sidecar` | Wi-Fi, encryption, video, sound and input for the Android Auto session |
+| `hostapd`, `udhcpd` | The access point and its addresses. Started by the sidecar through `/etc/wifi_ap.sh` |
+
+## Life of a session
+
+1. The phone connects to the Android Auto Bluetooth service.
+2. `custom_ui` sends the open connection to the sidecar (`CONNECT_FD`).
+3. The sidecar starts the access point and tells the phone its name, password and address.
+4. The phone joins and connects to `192.168.43.1:5277`. It has 30 seconds.
+5. When the session ends, the access point is switched off after 10 seconds, unless SSH is in use.
+
+If nothing is paired, the box stays visible to phones. Afterwards the setting on screen decides.
+
+## Commands from `custom_ui` to the sidecar
+
+Text lines over `/tmp/androidauto-sidecar.sock`, one answer per line.
+
+| Command | Effect |
+|---|---|
+| `CONNECT_FD` | Take over this Bluetooth connection |
+| `STATUS`, `FOCUS` | Report the session's state, or who has the screen |
+| `SHOW`, `HIDE` | Show or hide the video layer |
+| `RESUME`, `NATIVE` | Ask the phone for its picture, or tell it our menus are showing |
+| `TOUCH x y action`, `KEY code`, `ROTARY ticks` | Input |
+| `NIGHT 0/1` | Day or night colours |
+| `AUDIOFOCUS 0/1` | Whether Android Auto may play sound |
+| `EQ bass mid treble loudness` | Equaliser |
+
+Client: `custom_ui/src/hal/androidauto_client.cpp`. Server: `process_single_command()` in
+`custom_ui/micro_aap/src/main.c`.
+
+## Limits
+
+- **CarPlay doesn't work here.** The vendor program `sink` holds Apple's authentication material
+  and isn't in the image. `custom_ui/carplay/` is a client for it that can report a connection but
+  not show a picture.
+- **The Wi-Fi password is the same on every box** and is set in two files. See
+  [Installation](../guide/INSTALL.md).
+- **`hal.conf` has no effect.** The file is installed, but nothing reads it.
+
+Background: [Bluetooth](../reference/BLUEZ_AND_KERNEL_BLUETOOTH.md) ·
+[Wi-Fi and stock Bluetooth](../reference/WIRELESS_AND_INIT.md) ·
+[Android Auto code](../../custom_ui/micro_aap/README.md)

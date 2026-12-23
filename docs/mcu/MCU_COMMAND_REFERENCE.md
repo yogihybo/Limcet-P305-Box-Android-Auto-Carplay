@@ -1030,7 +1030,7 @@ worth wiring in (e.g. as a corroborating signal, or to replicate stock's own
 pause-mirroring-during-reverse behavior) is a real, new, open decision -- not yet acted on.
 
 **Important caveat, checked directly rather than assumed**: `usr/bin/sink` is **not part of
-this project's own dynamic-rootfs deployment at all** -- `firmware_overlay_dyn/etc/rc.d/rcS`
+this project's own dynamic-rootfs deployment at all** -- `image/rootfs/etc/rc.d/rcS`
 explicitly documents dropping the whole `MsnCoreApp`/`blueware`/`sink`/
 `com.arkmicro.auto.service` reference chain. So on the system this project actually ships,
 `ArkReverse`/`enterResverseCallback()` never runs, and nothing is watching `/tmp` for this

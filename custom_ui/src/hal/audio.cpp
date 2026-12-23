@@ -92,7 +92,7 @@ void set_audio_eq(int bass_db, int mid_db, int treble_db, bool loudness) {
     // CarPlay/anything else. Real fix: write the live params to the file
     // custom_ui/ladspa_eq/carpi_eq.c's run() callback polls every audio
     // period -- that plugin sits on dmix's own downstream slave (see
-    // firmware_overlay_dyn/etc/asound.conf), the one place every audio
+    // image/rootfs/etc/asound.conf), the one place every audio
     // source on this device actually converges before reaching hardware,
     // so this now genuinely applies system-wide, regardless of whether AA
     // is connected. The AA-specific sendEq() path is deliberately no

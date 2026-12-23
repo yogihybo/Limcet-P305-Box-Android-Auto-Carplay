@@ -10,7 +10,7 @@
 // background) and supply minimal overlay chrome. Whether that
 // actually produces "LVGL chrome on top of live video" on real
 // hardware depends on how our GUI layer (fb0/OSD1, layer 0 per
-// docs/ARCHITECTURE.md's "Display" section) is alpha-blended against
+// docs/system/screen.md's "Display" section) is alpha-blended against
 // DISPLAY_LAYER by the LCDC's own multi-layer compositor -- this
 // project has prior, hw-confirmed experience with that compositor
 // being finicky (see memory project_lcd_alpha_blend_investigation /

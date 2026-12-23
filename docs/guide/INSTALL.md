@@ -34,7 +34,7 @@ Use an SD card, not a USB stick: the box's first-stage loader only looks for the
 
 The Wi-Fi network is `custom_ui_wifi`, password `88888888`. The password is the same on every box,
 so anyone in range can join it. Changing it means building your own image: it's set in
-`firmware_overlay_dyn/etc/hostapd/hostapd-custom_ui.conf` and again in
+`image/rootfs/etc/hostapd/hostapd-custom_ui.conf` and again in
 `custom_ui/micro_aap/src/main.c`, and the two must match.
 
 CarPlay isn't available in this interface. Remove the card to use it on the stock firmware.

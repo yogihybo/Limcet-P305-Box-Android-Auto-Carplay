@@ -5,13 +5,13 @@ Background doc for [Device Guide §8.0 Building a Bootable SD Card or USB Drive]
 **Status:** Reference — full menu layout, CLI-flag reference, and image contents behind §8.0's
 summary.
 
-## What `build_bootable_sdcard.sh` does
+## What `stock/build_bootable_sdcard.sh` does
 
 Assembles the full bootable image (or writes directly to a block device): patches its own
 auto-detected U-Boot source via `build_tools/patch_uboot.py`, partitions and formats p1/p2/p3,
 syncs the rootfs and userdata trees, patches `rcS` on the p2 copy only (the source tree is never
 modified), and populates `/nanddata/` (see [`docs/guide/SD_USB_BOOT_REFERENCE.md`](SD_USB_BOOT_REFERENCE.md)
-for what that is). Output lands in `sd_bootable/` (gitignored).
+for what that is). Output lands in `image/boot/` (gitignored).
 
 > **U-Boot patching here is the same env-relocation technique described in
 > [`docs/guide/SD_USB_BOOT_REFERENCE.md`](SD_USB_BOOT_REFERENCE.md)** — the "Patch U-Boot for SD
@@ -19,11 +19,11 @@ for what that is). Output lands in `sd_bootable/` (gitignored).
 > 52-byte compiled-in space limitation). If it doesn't work on your unit, toggle U-Boot patching
 > off (or pass `--uboot PATH`) and rely on manual SD/USB boot instead (§6.0).
 
-It uses the same interactive menu as `build_update.sh` — arrow keys move the highlighted row,
+It uses the same interactive menu as `stock/build_update.sh` — arrow keys move the highlighted row,
 Space/Enter toggles it, `a`/`n` select/deselect all, `g` builds, `q` quits:
 
 ```bash
-sudo bash build_bootable_sdcard.sh
+sudo bash stock/build_bootable_sdcard.sh
 ```
 
 ```
@@ -35,7 +35,7 @@ sudo bash build_bootable_sdcard.sh
     [X]  Include userdata (p3)
     [X]  Redirect bootlogo/bootanimation/etc to SD
 
-  SD IMAGE CONTENTS  → sd_bootable/sd_boot.img
+  SD IMAGE CONTENTS  → image/boot/sd_boot.img
        Part Item                   File             Status
        p1   U-Boot                 uboot.bin        found
        p1   Kernel                 zImage           found
@@ -58,7 +58,7 @@ Paths and sizes stay CLI-flag-only (the menu doesn't do free-text editing):
 
 | Flag | Effect |
 |------|--------|
-| `--image PATH` / `--device PATH` | Output target — `PATH` an image file (default `sd_bootable/sd_boot.img`) or a raw block device to write directly (SD card *or* USB drive — same image format works on either, see below) |
+| `--image PATH` / `--device PATH` | Output target — `PATH` an image file (default `image/boot/sd_boot.img`) or a raw block device to write directly (SD card *or* USB drive — same image format works on either, see below) |
 | `--size MB` | Image size when building to a file (default 512) |
 | `--uboot PATH` | Use a prebuilt `UBOOT.BIN` as-is, skip patching |
 | `--uboot-src` / `--kernel` / `--rootfs-dir` / `--userdata-dir` | Override auto-detected source paths |
@@ -81,26 +81,26 @@ partition layout work the same way on both. `bootusb` (§7.0's custom U-Boot com
 expects this same layout on a USB stick. To write manually:
 
 ```sh
-sudo dd if=sd_bootable/sd_boot.img of=/dev/sdX bs=4M status=progress && sync
+sudo dd if=image/boot/sd_boot.img of=/dev/sdX bs=4M status=progress && sync
 ```
 
 (Windows: write the image with Etcher or Raspberry Pi Imager.) Confirm the target device (`/dev/sdX`)
 carefully before running `dd` — it overwrites the entire device with no confirmation prompt.
 
 Diagnostic tools are no longer a build-time install step — they ship as part of
-`firmware_overlay/prado/usr/bin/` (see that directory's `README.md`), unconditionally present on
-every build. To skip one, delete it from `firmware_overlay/prado/usr/bin/` directly.
+`stock/firmware_overlay/prado/usr/bin/` (see that directory's `README.md`), unconditionally present on
+every build. To skip one, delete it from `stock/firmware_overlay/prado/usr/bin/` directly.
 
 ## Requirements
 
 `parted`, `mkfs.fat` (dosfstools), `mkfs.ext4` (e2fsprogs), `losetup` (util-linux), `rsync`,
-`python3` — checked at startup, same as `build_update.sh`'s requirements check (plus `mtd-utils`
+`python3` — checked at startup, same as `stock/build_update.sh`'s requirements check (plus `mtd-utils`
 if also building rootfs/userdata images via the [Build & Flash Tool](DEVICE_GUIDE.md#110-build--flash-tool)).
 
 `mtd-utils`, `u-boot-tools`, `parted`, `dosfstools`, `e2fsprogs`, and `util-linux` all install
 their binaries to `/usr/sbin` or `/sbin`, which isn't always on `$PATH` for non-root shells (WSL,
-non-login shells). `build_bootable_sdcard.sh`, `build_update.sh`, `build_rootfs.sh`, and
-`build_userdata.sh` all add `/usr/sbin:/sbin` to `$PATH` themselves, so this should be
+non-login shells). `stock/build_bootable_sdcard.sh`, `stock/build_update.sh`, `stock/build_rootfs.sh`, and
+`stock/build_userdata.sh` all add `/usr/sbin:/sbin` to `$PATH` themselves, so this should be
 transparent — but if you see "not found" for a tool `dpkg -l` shows as installed, check
 `which mkfs.ubifs` / `which ubinize` / `which mkenvimage` / `which parted` / `which mkfs.fat` /
 `which mkfs.ext4` / `which losetup` for the actual path.

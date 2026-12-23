@@ -72,7 +72,7 @@ across this project's disassembly work on `SoundType`/`Language`/`ScreenType`/
 | `FactoryConfig.ini` | `/msnprofile/` (rootfs) | Factory/update tool, at flash time only | `MsnCoreApp`/`MsnFirstInit`, every boot — for most keys; see the caching caveat below |
 | `/data/msncfg/Setting.config` | userdata partition | `MsnCoreApp`, once, at first provisioning | `MsnCoreApp`, **every subsequent boot, in preference to the ini files** |
 | `/msnprofile/arkdata.ini` | `/msnprofile/` (rootfs) | Factory tool at flash time, **and** rewritten live by `libMcuCenter.so`'s MCU-protocol handlers | `MsnCoreApp` (LCD panel init); separately, **U-Boot** reads its own unrelated copy — see below |
-| `sd_bootable/arkdata.ini` | SD card FAT partition (this project's own) | This project, manually | U-Boot only, pre-Linux |
+| `image/boot/arkdata.ini` | SD card FAT partition (this project's own) | This project, manually | U-Boot only, pre-Linux |
 
 **Userdata caching (`Setting.config`).** Editing an ini value is not
 guaranteed to change live behavior. `Setting.config` in userdata is a cache
@@ -97,7 +97,7 @@ flashed — see §1.2 (`ScreenType`) below.
 
 **Two files named `arkdata.ini` with zero relationship to each other.** The
 Linux-side `/msnprofile/arkdata.ini` above is entirely separate from this
-project's own `sd_bootable/arkdata.ini` (same format, same key names, even
+project's own `image/boot/arkdata.ini` (same format, same key names, even
 overlapping display-timing keys) — U-Boot reads its copy before Linux ever
 boots, to build the splash screen and patch the kernel DTB (see the
 `BootInterrupt` toggle work in this project's U-Boot history); Linux never
@@ -106,8 +106,8 @@ display issue — always check which layer (pre-boot U-Boot vs. running Linux)
 is actually relevant before editing either one.
 
 **Build-time layering adds a third copy of the two main INIs.**
-`firmware_overlay/msnprofile/*.ini` wins unconditionally over
-`firmware_source/mtd6_rootfs/msnprofile/*.ini` on every `build_bootable_sdcard.sh`
+`stock/firmware_overlay/msnprofile/*.ini` wins unconditionally over
+`firmware_source/mtd6_rootfs/msnprofile/*.ini` on every `stock/build_bootable_sdcard.sh`
 run (rsynced on top, last write wins). This caused a real regression once
 already: a `SoundType` fix landed in the `mtd6_rootfs` copy but not the
 overlay copy, so every rebuild silently reverted the live device back to the
@@ -262,7 +262,7 @@ section the key lives under. Some SKUs comment keys out with `#` (shown as
 
 | Key | Observed values | Meaning |
 |-----|-----------------|---------|
-| `Language` | `4097`-`4111` | UI language code. **Confirmed 2026-07-26 via disassembly** of `libMsnCommons.so`'s `GetLanguageValueList()`/`GetLanguageNameList()` (the real ordered value↔name table `MsnCoreApp` builds at runtime) — corrects the earlier inferred guess that `4096` was English/default; `4096` actually decodes to an unrelated/anomalous string (possibly a reserved "system default" slot, not confirmed) and should not be used. Full confirmed table: `4097`=English, `4098`=简体中文 (Chinese Simplified), `4099`=繁體中文 (Chinese Traditional), `4100`=Português brasileiro, `4101`=한국어 (Korean), `4102`=Español, `4103`=Dansk, `4104`=Protuguês, `4105`=Italiano, `4106`=עברית (Hebrew), `4107`=Русский язык, `4108`=Français, `4109`=Türkçe, `4110`=Deutsch, `4111`=Dutch. `firmware_overlay/msnprofile/FactoryConfig.ini` sets `Language=4097` (English) as this reconstruction's default — the base `firmware_source` rootfs ships it commented out, and a live device capture showed it explicitly set to `4098` (Chinese Simplified). **Important, found 2026-07-27: this `FactoryConfig.ini` key is NOT read live.** It only seeds `/data/msncfg/Setting.config` once, at first provisioning (evidence: the userdata seed's `Setting.config` already carries `AutoStartCarLink` under a different value representation than `FactoryConfig.ini`'s copy, implying a one-time copy/translate step) — on an already-provisioned device, only editing `Setting.config` directly changes the live language; editing `FactoryConfig.ini` has no effect. See `firmware_source/mtd7_userdata/msncfg/Setting.config`. |
+| `Language` | `4097`-`4111` | UI language code. **Confirmed 2026-07-26 via disassembly** of `libMsnCommons.so`'s `GetLanguageValueList()`/`GetLanguageNameList()` (the real ordered value↔name table `MsnCoreApp` builds at runtime) — corrects the earlier inferred guess that `4096` was English/default; `4096` actually decodes to an unrelated/anomalous string (possibly a reserved "system default" slot, not confirmed) and should not be used. Full confirmed table: `4097`=English, `4098`=简体中文 (Chinese Simplified), `4099`=繁體中文 (Chinese Traditional), `4100`=Português brasileiro, `4101`=한국어 (Korean), `4102`=Español, `4103`=Dansk, `4104`=Protuguês, `4105`=Italiano, `4106`=עברית (Hebrew), `4107`=Русский язык, `4108`=Français, `4109`=Türkçe, `4110`=Deutsch, `4111`=Dutch. `stock/firmware_overlay/msnprofile/FactoryConfig.ini` sets `Language=4097` (English) as this reconstruction's default — the base `firmware_source` rootfs ships it commented out, and a live device capture showed it explicitly set to `4098` (Chinese Simplified). **Important, found 2026-07-27: this `FactoryConfig.ini` key is NOT read live.** It only seeds `/data/msncfg/Setting.config` once, at first provisioning (evidence: the userdata seed's `Setting.config` already carries `AutoStartCarLink` under a different value representation than `FactoryConfig.ini`'s copy, implying a one-time copy/translate step) — on an already-provisioned device, only editing `Setting.config` directly changes the live language; editing `FactoryConfig.ini` has no effect. See `firmware_source/mtd7_userdata/msncfg/Setting.config`. |
 | `DisableWindowEffect` | `1` | Disable window/transition animations (Chinese comment: 禁用转场动画). |
 | `ScreenRatio` | `0` | Aspect‑ratio handling mode. **Disassembly-confirmed** (`usr/bin/MsnFirstInit`, default `0`) — `ScreenRatio ∈ {1..5}` forces one of five preset aspect-ratio constants (a fixed table of `double`s) when computing display-scaling factors; any other value including the observed `0` skips the override entirely and uses the panel's actually-measured aspect ratio instead (`getScreenSize()`). So `0` = auto-detect, `1`-`5` = force a specific preset ratio. |
 | `EnableBackLight` | `0` | Software backlight control toggle (Box‑C235). |

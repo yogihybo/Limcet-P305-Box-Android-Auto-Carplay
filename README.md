@@ -36,43 +36,41 @@ ArkMicro ARK1668). Other Limcet boards and cars may differ in panel, camera and 
 | Look up hardware, protocols or reverse-engineering notes | [Documentation index](docs/README.md) |
 
 > **Warning:** this is unofficial software for a device wired into a car. You use it at your own
-> risk. Don't operate it while driving. The scripts that write NAND (`build_update.sh`) or the
+> risk. Don't operate it while driving. The scripts that write NAND (in `stock/`) or the
 > companion microcontroller (`tools/flash_live_vehicle.sh`) can permanently disable the box; a
 > normal install needs neither.
 
-## Getting the source
+## Building it
 
 ```sh
 git clone https://github.com/yogihybo/Limcet-P305-Box-Android-Auto-Carplay.git
 cd Limcet-P305-Box-Android-Auto-Carplay
-git submodule update --init custom_ui/third_party/lvgl custom_ui/third_party/nanopb
+make setup      # fetch the rest: linux-arkmicro, submodules, compilers
+make doctor     # says what's missing and how to get it
+make base       # kernel, U-Boot, root filesystem: once, and slow
+make image      # custom_ui and the SD card image
 ```
 
-The 2.8 GB of vendor firmware in `firmware_dumps/` is skipped by default. To fetch it:
+`make` on its own lists everything else. See [Building and releasing](docs/guide/RELEASING.md).
 
-```sh
-git lfs pull --include="firmware_dumps/**" --exclude=""
-```
-
-The kernel, U-Boot and Buildroot sources are in
-[`linux-arkmicro`](https://github.com/yogihybo/linux-arkmicro).
+The 2.8 GB of vendor firmware in `firmware_dumps/` isn't downloaded, and you don't need it. To get
+it: `git lfs pull --include="firmware_dumps/**" --exclude=""`
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `custom_ui/` | The interface, HAL, Android Auto implementation (`micro_aap/`) and equaliser |
-| `firmware_overlay_dyn/` | Files laid over the Buildroot root filesystem: boot script, Wi-Fi, Bluetooth, SSH |
-| `build_bootable_sdcard_dyn.sh` | Builds the `custom_ui` SD image and release packages |
-| `sd_bootable/` | Boot-partition files: logos, panel config, stock fallback binaries |
-| `tools/` | On-device diagnostics, plus host-side scripts for the microcontroller |
-| `hardware/` | Board photos, component notes, driver references, microcontroller firmware (`MCU/`) |
-| `docs/` | [Guides, reference, microcontroller notes, archive](docs/README.md) |
-| **Stock firmware** | |
-| `build_bootable_sdcard.sh`, `firmware_overlay/` | SD image running the *stock* interface |
-| `build_update.sh`, `build_rootfs.sh`, `build_userdata.sh` | NAND update packages (**writes internal flash**) |
-| `firmware_source/`, `firmware_dumps/` | Reconstructed stock partitions, and original vendor images |
-| `payloads/` | USB payload that enables a shell on stock firmware |
+| **`custom_ui/`** | The interface, and Android Auto (`micro_aap/`) |
+| **`image/`** | Everything that turns it into an SD card: builder, boot files, root filesystem |
+| **`docs/`** | [How it works](docs/HOW_IT_WORKS.md), guides, reference |
+| `tools/` | Diagnostics that run on the box, and scripts for the microcontroller |
+| `hardware/` | Board photos and notes, microcontroller firmware |
+| `build_tools/` | Boot logo and U-Boot utilities |
+| `stock/` | Building images of the *vendor* firmware. Not needed for `custom_ui` |
+| `firmware_source/`, `firmware_dumps/` | Vendor firmware: unpacked, and as found |
+
+The kernel, U-Boot and base system are in a second repository,
+[`linux-arkmicro`](https://github.com/yogihybo/linux-arkmicro).
 
 ## Licensing
 

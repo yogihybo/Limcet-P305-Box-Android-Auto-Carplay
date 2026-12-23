@@ -1,5 +1,5 @@
 // Framebuffer display HAL. Wraps LVGL's lv_linux_fbdev driver against
-// this hardware's real /dev/fb0 -- see docs/ARCHITECTURE.md's
+// this hardware's real /dev/fb0 -- see docs/system/screen.md's
 // "Display" section for why fbdev directly, not DirectFB/GPU.
 #pragma once
 

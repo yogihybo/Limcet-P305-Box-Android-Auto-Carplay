@@ -60,7 +60,7 @@ When probing the physical chip over hardware `i2c0`, keep in mind:
 
 ## 5. Concrete Next Steps to Activate & Validate
 
-1. **Update Device Tree (`hardware/ark1668-limcet-prado.dts`)**:
+1. **Update Device Tree (`docs/archive/early-drivers/ark1668-limcet-prado.dts`)**:
    * Enable the hardware I2C controller node:
      ```dts
      &i2c0 {

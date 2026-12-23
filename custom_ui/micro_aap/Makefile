@@ -1,7 +1,8 @@
 # Micro-AAP standalone Makefile
 # Zero Boost, Zero Google Protobuf, Zero Abseil dependencies.
 
-BUILDROOT_OUTPUT_DIR ?= $(HOME)/Downloads/linux-arkmicro/buildroot/output
+ARKMICRO_DIR         ?= $(abspath $(CURDIR)/../../../linux-arkmicro)
+BUILDROOT_OUTPUT_DIR ?= $(ARKMICRO_DIR)/buildroot/output
 BUILDROOT_STAGING    ?= $(BUILDROOT_OUTPUT_DIR)/staging
 CROSS_COMPILE        ?= $(BUILDROOT_OUTPUT_DIR)/host/bin/arm-buildroot-linux-gnueabihf-
 

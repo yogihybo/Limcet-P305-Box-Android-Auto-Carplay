@@ -1,6 +1,6 @@
 # UI & App Analysis
 
-Background doc for [Device Guide §3.0 USB Auto-Update](../guide/DEVICE_GUIDE.md#30-usb-auto-update-payloadsmsn_autocopy) — the `DiskDeviceWatcher::mountDiskPartition()` disassembly trace; also covers general `MsnCoreApp` UI layout/skinning analysis.
+Background doc for [Device Guide §3.0 USB Auto-Update](../guide/DEVICE_GUIDE.md#30-usb-auto-update-stockpayloadsmsn_autocopy) — the `DiskDeviceWatcher::mountDiskPartition()` disassembly trace; also covers general `MsnCoreApp` UI layout/skinning analysis.
 
 **Status:** Investigation
 **Last Updated:** 2026-07-15
@@ -196,7 +196,7 @@ the relevant `QRect`/`QSize` immediates.
 3. Patch those immediate bytes in `.text` (a `movw` encodes the constant in-place;
    for values that share a literal-pool entry, edit the pool word). Keep the
    instruction length identical — **never** grow the function.
-4. Repack the rootfs (`build_rootfs.sh`) and flash.
+4. Repack the rootfs (`stock/build_rootfs.sh`) and flash.
 
 Adding/removing widgets or new screens is **not** feasible by patching (it needs
 new code and relocations) — that requires the vendor's source, which is not in
@@ -332,7 +332,7 @@ path — ready to feed back to `rcc`.
    Qt 4.7.4 on the device reads **version-1** qres — make sure the repacked file
    is v1 (Qt4's `rcc` defaults to it; for Qt5 pass `--format-version 1`).
 3. Drop the new `.rcc` back into `msnprofile/resources/` and rebuild the rootfs
-   (`build_rootfs.sh` / `build_update.sh`).
+   (`stock/build_rootfs.sh` / `stock/build_update.sh`).
 
 
 ## LIBMCUCENTER_UNPACK.md

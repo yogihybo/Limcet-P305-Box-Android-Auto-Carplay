@@ -174,7 +174,7 @@ ground truth arrived.
 ## Ground truth from real stock hardware (2026-07-19, live telnet + devmem)
 
 Got a root shell on **real stock firmware, real hardware** via the
-`msn_autocopy` telnetd payload (`payloads/msn_autocopy/README.md`,
+`msn_autocopy` telnetd payload (`stock/payloads/msn_autocopy/README.md`,
 previously proven working 2026-07-13 for the I2C bus investigation).
 With stock's UI showing correctly-rendered blended elements on screen,
 read the three relevant registers directly with stock's own `busybox
@@ -222,7 +222,7 @@ hardware blend path that stock's software never engages.
 
 Our build uses `QWS_DISPLAY=linuxfb:...` instead (switched away from
 `directfb` specifically to avoid a GPU/`galcore` crash class — see
-`firmware_overlay/prado/README.md`'s tools table). Qt's LinuxFB QScreen
+`stock/firmware_overlay/prado/README.md`'s tools table). Qt's LinuxFB QScreen
 driver may be writing genuinely semi-transparent pixel data to `/dev/fb0`
 for alpha-blended widgets, relying on hardware blending to finish the
 job — hardware that this investigation has now shown doesn't reliably
@@ -547,7 +547,7 @@ already traced (`gcoHAL_Commit`, `gcoHAL_Construct`,
   (`libGAL.so.orig-5.0.11.28018.bak`) in case this needs reverting.
 - SD card image build itself needs root (`losetup`) not available in
   the assistant's sandbox — handed off to the user to run
-  `sudo ./build_bootable_sdcard.sh --new-kernel --non-interactive`
+  `sudo stock/build_bootable_sdcard.sh --new-kernel --non-interactive`
   and flash/test.
 
 **If this works:** it's a complete, low-risk fix requiring zero
@@ -833,7 +833,7 @@ a real `/dev/memalloc` node via the standard device model
 and picks it up. The device has always been there; the vendor
 libraries were just looking in the wrong (stock-only, tmpfs) place.
 
-**Fix applied** (`firmware_overlay/prado/etc/rc.d/rcS`, right after
+**Fix applied** (`stock/firmware_overlay/prado/etc/rc.d/rcS`, right after
 `mdev -s`): `mkdir -p /tmp/dev && ln -sf /dev/memalloc
 /tmp/dev/memalloc` — matches the existing `/tmp/touch_export` symlink
 pattern immediately below it in the same file. No kernel rebuild
@@ -1124,7 +1124,7 @@ gap from earlier discovered along the way), staged to
 `compiled_modules/lib/modules/4.19.192/galcore.ko`. Restored stock's
 **real, original** `libGAL.so` (`libGAL.so.orig-5.0.11.28018.bak`,
 backed up earlier this session before the matched-pair swap) to both
-`firmware_overlay/prado/usr/lib/libGAL.so` and the base reconstructed
+`stock/firmware_overlay/prado/usr/lib/libGAL.so` and the base reconstructed
 rootfs copy — confirmed matching md5. The matched-version-pair
 `6.2.4.p1.8` `libGAL.so` swap from earlier this session is now fully
 superseded, not just for `EffectWatch` but for MsnCoreApp's own
@@ -1376,7 +1376,7 @@ struct, not the size itself.
       variant) semantics — unrelated side finding, still open, low
       priority.
 - [ ] Make the `libGAL.so` swap permanent/documented in the overlay
-      (already done — `firmware_overlay/prado/usr/lib/libGAL.so` and
+      (already done — `stock/firmware_overlay/prado/usr/lib/libGAL.so` and
       the base reconstructed rootfs copy both updated, see
       `65b2b62`/earlier commits) — the crash-fix side of this is
       complete; only the new display problem remains open.
@@ -1572,7 +1572,7 @@ DT node is `status = "disabled"` and `gpu_driver` has no
 `drv_init()` module-param path — without `registerMemBase` it silently
 defaulted to the compiled-in `0x80000000` (wrong physical address;
 real GPU register base is `0xe0f00000`) and `irqLine` defaulted to
-`-1`. Fixed in the main repo (`38a5168`, `firmware_overlay/prado/etc/
+`-1`. Fixed in the main repo (`38a5168`, `stock/firmware_overlay/prado/etc/
 rc.d/rcS`) to match stock's own documented (if commented-out)
 invocation. See [[project_galcore_missing_modparams]]. **Hardware-
 tested together with the struct-RE pairing: fix alone did not resolve
@@ -2757,7 +2757,7 @@ this pair of numbers is exactly what stock's own real deployment prints.
 
 **What was actually wrong:** traced via `git log` that commit `502c21e
 "libGAL tests"` (2026-07-21, by another agent/session, not this one) had
-swapped the deployed `firmware_overlay/usr/lib/libGAL.so` +
+swapped the deployed `stock/firmware_overlay/usr/lib/libGAL.so` +
 `firmware_source/mtd6_rootfs/usr/lib/libGAL.so` to an unidentified
 `5.0.11:28018`-reporting build (md5 `312762e6...`, not stock's own
 `e8d811a0...`). First correction attempt restored
@@ -2815,13 +2815,13 @@ actually-reachable problem.
 not reference `v7_dma_map_area` at all, so §11's kernel-export fix is a
 moot point for this specific build, though it stays in the kernel
 regardless since it's a general vendor-driver compatibility fix worth
-keeping). `firmware_overlay/usr/lib/libGAL.so` +
+keeping). `stock/firmware_overlay/usr/lib/libGAL.so` +
 `firmware_source/mtd6_rootfs/usr/lib/libGAL.so` ←
 `gpu-known-good-pairing/libGAL.so` (md5
 `277e02e06c54dca5e31bc27bc8dd2824`, its matching counterpart). Confirmed
 the `registerMemBase=0xE0F00000 irqLine=32`
 ([[project_galcore_missing_modparams]]) modprobe line is still in place
-in `firmware_overlay/etc/rc.d/rcS` — this fix was never actually
+in `stock/firmware_overlay/etc/rc.d/rcS` — this fix was never actually
 hardware-tested under this pairing before, so this test also validates
 it for the first time.
 
@@ -3348,7 +3348,7 @@ area — matching "shows if knob moved rapidly" exactly.
 layers/surfaces on allocation again (the DirectFB default/non-optimized
 behavior). This is a plain config file change — no kernel rebuild, no
 binary patch, deployable via the normal rootfs build
-(`build_bootable_sdcard.sh`) without needing `--new-kernel`.
+(`stock/build_bootable_sdcard.sh`) without needing `--new-kernel`.
 
 - [ ] **Flash and retest** — rootfs-only change, the kernel side
       (§16-§19's fixes, all real correctness improvements even though
@@ -3476,7 +3476,7 @@ a different, unaccelerated path.
 `QWS_DISPLAY`/`-display directfb:...` option tokens Qt's DirectFB screen
 driver recognizes — well-documented Qt4 tokens that force surface
 allocation to a specific memory type. Checked the actual deployed launch
-script, `firmware_overlay/usr/bin/start_msn_directfb`:
+script, `stock/firmware_overlay/usr/bin/start_msn_directfb`:
 ```
 export QWS_DISPLAY=directfb:boundingrectflip:mmWidth220:mmHeight120:0
 ```
@@ -3485,7 +3485,7 @@ explicit token, `createDFBSurface`'s pool-selection branch falls through
 to whatever Qt's unspecified default does — exactly the ambiguity §21's
 theory points at as the root cause.
 
-**Fix staged** (`firmware_overlay/usr/bin/start_msn_directfb`): added
+**Fix staged** (`stock/firmware_overlay/usr/bin/start_msn_directfb`): added
 `systemonly` to `QWS_DISPLAY`, forcing every DirectFB surface Qt creates
 — including the primary/screen surface actually flipped via
 `primaryFlipRegion`/`FBIOPAN_DISPLAY` — to be allocated from `/dev/fb0`'s
@@ -3550,7 +3550,7 @@ half the size. Traced the discrepancy's origin:
 line in stock's `etc/all.sh`/`etc/rc.d/rcS` (verified: both files really
 do have `#insmod ... contiguousSize=0x400000 ...`, but genuinely
 commented out, never executed). That earlier fix had it backwards.
-Reverted in `firmware_overlay/etc/rc.d/rcS`: `contiguousSize=0x800000`,
+Reverted in `stock/firmware_overlay/etc/rc.d/rcS`: `contiguousSize=0x800000`,
 matching stock's real active configuration. This is galcore's own GPU
 memory pool size — directly relevant to §21/§22's GAL-pool theory
 regardless of whether it's the primary cause (a too-small pool is a
@@ -3906,7 +3906,7 @@ black.
   `ark1668_lcdc_set_osd_en`/`ark1668_lcdc_set_video_en` logic).
 - Rebuilt via `build_kernel.sh`, output staged to
   `linux-arkmicro/zImage.w_dtb` (auto-picked up by
-  `build_bootable_sdcard.sh`).
+  `stock/build_bootable_sdcard.sh`).
 - **Only applied to `ark1668_lcdc_funcs.c`** (the active driver per
   `.config`'s `CONFIG_FB_ARK1668LCD=y`/`CONFIG_SOC_ARK1668=y`). The `E`
   variant (`ark1668e_lcdc_funcs.c`) has the same gap but is not compiled
@@ -5253,7 +5253,7 @@ own transition overlays) remain free to use GAL acceleration normally.
 
 Patch, build instructions, and full reasoning:
 `build_tools/directfb-fbdev-fix/`. Rebuilt `libdirectfb_fbdev.so`
-deployed to `firmware_overlay/usr/lib/directfb-1.7-4/systems/`. Not yet
+deployed to `stock/firmware_overlay/usr/lib/directfb-1.7-4/systems/`. Not yet
 hardware-tested.
 
 ---
@@ -5310,7 +5310,7 @@ rootfs's real libraries exactly, and the exported symbol set
 stock deployed `libdirectfb_fbdev.so`.
 
 Deployed to
-`firmware_overlay/usr/lib/directfb-1.7-4/systems/libdirectfb_fbdev.so`.
+`stock/firmware_overlay/usr/lib/directfb-1.7-4/systems/libdirectfb_fbdev.so`.
 `.la` libtool file deliberately not deployed alongside it — checked the
 stock `.la`'s own `dlname=` field, confirming DirectFB loads modules via
 plain `dlopen()` at runtime, not libtool's `.la` metadata. Not yet
@@ -5377,8 +5377,8 @@ carries but this deployment never exercises) — confirmed safe to be
 absent, not just assumed.
 
 Deployed:
-- `firmware_overlay/usr/lib/directfb-1.7-4/systems/libdirectfb_fbdev.so` (updated)
-- `firmware_overlay/usr/lib/libdirectfb-1.7.so.4.0.0` (new)
+- `stock/firmware_overlay/usr/lib/directfb-1.7-4/systems/libdirectfb_fbdev.so` (updated)
+- `stock/firmware_overlay/usr/lib/libdirectfb-1.7.so.4.0.0` (new)
 
 Not yet hardware-tested at time of writing.
 
@@ -5442,7 +5442,7 @@ Hardware test of §51's core-library rebuild (the `EffectWatch` Flip-regression 
 
 Fixed by statically linking libstdc++/libgcc into the core library instead of depending on the rootfs's older shared copy. `-static-libstdc++`/`-static-libgcc` don't work through libtool's C++ link mode (it silently drops them, has its own hardcoded `-lstdc++`/`-lgcc_s`) — had to capture libtool's real link command (`make V=1`) and re-run it by hand with `-Wl,-Bstatic -lstdc++ -lgcc -Wl,-Bdynamic` to force just those two libraries static. Also had to add `-Wl,--exclude-libs=libstdc++.a -Wl,--exclude-libs=libgcc.a` (as two separate `-Wl,` flags, not comma-joined — that gets split by gcc's driver into a bogus argument) to stop the statically-linked code from being re-exported into the `.so`'s own dynamic symbol table (jumped from 1916 to 2707 symbols without this flag — a real risk of interposing with the system's real `libstdc++.so.6`/`libgcc_s.so.1` used by other processes). Verified `objdump -T` shows zero `GLIBCXX_*` requirements and `readelf -d` shows no `libstdc++.so.6`/`libgcc_s.so.1` `NEEDED` entries at all; exported symbol count back to exactly 1916, matching the previous (dynamically-linked, load-failing) build's set.
 
-Full details: `build_tools/directfb-fbdev-fix/README.md`. Redeployed `firmware_overlay/usr/lib/libdirectfb-1.7.so.4.0.0`. Not yet hardware-tested.
+Full details: `build_tools/directfb-fbdev-fix/README.md`. Redeployed `stock/firmware_overlay/usr/lib/libdirectfb-1.7.so.4.0.0`. Not yet hardware-tested.
 
 ## 54. §51/§53 hardware-confirmed: UI renders, EffectWatch transitions work; red shade persists (2026-07-24)
 
@@ -5462,7 +5462,7 @@ A live connection log showed the real failure point: `sink` (the D-Bus-activated
 
 Traced `RfcommConnectionPrivate::handleConnectStatus()` in `libAndroidAuto.so` (ARM disassembly, `google::protobuf::MessageLite::ParseFromArray` + `WifiConnectStatus::connect_status()`) — confirmed this message is genuinely just a status/error code, not IP/port as initially suspected from the log's own "ip: port:-1" print; the parse itself succeeds, the *value* is a failure signal from the phone.
 
-**Root cause**: `firmware_overlay/etc/wifi_ap.sh` (confirmed absent from the real stock rootfs dump, `git log`-confirmed added by this reconstruction project) starts a static, hardcoded-SSID `hostapd` AP (`carplay_wifi`/`88888888`) at every boot via `rcS`, with its own header comment stating its purpose is "SSH management access" during development. `sink`'s binary contains `/tmp/hostapd.conf`, `/etc/hostapd/hostapd.conf`, and `:wpa_passphrase` strings — strong evidence it's meant to template and write its own dynamic hostapd config (matching the SSID it just told the phone) and restart `hostapd` against it. With `wifi_ap.sh`'s static AP already bound to `wlan0` from boot, that reconfiguration never takes effect (or silently fails), the phone can't find the network it was told to join (`carplay_fc9f`), and correctly reports connection failure back over Bluetooth.
+**Root cause**: `stock/firmware_overlay/etc/wifi_ap.sh` (confirmed absent from the real stock rootfs dump, `git log`-confirmed added by this reconstruction project) starts a static, hardcoded-SSID `hostapd` AP (`carplay_wifi`/`88888888`) at every boot via `rcS`, with its own header comment stating its purpose is "SSH management access" during development. `sink`'s binary contains `/tmp/hostapd.conf`, `/etc/hostapd/hostapd.conf`, and `:wpa_passphrase` strings — strong evidence it's meant to template and write its own dynamic hostapd config (matching the SSID it just told the phone) and restart `hostapd` against it. With `wifi_ap.sh`'s static AP already bound to `wlan0` from boot, that reconfiguration never takes effect (or silently fails), the phone can't find the network it was told to join (`carplay_fc9f`), and correctly reports connection failure back over Bluetooth.
 
 An older `rcS` comment (2026-07-17) claimed keeping this static AP running "matches real device behavior for wireless CarPlay" — that was apparently never actually tested against a live AA connection, and today's evidence directly contradicts it: a fixed AP name is incompatible with `sink`'s own confirmed dynamic-SSID design.
 
@@ -5678,7 +5678,7 @@ This directly explains the deterministic black-cell artifact too: GPU-accelerate
 
 Re-verified after rebuild: zero `GLIBCXX_*` requirements (§53's static-libstdc++ fix still holds, unaffected by debug-support setting), `fbdev.so` exported symbols unchanged (28/28), core library exported symbols unchanged (1916, matching the debug-disabled build's set exactly -- confirms `DIRECT_BUILD_DEBUGS` only affects internal assertions, not the public symbol table). SONAME/NEEDED fixup reapplied to both files.
 
-Deployed: `firmware_overlay/usr/lib/libdirectfb-1.7.so.4.0.0`, `firmware_overlay/usr/lib/directfb-1.7-4/systems/libdirectfb_fbdev.so`. **Not yet hardware-tested** -- this should fix both the `LCDTest` crash under `directfb` and, if the mechanism theory above is right, the deterministic black-cell rendering artifact.
+Deployed: `stock/firmware_overlay/usr/lib/libdirectfb-1.7.so.4.0.0`, `stock/firmware_overlay/usr/lib/directfb-1.7-4/systems/libdirectfb_fbdev.so`. **Not yet hardware-tested** -- this should fix both the `LCDTest` crash under `directfb` and, if the mechanism theory above is right, the deterministic black-cell rendering artifact.
 
 **Correction (2026-07-26, §69):** the D_MAGIC fix above was real and needed (fixed the `directfb` crash), but its closing hypothesis about explaining the black-cell/color-corruption artifact was wrong -- that had a completely separate, unrelated root cause, found and fixed in §69 below. The two bugs happened to be investigated back to back but are electrically/architecturally unconnected.
 
@@ -5695,9 +5695,9 @@ Continuation of the deterministic-black-cell/color-corruption investigation acro
 7. **Fix, take 1 (didn't stick on hardware):** added a one-shot `delayed_work` in `ark1668_lcdfb_probe()` that re-selects the driver's own DT-specified `pinctrl-0` state via `devm_pinctrl_get_select_default()`, 3 seconds after probe (comfortably after both `i2c-gpio` buses have done their one-time claim). Confirmed on hardware this did **not** work -- `pin-force 9 status` still read GPIO afterward. Root cause: the generic Linux pinctrl core tracks "currently selected state" in software and short-circuits `pinctrl_select_state()` as a no-op when the requested state matches what it *believes* is already selected -- but `i2c-gpio`'s theft happens via the completely separate `pinmux_ops.gpio_request_enable()` path, which never updates that tracking, so the core's belief goes stale the instant the pin is stolen and our "re-select the same state" call gets silently skipped.
 8. **Fix, take 2 (HARDWARE CONFIRMED WORKING):** bypassed the pinctrl subsystem's state tracking entirely -- the same one-shot `delayed_work`, 3 seconds after probe, now directly `ioremap()`s the pad-mux register and writes `0x11111111` to force every pin 2-9 (`r0`-`r7`) nibble to `1` (LCD function), the exact same physical register `pin-force` already proved fixes this. User confirmed on real hardware: **colors are correct.**
 
-Kernel changes: `linux/drivers/video/fbdev/arkmicro/ark1668_lcdfb.c` (the pinmux-reclaim `delayed_work`), plus two unrelated-but-adjacent fixes made during the same investigation: `linux/arch/arm/boot/dts/ark1668_limcet_p305.dts`'s `i2c-gpio,delay-us` for both buses (`6` -> `2`, ~83KHz -> ~250KHz, matching the value most other ArkMicro boards use -- shrinks each I2C transaction's real-time duration, for whatever residual interference the pin-reclaim fix doesn't cover), and `firmware_overlay/etc/rc.d/rcS` gaining a `/tmp/dev/dvr -> /dev/dvr` compat symlink (`libarkcmn.so` hardcodes the `/tmp/dev/` path; missing it meant `arkapi_open_dvr()` always failed with ENOENT, discovered while investigating a separate, still-open `CONFIG_ARK1668_ITU656`/`RN6752`/`ARK_CARBACK` `dvr_ioctl()` crash -- see the diagnostic tags added to `ark1668_itu656.c` for that unrelated, not-yet-resolved bug).
+Kernel changes: `linux/drivers/video/fbdev/arkmicro/ark1668_lcdfb.c` (the pinmux-reclaim `delayed_work`), plus two unrelated-but-adjacent fixes made during the same investigation: `linux/arch/arm/boot/dts/ark1668_limcet_p305.dts`'s `i2c-gpio,delay-us` for both buses (`6` -> `2`, ~83KHz -> ~250KHz, matching the value most other ArkMicro boards use -- shrinks each I2C transaction's real-time duration, for whatever residual interference the pin-reclaim fix doesn't cover), and `stock/firmware_overlay/etc/rc.d/rcS` gaining a `/tmp/dev/dvr -> /dev/dvr` compat symlink (`libarkcmn.so` hardcodes the `/tmp/dev/` path; missing it meant `arkapi_open_dvr()` always failed with ENOENT, discovered while investigating a separate, still-open `CONFIG_ARK1668_ITU656`/`RN6752`/`ARK_CARBACK` `dvr_ioctl()` crash -- see the diagnostic tags added to `ark1668_itu656.c` for that unrelated, not-yet-resolved bug).
 
-New tools added during this investigation: `tools/fb-scan/`, `tools/lcdc-regdump/`, `tools/pinmux-watch/`, `tools/pin-force/`. `build_bootable_sdcard.sh` also gained an `install_diag_tools()` step that copies every `tools/*/` binary/script/data file onto the rootfs automatically on every build, replacing a manual-copy convention that had already drifted stale.
+New tools added during this investigation: `tools/fb-scan/`, `tools/lcdc-regdump/`, `tools/pinmux-watch/`, `tools/pin-force/`. `stock/build_bootable_sdcard.sh` also gained an `install_diag_tools()` step that copies every `tools/*/` binary/script/data file onto the rootfs automatically on every build, replacing a manual-copy convention that had already drifted stale.
 
 **2026-07-27 follow-up: this fix also closes out §51-54's long-open "moving red shade / alpha-skew" thread.** That was a completely separate investigation (DirectFB/GAL primary-surface handling), chasing what looked like a GPU compositing or alpha-blend bug -- extensive register-level sweeps of `rgb_order`, `DSPF_RGB32`'s undefined alpha byte, and stale/unclaimed buffer content, none of which panned out. User confirmed the red shade is gone with this fix deployed. In hindsight §51's own trigger question ("does the tint move while an i2c message is output") was exactly right, just answered at the wrong layer at the time -- the moving tint was i2c-gpio bus activity on the shared LCD pins, not GPU buffer rotation. The EffectWatch/DirectFB fixes from that investigation (primary-surface GAL-pool pinning, Flip regression) are still real, correct, and unrelated -- only the red-tint diagnosis was wrong.
 
@@ -5719,7 +5719,7 @@ User reproduced the bug directly: a `bootmmc` wireless AA session got a complete
 
 User got device access back and retested. Live `devmem` reads confirmed the colorkey fix (§70) landed correctly (`COLOR_KEY_MASK_VALUE_OSD1` = `0x01108080`, matches exactly), but `VIDEO_LAYER2` was never enabled and `VIDEO2_ADDR1` stayed `0` -- `sink` never got far enough to call `SHOW_WINDOW`.
 
-Rebuilt busybox from source (see this doc's userdata/tooling section or `firmware_overlay/README.md`) to get `ipcs`/`ipcrm`, intending to test whether a stuck SysV shared-memory "carback active" flag (traced via Ghidra decompile of `libarkcmn.so`'s `arkapi_show_fb()`/`arkapi_enter_carback()`/`arkapi_exit_carback()`, all sharing a `shmget(0x4449, ...)` -tracked struct with a gate flag at offset `+8`) was silently blocking every layer's `SHOW_WINDOW`. `ipcs -m` never showed a segment with that key during a live connection, ruling that theory out as the *active* blocker (the mechanism is real and correctly traced, just not what's happening here).
+Rebuilt busybox from source (see this doc's userdata/tooling section or `stock/firmware_overlay/README.md`) to get `ipcs`/`ipcrm`, intending to test whether a stuck SysV shared-memory "carback active" flag (traced via Ghidra decompile of `libarkcmn.so`'s `arkapi_show_fb()`/`arkapi_enter_carback()`/`arkapi_exit_carback()`, all sharing a `shmget(0x4449, ...)` -tracked struct with a gate flag at offset `+8`) was silently blocking every layer's `SHOW_WINDOW`. `ipcs -m` never showed a segment with that key during a live connection, ruling that theory out as the *active* blocker (the mechanism is real and correctly traced, just not what's happening here).
 
 **Settled the question directly via `strace`** (wired into `com.arkmicro.auto.service`'s `Exec=`, filtered to `openat,open,ioctl`; full trace: `docs/logs/sink_strace.log`). Searched the entire trace for `_IOC(_IOC_NONE, 0x4f, 0x2b, 0)` (`SHOW_WINDOW`) across every PID and every fd -- it appears **zero times**. Confirmed instead: `fb4` opens fine, `GET_LAYER_ID`/`HIDE_WINDOW`/`INIT_DISPLAY` all fire and succeed in the expected order, followed by `hx170dec` decoder probing -- then **~2m23s of complete silence** (no syscalls traced at all), after which the video-handling process and a companion thread **exit cleanly with status 0**, no crash, no signal. The whole `sink` service gets `SIGTERM`'d together roughly 3 minutes later (an ordinary service stop, not a crash).
 
@@ -5763,7 +5763,7 @@ Apparently `sink`'s actual runtime code path calls this generic entry point rath
 
 **Also found and fixed a real bug in `tools/hx170-test/hx170-test.c`** while investigating the `H264DecInit` DMA-buffer path: `mem_alloc()` never actually sent the requested allocation size to `/tmp/dev/memalloc`'s `GETBUFFER` ioctl -- it passed a bare 4-byte `uint32_t` (initialized to 0) where the driver's real `MemallocParams` struct is 8 bytes (`{busAddress; size}`), and the kernel's `copy_from_user` always reads a fixed 8 bytes regardless of the ioctl-encoded size, silently pulling in 4 bytes of adjacent stack garbage as the "size" field -- which happened to be zero, producing `dev_err`'s `"large alloc failed (0)"` in dmesg. Fixed by using the real 2-field struct and the correct ioctl encoding (`0xc0086b01`, not `0xc0046b01`). This was a bug in the test tool itself, not the kernel driver or `/tmp/dev/memalloc` (already hardware-confirmed working since 2026-07-20).
 
-Full `zImage.w_dtb` rebuild (including this fix) completed and staged at `/home/osboxes/Downloads/linux-arkmicro/zImage.w_dtb`, auto-detected by `build_bootable_sdcard.sh --new-kernel`. **Not yet hardware-tested** -- next step is reconnecting AA and checking whether `SHOW_WINDOW`/`VIDEO_LAYER2` finally fire and whether video actually renders (vs. audio-only as observed so far).
+Full `zImage.w_dtb` rebuild (including this fix) completed and staged at `/home/osboxes/Downloads/linux-arkmicro/zImage.w_dtb`, auto-detected by `stock/build_bootable_sdcard.sh --new-kernel`. **Not yet hardware-tested** -- next step is reconnecting AA and checking whether `SHOW_WINDOW`/`VIDEO_LAYER2` finally fire and whether video actually renders (vs. audio-only as observed so far).
 
 ## 74. HARDWARE MILESTONE: Android Auto video renders on screen for the first time (2026-07-27) -- with a green tint, root-caused and fixed same day
 
@@ -5829,7 +5829,7 @@ Following up on §77's "watchdog present but dormant, not a regression" note -- 
 
 **Fixed**: `soft_noboot` default changed `1` -> `0` (`linux-arkmicro` commit `521676589`) -- enables `ARK_WTCON_RSTEN` instead of `ARK_WTCON_INTEN`, so an unfed countdown resets the SoC directly in hardware, no OS involvement needed.
 
-**Userspace feeder**: turned out busybox's own `watchdog` applet was already compiled in and symlinked (`firmware_overlay/busybox-applets.manifest:163`, `sbin/watchdog`) -- just never invoked. Added `watchdog -t 5 -T 15 /dev/watchdog` to `firmware_overlay/etc/rc.d/rcS` (main repo commit `48c4f26`), right after the existing `switchotg.sh` device-setup block. 5s feed interval against the driver's 15s default timeout gives a 3x margin. `/dev/watchdog` is auto-created by devtmpfs (`CONFIG_DEVTMPFS=y`), no mdev rule needed.
+**Userspace feeder**: turned out busybox's own `watchdog` applet was already compiled in and symlinked (`stock/firmware_overlay/busybox-applets.manifest:163`, `sbin/watchdog`) -- just never invoked. Added `watchdog -t 5 -T 15 /dev/watchdog` to `stock/firmware_overlay/etc/rc.d/rcS` (main repo commit `48c4f26`), right after the existing `switchotg.sh` device-setup block. 5s feed interval against the driver's 15s default timeout gives a 3x margin. `/dev/watchdog` is auto-created by devtmpfs (`CONFIG_DEVTMPFS=y`), no mdev rule needed.
 
 Both kernel and rootfs changes build/apply clean. **Not yet hardware-tested.** Needs staged validation before trusting it: (1) confirm `/dev/watchdog` exists and `watchdog` is running after boot, (2) let the unit idle through normal use including known slow phases (NAND, WiFi/BT bring-up) with no spurious reset, (3) deliberately induce a hang (e.g. kill the `watchdog` process) and confirm a real reset happens within ~15s. A wrong timeout here means unwanted mid-drive reboots, so don't skip step 2.
 
@@ -5843,7 +5843,7 @@ Implemented two complementary mechanisms, each catching a different failure clas
 
 **1. Watchdog-arm-before-jump** (`linux-arkmicro` commit `617807d79`): `ark_wdt_reset()` (`arch/arm/mach-arkmicro/armv7/reset.c`, previously `static`, used only by `reset_cpu()`'s "force an immediate reset" trick) exposed as `ark_wdt_arm()` and reused with a 20s timeout right before `boot_from_block_dev()`'s `bootz` call (covers both `bootmmc` and `bootusb`). Catches a single hung/failed kernel jump -- auto-resets back to U-Boot instead of hanging forever. The kernel's own `ark_wdt` driver reprograms the timer to its own 15s default as soon as it probes (~1s after jump in every boot log checked), seamlessly taking over.
 
-**2. Bootcount fallback**, same commit: new `do_bootcheck()`/`bootcheck` command increments a NAND-persisted `bootcount` env var each autoboot attempt (`/dev/mtd3`, offset `0x120000` -- same env storage U-Boot already used, confirmed identical to stock's own `fw_env.config`). `CONFIG_BOOTCOMMAND` now gates on it, falling straight through to `nandboot` (stock, the most reliable known-good path per §45/§79's own history) after `bootlimit` (default 3) consecutive unconfirmed attempts, instead of retrying the same broken `bootusb` image forever. Userspace clears `bootcount` once a boot is confirmed stable -- `(sleep 15 && fw_setenv bootcount 0) &` added to `rcS` (main repo commit `af2d0be`), plus an `fw_setenv -> fw_printenv` symlink added to `firmware_overlay/busybox-applets.manifest` (reusing that existing, generically-implemented symlink-materialization mechanism despite its busybox-specific name). `/etc/fw_env.config` already existed in `firmware_source/mtd6_rootfs`, no new file needed.
+**2. Bootcount fallback**, same commit: new `do_bootcheck()`/`bootcheck` command increments a NAND-persisted `bootcount` env var each autoboot attempt (`/dev/mtd3`, offset `0x120000` -- same env storage U-Boot already used, confirmed identical to stock's own `fw_env.config`). `CONFIG_BOOTCOMMAND` now gates on it, falling straight through to `nandboot` (stock, the most reliable known-good path per §45/§79's own history) after `bootlimit` (default 3) consecutive unconfirmed attempts, instead of retrying the same broken `bootusb` image forever. Userspace clears `bootcount` once a boot is confirmed stable -- `(sleep 15 && fw_setenv bootcount 0) &` added to `rcS` (main repo commit `af2d0be`), plus an `fw_setenv -> fw_printenv` symlink added to `stock/firmware_overlay/busybox-applets.manifest` (reusing that existing, generically-implemented symlink-materialization mechanism despite its busybox-specific name). `/etc/fw_env.config` already existed in `firmware_source/mtd6_rootfs`, no new file needed.
 
 **Critical scoping constraint, deliberately NOT touched**: `do_bootnand()`/the `nandboot` env script, and `bootstock`/`bootstockusb`/`boothybrid`. Those boot **stock's own untouched kernel+rootfs** (confirmed by this file's own comments: "kernel + rootfs exactly as stock shipped them") or a fully separate chainloaded stock U-Boot -- neither has any knowledge of our busybox watchdog feeder. Arming the watchdog before either would be a real regression: nothing in that boot's stack would ever feed it, so it would eventually fire and reset a currently-working stock boot partway through. Both mechanisms are scoped exclusively to the two paths that boot this project's own ported kernel. Manually invoking `bootmmc`/`bootusb`/`bootnand` at the interactive prompt also never touches `bootcount`, since `bootcheck` is only called from `CONFIG_BOOTCOMMAND` itself, not from inside those commands.
 
@@ -5891,10 +5891,10 @@ User corrected the §81 "stale saved `bootcmd`" theory directly: the SD card is 
 
 This is the real explanation for both remaining §81 items: `bootcount` only ever lived in RAM for the current boot session -- the moment an actual reset happens (the *only* scenario `bootcheck`/`bootlimit` exists to survive), the counter was wiped back to the compiled default (0), so it could never accumulate across repeated failures and never reach `bootlimit`. And `/etc/fw_env.config` pointing at `/dev/mtd3` was never going to work regardless of the missing-device-node issue -- there was no NAND-backed environment to read in the first place.
 
-**Fixed** (`linux-arkmicro` commits `ce7f9a3f0`, main repo `1f4c69a`/`cd822aa`): switched to `CONFIG_ENV_IS_IN_MMC`, storing the environment in a raw sector range on the SD card itself (`CONFIG_ENV_OFFSET=0x40000`, `CONFIG_SYS_MMC_ENV_DEV=0`) -- inside the ~1MiB gap before partition 1 that nothing else in this project's boot process uses (U-Boot's own binary is a regular FAT file inside partition 1, read via the SoC's Stepldr, not a raw-sector-resident bootloader; confirmed via `build_bootable_sdcard.sh`'s partition layout, `mklabel msdos` + partition 1 starting at 1MiB). Matches how the project already treats the SD card as the primary rewritable deployment medium, vs. NAND which stays deliberately untouched.
+**Fixed** (`linux-arkmicro` commits `ce7f9a3f0`, main repo `1f4c69a`/`cd822aa`): switched to `CONFIG_ENV_IS_IN_MMC`, storing the environment in a raw sector range on the SD card itself (`CONFIG_ENV_OFFSET=0x40000`, `CONFIG_SYS_MMC_ENV_DEV=0`) -- inside the ~1MiB gap before partition 1 that nothing else in this project's boot process uses (U-Boot's own binary is a regular FAT file inside partition 1, read via the SoC's Stepldr, not a raw-sector-resident bootloader; confirmed via `stock/build_bootable_sdcard.sh`'s partition layout, `mklabel msdos` + partition 1 starting at 1MiB). Matches how the project already treats the SD card as the primary rewritable deployment medium, vs. NAND which stays deliberately untouched.
 
 Two companion fixes to make this real end-to-end, not just on the U-Boot side:
-- `build_bootable_sdcard.sh` now zeroes the pre-partition-1 region (`dd if=/dev/zero ... bs=1M count=1`) before partitioning -- without this, a physical SD card reused across test cycles (not the `--image`-file path, which already starts from a zeroed file) could carry a stale environment forward from an earlier build across a "fresh" rebuild, silently reintroducing the exact "state hidden outside the repo" problem this whole fix eliminates.
+- `stock/build_bootable_sdcard.sh` now zeroes the pre-partition-1 region (`dd if=/dev/zero ... bs=1M count=1`) before partitioning -- without this, a physical SD card reused across test cycles (not the `--image`-file path, which already starts from a zeroed file) could carry a stale environment forward from an earlier build across a "fresh" rebuild, silently reintroducing the exact "state hidden outside the repo" problem this whole fix eliminates.
 - `/etc/fw_env.config` (`firmware_source/mtd6_rootfs/etc/`) updated to point `fw_printenv`/`fw_setenv` at `/dev/mmcblk0`, offset `0x40000` (matching the new U-Boot config exactly), replacing the stale `/dev/mtd3` NAND entry -- needed for `rcS`'s bootcount-clear line to actually function.
 
 **Real build-pipeline gotcha hit and fixed during this same session**: `build_uboot.sh` only re-applies the defconfig if `.config` doesn't already exist. The first rebuild attempt after editing the defconfig silently kept using a stale cached `.config` from earlier in the session -- `CONFIG_ENV_IS_NOWHERE=1` still showed up in the merged `u-boot.cfg` despite the source change. Caught by explicitly checking the compiled config output rather than assuming the edit took effect; resolved with `./build_uboot.sh --defconfig`. Worth remembering for any future defconfig-level change in this repo.
@@ -6012,7 +6012,7 @@ Follow-up question while discussing the camera preview work: does U-Boot load th
 
 Practical effect on those paths: the fixed physical address (`0xfd00000`) was never written by anything in the boot chain, so it'd contain leftover DRAM content on a cold boot. The kernel's magic check would almost certainly fail, degrading gracefully (a `"reservingtrack check failed!"` alert, not a crash) but silently leaving the guideline overlay permanently unavailable on `bootmmc`/`bootusb` -- only `nandboot` ever had it working.
 
-**Fixed** (`linux-arkmicro` commit `a1b1f4ea6`, main repo `b6a7ccc`): rather than keep the raw NAND read, moved the source to the SD card's FAT partition instead -- `firmware_source/mtd10_reversingtrack/reversingtrack` (already the canonical source for the existing `redirect_mtd_data`/`/nanddata/` Linux-side symlink mechanism) is now also copied onto `p1` as `reversingtrack.raw` by `build_bootable_sdcard.sh`, and `boot_from_block_dev()` loads it via `fatload mmc 0:1 0xfd00000 reversingtrack.raw` right after the kernel/DTB loads succeed -- same "always `mmc 0:1` regardless of `iface`" convention `display_bootlogo_file()` already uses for its own assets, so even a `bootusb` test boot (kernel/DTB from the USB stick) still pulls this from the SD card. Not fatal if missing -- the kernel's own graceful degradation means a warning is enough here, doesn't block boot.
+**Fixed** (`linux-arkmicro` commit `a1b1f4ea6`, main repo `b6a7ccc`): rather than keep the raw NAND read, moved the source to the SD card's FAT partition instead -- `firmware_source/mtd10_reversingtrack/reversingtrack` (already the canonical source for the existing `redirect_mtd_data`/`/nanddata/` Linux-side symlink mechanism) is now also copied onto `p1` as `reversingtrack.raw` by `stock/build_bootable_sdcard.sh`, and `boot_from_block_dev()` loads it via `fatload mmc 0:1 0xfd00000 reversingtrack.raw` right after the kernel/DTB loads succeed -- same "always `mmc 0:1` regardless of `iface`" convention `display_bootlogo_file()` already uses for its own assets, so even a `bootusb` test boot (kernel/DTB from the USB stick) still pulls this from the SD card. Not fatal if missing -- the kernel's own graceful degradation means a warning is enough here, doesn't block boot.
 
 Both build clean. **Not yet hardware-tested** -- next step is confirming the guideline overlay actually appears on a `bootmmc`/`bootusb` boot with the reverse camera engaged (previously only ever confirmed working via `nandboot`).
 
@@ -6064,18 +6064,18 @@ Notably, this couldn't be pinned to the reversingtrack read specifically (user c
 After flashing the §93/§94 build and confirming `backcarcheck` ran its not-in-reverse branch (`gpio5=1, in_reverse=0`, so `ark_itu656_camera_bypass_disable()` executed) on a genuine cold power-on boot (`ARK1680 SoC Booter` from scratch -- no possible leftover cross-session state), user confirmed the stock UI's colors were still swapped. This ruled out §93's entire theory -- `VIDEO_LAYER2` was never the cause.
 
 Went looking for what's actually different between U-Boot's own display config and what the stock UI (MsnCoreApp, running on the real 3.4 kernel booted via `nandboot`) uses, since both should agree on `RgbMode` for colors to come out right. Found two genuinely independent `arkdata.ini` sources:
-- U-Boot's own copy (`sd_bootable/arkdata.ini`, loaded via `fatload mmc 0:1 ... arkdata.ini` at every boot) -- `RgbMode=5` (RGB), consistently applied to the LCDC hardware registers on every boot path including `disconfig 0` (part of the `nandboot` script, right before jumping to the stock kernel).
+- U-Boot's own copy (`image/boot/arkdata.ini`, loaded via `fatload mmc 0:1 ... arkdata.ini` at every boot) -- `RgbMode=5` (RGB), consistently applied to the LCDC hardware registers on every boot path including `disconfig 0` (part of the `nandboot` script, right before jumping to the stock kernel).
 - The rootfs's own copy, read by MsnCoreApp itself at Linux userspace boot (`firmware_source/mtd6_rootfs/msnprofile/arkdata.ini` and `.../arkdata/arkdata_0.ini`, matching this board's `screen_id=0`) -- found at **`RgbMode=0`** (BGR).
 
-Traced the history: commit `b8f3ad8` (2026-07-23 21:30) correctly set both rootfs files to `RgbMode=5`, matching U-Boot. Commit `93ad2e5`, only 2 minutes later in the same session, reverted them back to `0` while claiming to move the fix into `firmware_overlay/msnprofile/arkdata.ini` instead. Checked where `firmware_overlay/` actually gets applied -- **only `build_bootable_sdcard.sh`** references it anywhere in the repo. Nothing that builds the NAND rootfs (`build_update.sh`'s "Build rootfs image" item, `build_rootfs.sh`) ever applies it. So the revert-to-0 half of that swap landed, but the "put the fix somewhere else instead" half never actually took effect for the NAND path -- a genuine, silent regression sitting in the tree since 2026-07-23, three days before this session even started.
+Traced the history: commit `b8f3ad8` (2026-07-23 21:30) correctly set both rootfs files to `RgbMode=5`, matching U-Boot. Commit `93ad2e5`, only 2 minutes later in the same session, reverted them back to `0` while claiming to move the fix into `stock/firmware_overlay/msnprofile/arkdata.ini` instead. Checked where `stock/firmware_overlay/` actually gets applied -- **only `stock/build_bootable_sdcard.sh`** references it anywhere in the repo. Nothing that builds the NAND rootfs (`stock/build_update.sh`'s "Build rootfs image" item, `stock/build_rootfs.sh`) ever applies it. So the revert-to-0 half of that swap landed, but the "put the fix somewhere else instead" half never actually took effect for the NAND path -- a genuine, silent regression sitting in the tree since 2026-07-23, three days before this session even started.
 
 Net effect: U-Boot configures the LCDC hardware for RGB(5) on every boot path, but the stock UI's own arkdata.ini has told it BGR(0) since 2026-07-23 -- a real mismatch between what the hardware is wired/configured for and what MsnCoreApp assumes, which is exactly what shows up as an inverted red/blue swap.
 
 **Fixed** (main repo commit `bf723c2`): restored `RgbMode=5` in `firmware_source/mtd6_rootfs/msnprofile/arkdata.ini` and `.../arkdata/arkdata_0.ini` only -- the other ~92 vehicle-model-variant `.ini` files in that same directory are untouched stock originals for different hardware configs, not used by this board, and were left alone (confirmed via `grep`: all 94 files with a `RgbMode` field were already `=0`, so this isn't an isolated one-off value, it's every file's original stock default -- only the two this board actually reads had ever been deliberately changed and then un-changed).
 
-**Not yet hardware-tested** -- this fix lives in the rootfs *source* tree, so it needs an actual rootfs rebuild+reflash (`build_update.sh`'s rootfs build item, default OFF) to reach the live NAND, not just a U-Boot/SD-card rebuild. §93's `VIDEO_LAYER2` disable fix stays in as a real, separate, still-valid fix for its own leftover-state bug -- just not the cause of this particular symptom.
+**Not yet hardware-tested** -- this fix lives in the rootfs *source* tree, so it needs an actual rootfs rebuild+reflash (`stock/build_update.sh`'s rootfs build item, default OFF) to reach the live NAND, not just a U-Boot/SD-card rebuild. §93's `VIDEO_LAYER2` disable fix stays in as a real, separate, still-valid fix for its own leftover-state bug -- just not the cause of this particular symptom.
 
-**Follow-up pushback from the user, same conversation: "why were the colors correct before we applied our recent changes?"** Checked the actual dates rather than assume -- the `arkdata.ini` mismatch has existed continuously since **2026-07-24 12:06** (`sd_bootable/arkdata.ini`'s last RgbMode edit, commit `9dd7caa`), a full week before this session started, and neither `arkdata.ini` copy was touched by anything in this session before this fix. What *did* change this session: `nandboot` only became the default automatic fallback path on 2026-07-29 (checklist context, see [[project_bootstock_intermittent_nand_state]]) -- before that it wasn't a routinely-exercised path. User confirmed directly: had not specifically checked/confirmed the stock UI's colors before this session. So this was a pre-existing, unnoticed bug that only became visible once `nandboot`/the stock UI started getting exercised regularly as part of this session's boot-supervision work -- not a regression caused by anything changed this session.
+**Follow-up pushback from the user, same conversation: "why were the colors correct before we applied our recent changes?"** Checked the actual dates rather than assume -- the `arkdata.ini` mismatch has existed continuously since **2026-07-24 12:06** (`image/boot/arkdata.ini`'s last RgbMode edit, commit `9dd7caa`), a full week before this session started, and neither `arkdata.ini` copy was touched by anything in this session before this fix. What *did* change this session: `nandboot` only became the default automatic fallback path on 2026-07-29 (checklist context, see [[project_bootstock_intermittent_nand_state]]) -- before that it wasn't a routinely-exercised path. User confirmed directly: had not specifically checked/confirmed the stock UI's colors before this session. So this was a pre-existing, unnoticed bug that only became visible once `nandboot`/the stock UI started getting exercised regularly as part of this session's boot-supervision work -- not a regression caused by anything changed this session.
 
 ## 96. §95's fix was itself wrong -- real fix found and applied: revert U-Boot's own arkdata.ini RgbMode 5->0, not the rootfs copy
 
@@ -6089,7 +6089,7 @@ User pushed back again, explicitly declining to reflash NAND (real risk of brick
 
 Checked the one truly authoritative source available: the **real, completely untouched factory NAND dump's own `arkdata.ini`** (`firmware_dumps/Prado firmware dump/mtd4_arkdata/extracted/arkdata.ini`) -- straight from a genuine unit, never edited by this project. It has **`RgbMode=0`**.
 
-**Fixed** (main repo commit `942145a`): reverted `RgbMode` from `5` back to `0` in the two files U-Boot's own boot path actually reads/could read -- `sd_bootable/arkdata.ini` (the one `build_bootable_sdcard.sh` actually copies to p1, confirmed via `grep`) and `firmware_source/mtd4_arkdata/arkdata.ini` (kept consistent for the NAND "Display Config" partition path, `build_update.sh`'s `arkdata` item). Also updated a stale comment in `build_bootable_sdcard.sh` that incorrectly asserted both copies "already have RgbMode=5 applied."
+**Fixed** (main repo commit `942145a`): reverted `RgbMode` from `5` back to `0` in the two files U-Boot's own boot path actually reads/could read -- `image/boot/arkdata.ini` (the one `stock/build_bootable_sdcard.sh` actually copies to p1, confirmed via `grep`) and `firmware_source/mtd4_arkdata/arkdata.ini` (kept consistent for the NAND "Display Config" partition path, `stock/build_update.sh`'s `arkdata` item). Also updated a stale comment in `stock/build_bootable_sdcard.sh` that incorrectly asserted both copies "already have RgbMode=5 applied."
 
 **Testable via an SD-card-only rebuild -- no NAND flash involved**, matching the user's explicit constraint. User is rebuilding/flashing the SD image on their own side. §95's rootfs-side change (commit `bf723c2`) is now known to be a no-op, not reverted (harmless, just unused) but should not be trusted as "the fix" going forward -- see [[project_stock_ui_rgbmode_mismatch]] for the corrected writeup.
 
@@ -6137,7 +6137,7 @@ User ran `itu656` again on the log-confirmed build and reported a black screen, 
 
 Worth noting as a positive signal: the *same* no-camera bench condition previously showed flickering (§88, before the VIDEO_LAYER2 fix), not black -- an unterminated/floating video input reading as noise. Now resolving to a stable, clean black instead is consistent with the fix having actually worked (a properly configured, stable hardware state), even though it doesn't prove a real picture displays correctly. **Still open**: a genuine end-to-end confirmation needs an actual camera signal connected to the ITU656 input -- not yet done.
 
-**Follow-up question, same conversation: does stock's real U-Boot draw the parking-guideline overlay itself, before the kernel boots?** User believed it did, based on how fast the overlay appears to show up on real stock hardware. Checked directly against stock's actual U-Boot binary disassembly (`/tmp/stock_uboot_disasm.txt`) rather than inferring -- found `RSTK`/`reversingtrack`/`reversingtrack_size` strings present, but traced their real code reference (`0x31634`) to a large partition-name table (the exact same `{name, offset, size, description}` shape this project's own `build_update.sh` already replicates), alongside a `"*****Now update reversingtrack ......"` string -- this is stock's own **firmware-update tool** listing `reversingtrack` as a flashable NAND partition name, not a routine that reads and draws the overlay data. **No overlay-drawing code exists anywhere in stock's real U-Boot binary.** The guideline overlay is confirmed purely a Linux kernel-side feature (`track_paint_init()`) in stock too, same architecture already ported here -- what looks like an instant overlay on real stock hardware is almost certainly just stock's kernel initializing that driver quickly after boot, not anything U-Boot itself does. Settles this question; no code change needed.
+**Follow-up question, same conversation: does stock's real U-Boot draw the parking-guideline overlay itself, before the kernel boots?** User believed it did, based on how fast the overlay appears to show up on real stock hardware. Checked directly against stock's actual U-Boot binary disassembly (`/tmp/stock_uboot_disasm.txt`) rather than inferring -- found `RSTK`/`reversingtrack`/`reversingtrack_size` strings present, but traced their real code reference (`0x31634`) to a large partition-name table (the exact same `{name, offset, size, description}` shape this project's own `stock/build_update.sh` already replicates), alongside a `"*****Now update reversingtrack ......"` string -- this is stock's own **firmware-update tool** listing `reversingtrack` as a flashable NAND partition name, not a routine that reads and draws the overlay data. **No overlay-drawing code exists anywhere in stock's real U-Boot binary.** The guideline overlay is confirmed purely a Linux kernel-side feature (`track_paint_init()`) in stock too, same architecture already ported here -- what looks like an instant overlay on real stock hardware is almost certainly just stock's kernel initializing that driver quickly after boot, not anything U-Boot itself does. Settles this question; no code change needed.
 
 ## 100. Autoboot countdown reduced 9s -> 3s
 
@@ -6169,7 +6169,7 @@ Also confirmed stock's real binary contains the exact same distinctive USB debug
 
 **Working theory, not yet confirmed**: more likely electrical (marginal SD signal integrity that an actively-connected/read serial adapter happens to stabilize via extra grounding) than a specific software bug -- this fork does noticeably more total SD I/O per boot than stock likely does (`uEnv.txt`, `arkdata.ini`, multiple `bootlogo_*.raw` swaps, kernel, DTB, `reversingtrack`), so more reads means more exposure to the same underlying marginal condition, not necessarily a different one.
 
-**Diagnostic step taken** (`linux-arkmicro` commit `0766cd561`): removed the `uEnv.txt` fatload from `CONFIG_BOOTCOMMAND` entirely. Confirmed safe to drop -- `sd_bootable/uEnv.txt`'s content (`bootcmd=`/`bootargs=` override) is functionally inert regardless of whether it loads: nothing downstream depends on it, and `CONFIG_ENV_IS_NOWHERE` means an `env import` here wouldn't persist to affect even a future boot's `bootcmd` default. Removing it costs nothing except one fewer SD transaction per boot -- directly tests whether that specific operation was the hang point, or at least reduces total I/O exposure if the cause is cumulative/electrical. Still manually reachable at the prompt if ever needed. Builds clean. **Not yet hardware-tested** -- next step is repeating the same "adapter connected but not actively read" condition that originally exposed this and seeing whether the loop still happens.
+**Diagnostic step taken** (`linux-arkmicro` commit `0766cd561`): removed the `uEnv.txt` fatload from `CONFIG_BOOTCOMMAND` entirely. Confirmed safe to drop -- `image/boot/uEnv.txt`'s content (`bootcmd=`/`bootargs=` override) is functionally inert regardless of whether it loads: nothing downstream depends on it, and `CONFIG_ENV_IS_NOWHERE` means an `env import` here wouldn't persist to affect even a future boot's `bootcmd` default. Removing it costs nothing except one fewer SD transaction per boot -- directly tests whether that specific operation was the hang point, or at least reduces total I/O exposure if the cause is cumulative/electrical. Still manually reachable at the prompt if ever needed. Builds clean. **Not yet hardware-tested** -- next step is repeating the same "adapter connected but not actively read" condition that originally exposed this and seeing whether the loop still happens.
 
 ## 100f. Bounded a second, genuinely-unbounded blocking read found while chasing §100e -- confirmed not the cause, but fixed anyway
 
@@ -6241,7 +6241,7 @@ Distinct from §100i/§100j (which were hangs *upstream* of the countdown, in th
 
 **Confirmed against the actual code**: `common/autoboot.c`'s countdown loop only ever checked `if (tstc())` -- "is a byte pending," not what the byte was -- so any spurious byte, real keypress or not, set `abort=1` and dropped straight to the prompt. Matches the symptom exactly (sitting at an interactive prompt, not crashed) and the console-cable dependency (a real USB-serial adapter actively drives RX to idle-high the instant it's attached, eliminating the floating-pin noise susceptibility; nothing else does on this board -- no `bias-pull-up` anywhere in the kernel DTS or U-Boot pinmux code for this pin). Checked the real factory-dumped log (`docs/archive/logs/archived/uboot original dumped log_260715.txt`) before assuming stock avoids this differently -- stock has the identical `tstc()`-driven "Press space key to stop autoboot" prompt, so this isn't a design gap stock sidesteps, just one that happens to matter more here given the longer 3s window.
 
-**Fixed, three parts** (`linux-arkmicro` commits `c5d701515`, `2eb6ee486`, `a007bc464`; this repo's `sd_bootable`/`firmware_source/mtd4_arkdata` copies staged to match):
+**Fixed, three parts** (`linux-arkmicro` commits `c5d701515`, `2eb6ee486`, `a007bc464`; this repo's `image/boot`/`firmware_source/mtd4_arkdata` copies staged to match):
 1. `__abortboot()` now requires the actual byte to be space or Ctrl-C (`0x03`) before treating it as a real abort -- any other byte is consumed and ignored, countdown continues. Prompt text also corrected to "Press spacebar to stop autoboot" to match.
 2. A new `arkdata.ini` key, `[PRADO_PROJECT] BootInterrupt` (reusing the existing `arkdata_ini_get_int()` reader already used for LCD timing/RgbMode), lets an SD card disable the whole abort check -- no prompt, no console polling at all. Default flipped to **off** (`BootInterrupt=0`, or the key/file simply missing) -- closing this exposure by default was judged more valuable than console-abortability by default; set `BootInterrupt=1` to restore the interactive countdown for active development.
 3. A matching single checkpoint added to `do_bootusb()`, right after `usb start` succeeds -- the earliest point a USB boot path specifically has anything to check against, since `__abortboot()` itself runs before `CONFIG_BOOTCOMMAND`/USB init. Same space/Ctrl-C gating, same `BootInterrupt` flag, deliberately only this one checkpoint (not polling through the fatload sequence, which would reopen the same unattended-noise exposure §100d's `noctrlc` fix exists to close for the USB driver's own Ctrl-C check). Calls `cli_loop()` directly on a real abort rather than returning an error, since a plain failure return would just fall through to `nandboot` per `CONFIG_BOOTCOMMAND`'s own chain, not reach the interactive prompt.

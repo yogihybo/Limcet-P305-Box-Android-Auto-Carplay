@@ -10,7 +10,7 @@ port in this session.
 (separate git repo, root at `/home/osboxes/Downloads/linux-arkmicro`).
 **Main repo:** `/media/sf_GitHub/prado-firmware-reconstruction`.
 Committed: `1422e3411` (u-boot repo, whole board port + NAND fix) and
-`5f4dcfc` (main repo, `build_bootable_sdcard.sh`).
+`5f4dcfc` (main repo, `stock/build_bootable_sdcard.sh`).
 
 **Headline results (2026-07-13/14, confirmed on real hardware):**
 - `bootstock` works end-to-end -- this build (booted from SD) chainloads
@@ -362,7 +362,7 @@ path or `mtd_debug`/`nanddump` from userspace) since the kernel's read path
 than U-Boot's and could reveal a further offset/rounding difference not
 visible from static analysis alone.
 
-This is why this project's own `build_bootable_sdcard.sh` routes NAND
+This is why this project's own `stock/build_bootable_sdcard.sh` routes NAND
 partition data (bootlogo, bootanimation, reversingtrack, Unicode font)
 through SD-card symlinks (`redirect_mtd_data`) instead of trusting the
 kernel to read them from NAND directly -- keep that fallback in place until
@@ -480,7 +480,7 @@ row-major), showing as colored-pixel artifacts. Now fails safe to black.
   `setenv`/`uEnv.txt`: `stockubootfile`, `kernelfile`, `dtbfile`, `mmcroot`,
   `bootargs_common`.
 
-### `build_bootable_sdcard.sh` (main repo)
+### `stock/build_bootable_sdcard.sh` (main repo)
 - `--stock-uboot PATH` / `--no-stock-uboot` -- copies the stock binary to
   `p1/stock_uboot.bin` for `bootstock`. Defaults to the dump already in the
   repo.
@@ -775,7 +775,7 @@ new `usbroot` env var (default `/dev/sda2`), `boot_from_block_dev()` now
 picks `mmcroot` vs `usbroot` based on the actual interface. Also fixed a
 stale status-print bug in `do_bootusb()` that kept printing the old
 `mmcroot` value regardless of the actual fix (cosmetic, not functional,
-but confusing to debug against). Separately, `build_bootable_sdcard.sh`'s
+but confusing to debug against). Separately, `stock/build_bootable_sdcard.sh`'s
 `rcS` patch for mounting `/data` (userdata) was hardcoded to
 `/dev/mmcblk0p3` -- now derives the device at runtime from the kernel's
 own `root=` bootarg (`ROOTDEV`/`USERDATADEV` in the generated `rcS`), so
@@ -836,7 +836,7 @@ subsequent `rcS` command failing with `Input/output error` (`ln`, `cat`,
 
 **Fix applied**: the unbind/rebind commands in the generated `rcS` block
 are now commented out (see `fix_usb_port0_otg_race()` in
-`build_bootable_sdcard.sh`), and the corresponding `CONFIG_ITEMS` toggle
+`stock/build_bootable_sdcard.sh`), and the corresponding `CONFIG_ITEMS` toggle
 default flipped to `OFF`. The kernel-level VBUS-delay fix above has been
 confirmed sufficient on its own for the boot-from-USB case, so this
 workaround is not currently needed for that scenario -- and doing it

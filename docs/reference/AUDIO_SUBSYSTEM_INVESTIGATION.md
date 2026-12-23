@@ -1572,7 +1572,7 @@ since nothing about that commit's stated purpose mentioned audio.
 **Fix applied (2026-07-16):** restored `SoundType=3` (commented out the
 stock `0` instead, matching the file's existing convention). This is a
 plain rootfs text file, not a kernel change — needs the rootfs image
-repackaged (`build_bootable_sdcard.sh`) and reflashed, no kernel
+repackaged (`stock/build_bootable_sdcard.sh`) and reflashed, no kernel
 rebuild required.
 
 **Process note for future sessions:** any future "resync configs
@@ -1769,7 +1769,7 @@ downstream of that (the `QList<QString>` destructor on `sp+20`, the
 ...)` call + epilogue) all checked out as legitimately initialized.
 
 **Not yet hardware-tested.** Needs the rootfs image repackaged
-(`build_bootable_sdcard.sh`) and reflashed, then a live retest. Given
+(`stock/build_bootable_sdcard.sh`) and reflashed, then a live retest. Given
 three broken locals turned up in one trailing block alone, treat this
 as a strong prior that more exist elsewhere in this binary (or others)
 — if `MsnCoreApp` crashes again, get a fresh `err-N.log`/register dump
@@ -1786,7 +1786,7 @@ MsnCoreApp build extracted from a CarSyncTech Toyota unit
 found to boot the UI cleanly on real hardware with none of the
 `sendSoundData()`/`initSoundParams()` crashes seen above — it appears to
 be a later vendor build where these defects were already fixed upstream.
-`build_bootable_sdcard.sh` now supports this rootfs (and its matching
+`stock/build_bootable_sdcard.sh` now supports this rootfs (and its matching
 userdata) as an alternative to the Limcet P306 reconstructed one, via the
 `[p2] Use CarSyncTech CSTech-202511-IP17 rootfs` / `[p3] Use matching
 CarSyncTech CSTech-202511-IP17 userdata` toggles (`--cstech-rootfs`,
@@ -2443,7 +2443,7 @@ this same `galcore.ko`/`rcS` combination.
 
 Checked first whether this was a regression of the 2026-07-20
 `registerMemBase`/`irqLine` modprobe-params fix
-([[project_galcore_missing_modparams]]) -- it wasn't. `firmware_overlay/
+([[project_galcore_missing_modparams]]) -- it wasn't. `stock/firmware_overlay/
 etc/rc.d/rcS` still correctly has:
 `modprobe galcore registerMemBase=0xE0F00000 irqLine=32
 contiguousSize=0x800000 physSize=0x80000000 powerManagement=0`.
@@ -2915,7 +2915,7 @@ the first time in the session).
 
 To make the next test easier -- correlating `play:225`/XRUN events
 against the kernel-side period-jitter/mute/mixer logging without
-needing a separate terminal capture -- `firmware_overlay/usr/share/
+needing a separate terminal capture -- `stock/firmware_overlay/usr/share/
 dbus-1/services/com.arkmicro.auto.service`'s `Exec=` line now redirects
 `sink`'s stdout/stderr straight into the kernel log:
 
@@ -4307,8 +4307,8 @@ Subagent traced the complete real call chain statically through `libAndroidAuto.
 
 ### Two practical mitigations implemented, neither a restoration of stock behavior (main repo commit `f34eaa9`)
 
-1. **`chrt -f 50`** prefixed onto `sink`'s launch (`firmware_overlay/usr/share/dbus-1/services/com.arkmicro.auto.service`) -- real-time `SCHED_FIFO` priority 50 for `sink` and every thread it spawns (threads inherit parent scheduling policy via `pthread_create()`, so this covers all of them without needing to enumerate/attach to individual thread IDs). Checked directly against the real stock rootfs dump's own service file first: bare `Exec=/usr/bin/sink`, no priority wrapping at all -- and `sink`'s own binary (same Holden-sourced binary on both builds) never calls `sched_setscheduler`/`pthread_setschedparam` itself either. **Not a stock behavior match** -- a genuine deviation, a scheduling-priority experiment covering several remaining open theories (CPU contention, IRQ-disable windows, generic starvation) at once regardless of which is real.
-2. **`net.core.busy_poll=50` / `net.core.busy_read=50`** sysctls added early in `firmware_overlay/etc/rc.d/rcS`. Makes the kernel busy-poll for incoming socket data system-wide instead of waiting purely on interrupt-driven wakeup, with zero changes needed to `sink` (already confirmed it never calls `setsockopt(SO_BUSY_POLL)`). **Also not a stock behavior match, architecturally impossible on stock** -- `CONFIG_NET_RX_BUSY_POLL` didn't exist until Linux 3.11; stock runs 3.4.
+1. **`chrt -f 50`** prefixed onto `sink`'s launch (`stock/firmware_overlay/usr/share/dbus-1/services/com.arkmicro.auto.service`) -- real-time `SCHED_FIFO` priority 50 for `sink` and every thread it spawns (threads inherit parent scheduling policy via `pthread_create()`, so this covers all of them without needing to enumerate/attach to individual thread IDs). Checked directly against the real stock rootfs dump's own service file first: bare `Exec=/usr/bin/sink`, no priority wrapping at all -- and `sink`'s own binary (same Holden-sourced binary on both builds) never calls `sched_setscheduler`/`pthread_setschedparam` itself either. **Not a stock behavior match** -- a genuine deviation, a scheduling-priority experiment covering several remaining open theories (CPU contention, IRQ-disable windows, generic starvation) at once regardless of which is real.
+2. **`net.core.busy_poll=50` / `net.core.busy_read=50`** sysctls added early in `stock/firmware_overlay/etc/rc.d/rcS`. Makes the kernel busy-poll for incoming socket data system-wide instead of waiting purely on interrupt-driven wakeup, with zero changes needed to `sink` (already confirmed it never calls `setsockopt(SO_BUSY_POLL)`). **Also not a stock behavior match, architecturally impossible on stock** -- `CONFIG_NET_RX_BUSY_POLL` didn't exist until Linux 3.11; stock runs 3.4.
 
 Both are explicitly framed as mitigation attempts, not confirmed fixes -- if either resolves the audible symptom, it tells us "this compensates for *something*," not "this is what stock secretly does." Builds/deploys via the normal rootfs pipeline, not yet hardware-tested.
 

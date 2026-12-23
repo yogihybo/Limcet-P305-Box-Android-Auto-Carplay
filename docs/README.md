@@ -1,9 +1,13 @@
 # Documentation
 
-**New here? Read [How it works](HOW_IT_WORKS.md) first.**
+**New here? Read [How it works](HOW_IT_WORKS.md) first**, then the page for the part you care about:
+[Startup and storage](system/startup.md) · [Screen and camera](system/screen.md) ·
+[Sound](system/sound.md) · [Phone](system/phone.md) · [Car](system/car.md)
+
+Those pages say how things work **now**. The rest is the evidence behind them:
 
 - **[guide/](guide/)**: how to do something.
-- **[reference/](reference/)**: how the hardware and software work.
+- **[reference/](reference/)**: investigations and reverse engineering. Long, and partly history.
 - **[mcu/](mcu/)**: the STM32F105 companion microcontroller.
 - **[archive/](archive/)**: handoffs, plans, session logs and boot logs. Kept as evidence for the
   reference docs. Often superseded, so don't follow them as instructions.
@@ -32,7 +36,7 @@
 | CAN | [CANBUS](reference/CANBUS.md), [REAR_DVD_CANBUS_INVESTIGATION](reference/REAR_DVD_CANBUS_INVESTIGATION.md) |
 | Stock software | [UI_AND_APP_ANALYSIS](reference/UI_AND_APP_ANALYSIS.md), [MSN_APP_ARCHITECTURE](reference/MSN_APP_ARCHITECTURE.md), [SETTINGS_REFERENCE](reference/SETTINGS_REFERENCE.md), [USERDATA_REVIEW](reference/USERDATA_REVIEW.md), [SECURITY_REVIEW](reference/SECURITY_REVIEW.md) |
 | Provenance | [SOURCES](reference/SOURCES.md), [VENDOR_SOURCE](reference/VENDOR_SOURCE.md), [VENDOR_BSP_RESEARCH](reference/VENDOR_BSP_RESEARCH.md) |
-| `custom_ui` | [ARCHITECTURE](../custom_ui/docs/ARCHITECTURE.md), [micro_aap](../custom_ui/micro_aap/README.md) |
+| `custom_ui` | [README](../custom_ui/README.md), [micro_aap](../custom_ui/micro_aap/README.md) |
 
 ## Microcontroller (STM32F105)
 

@@ -1,7 +1,7 @@
 # build_tools/
 
 Helper scripts and vendor utilities used by the top-level build scripts
-(`build_bootable_sdcard.sh`, `build_update.sh`) and referenced directly from
+(`stock/build_bootable_sdcard.sh`, `stock/build_update.sh`) and referenced directly from
 [Device Guide §6.0–§8.0](../docs/guide/DEVICE_GUIDE.md#60-booting-stock-kernel-from-sd-card-or-usb-non-destructive).
 
 ## U-Boot patching
@@ -9,7 +9,7 @@ Helper scripts and vendor utilities used by the top-level build scripts
 | Script | Purpose |
 |--------|---------|
 | `patch_uboot_env.py` | The preferred, currently-used technique: **relocates** the stock `uboot.bin`'s tiny (~73-byte) compiled-in environment into unused zero space elsewhere in the image, so a full SD auto-boot command fits without any NAND writes. Also patches the header banner string and can invalidate the NAND env's CRC to force the relocated default to be used. See [Device Guide §6.0](../docs/guide/DEVICE_GUIDE.md#60-booting-stock-kernel-from-sd-card-or-usb-non-destructive) for what this does and why. |
-| `patch_uboot.py` | The older technique: **edits** the compiled-in env in place (space-constrained, ~73 bytes) and can corrupt the NAND env offset to force a CRC failure. Still used by `build_bootable_sdcard.sh` to patch its auto-detected U-Boot source. Superseded by `patch_uboot_env.py` for the full SD auto-boot case, but kept as the underlying patch mechanism the build script calls. |
+| `patch_uboot.py` | The older technique: **edits** the compiled-in env in place (space-constrained, ~73 bytes) and can corrupt the NAND env offset to force a CRC failure. Still used by `stock/build_bootable_sdcard.sh` to patch its auto-detected U-Boot source. Superseded by `patch_uboot_env.py` for the full SD auto-boot case, but kept as the underlying patch mechanism the build script calls. |
 | `inject_ark_header.py` | Injects the proprietary 96-byte ARK header (magic `0x12345678`) into a freshly source-compiled U-Boot binary — required before `Stepldr` will accept it, since the open-source build doesn't produce this header itself. See [Device Guide §7.0](../docs/guide/DEVICE_GUIDE.md#70-custom-u-boot-and-kernel). |
 
 ## Bootlogo generation

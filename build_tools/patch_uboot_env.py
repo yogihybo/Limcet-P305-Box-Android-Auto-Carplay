@@ -408,8 +408,8 @@ def find_default_uboot_file():
     candidates = [
         PROJECT_ROOT / "firmware_source/mtd1-mtd2_uboot/uboot.bin",
         PROJECT_ROOT / "firmware_dumps/Prado firmware dump/mtd1-mtd2_uboot/extracted/uboot.bin",
-        PROJECT_ROOT / "sd_bootable/uboot.bin",
-        PROJECT_ROOT / "sd_bootable/UBOOT.BIN",
+        PROJECT_ROOT / "image/boot/uboot.bin",
+        PROJECT_ROOT / "image/boot/UBOOT.BIN",
         PROJECT_ROOT / "uboot.bin",
         PROJECT_ROOT / "uboot/uboot.bin",
     ]
@@ -527,7 +527,7 @@ def interactive_menu():
         banner_tag = "hybrid"
 
     print(f"\n{BOLD}{CYAN}--- Step 4: Output Destination & Options ---{RESET}")
-    sd_bootable_dir = PROJECT_ROOT / "sd_bootable"
+    sd_bootable_dir = PROJECT_ROOT / "image/boot"
     sd_bootable_dir.mkdir(parents=True, exist_ok=True)
     if preset == "hybrid":
         out_name = "uboot_hybrid.bin"

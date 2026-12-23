@@ -6,7 +6,7 @@
 // Real hardware finding (2026-08-11, see docs/archive/MCU_ADAPTERS.md's
 // "MCU role -- key/status events" and "Rotary knob + push-button
 // events" sections for the full capture/analysis trail): this
-// device's local ADC touch controller path (hardware/ark1680_ts.c
+// device's local ADC touch controller path (docs/archive/early-drivers/ark1680_ts.c
 // reading the on-SoC ADC/TSC register block directly, exposed to
 // userspace as /dev/input/event0) does NOT deliver working touch data
 // on this specific board -- confirmed by a direct test with

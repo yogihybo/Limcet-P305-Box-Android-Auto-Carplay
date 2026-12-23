@@ -1,6 +1,6 @@
 # Security Review
 
-Background doc for [Device Guide §3.0 USB Auto-Update](../guide/DEVICE_GUIDE.md#30-usb-auto-update-payloadsmsn_autocopy) — this project's broader credential/access-path review.
+Background doc for [Device Guide §3.0 USB Auto-Update](../guide/DEVICE_GUIDE.md#30-usb-auto-update-stockpayloadsmsn_autocopy) — this project's broader credential/access-path review.
 
 **Status:** Reference
 **Last Updated:** 2026-07-15
@@ -96,7 +96,7 @@ Checked and found nothing beyond what's already documented elsewhere in this pro
 
 - **No setuid binaries** anywhere in the rootfs (`find . -perm -4000 -type f` — empty).
 - **No firmware update signature/checksum verification** anywhere in the update path
-  (`build_update.sh`, `sd_update/UpConfig`) — grepped for `signature|verify|checksum|sha256|md5sum|gpg|sign`,
+  (`stock/build_update.sh`, `sd_update/UpConfig`) — grepped for `signature|verify|checksum|sha256|md5sum|gpg|sign`,
   no hits. This is the entire premise of this project already (arbitrary firmware via SD card / UpConfig),
   not a new discovery, but confirmed explicitly here: there's no vendor-side gate stopping any signed or
   unsigned image from being flashed.
@@ -129,6 +129,6 @@ This repository is **public** (checked 2026-12-24; an earlier version of this no
 private). Everything here, including the stock password hashes and the plaintext `123456` above, is
 readable by anyone. Those are factory defaults shared by every unit, not secrets of this project.
 
-The SSH host keys under `firmware_overlay/etc/ssh/`, and the ones `firmware_overlay_dyn/etc/ssh/`
+The SSH host keys under `stock/firmware_overlay/etc/ssh/`, and the ones `image/rootfs/etc/ssh/`
 carried until 2026-12-24, are in the public history too. Treat them as compromised. Images built by
-`build_bootable_sdcard_dyn.sh` now generate a host key on each unit at first boot.
+`image/build.sh` now generate a host key on each unit at first boot.

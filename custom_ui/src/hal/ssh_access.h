@@ -5,7 +5,7 @@ namespace hal {
 // 2026-09-01: runtime toggle for the dyn rootfs's SSH daemon, driven by
 // the "SSH Access" switch on the Settings screen. Real motivation: this
 // rootfs's root account has an intentionally empty password (see
-// firmware_overlay_dyn/etc/ssh/sshd_config's PermitEmptyPasswords yes) so
+// image/rootfs/etc/ssh/sshd_config's PermitEmptyPasswords yes) so
 // a plain `ssh root@<device-ip>` works with zero prompts on the private
 // carplay_wifi network -- genuinely convenient, but that also means
 // sshd being reachable at all is a real (if low-stakes, private-network-

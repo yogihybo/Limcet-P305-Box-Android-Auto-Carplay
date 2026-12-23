@@ -13,7 +13,7 @@
 # investigation this answers.
 #
 # Requires CONFIG_BT=y, CONFIG_BT_HCIUART=y, CONFIG_BT_HCIUART_3WIRE=y
-# in the running kernel -- NOT yet enabled in hardware/kernel_dot_config
+# in the running kernel -- NOT yet enabled in docs/archive/early-drivers/kernel_dot_config
 # as of this script's own commit, deliberately: no kernel rebuild until
 # this script confirms hci0 is reachable at all.
 #

@@ -1,0 +1,378 @@
+#!/bin/sh
+# Trimmed rcS for the new dynamically-linked custom_ui rootfs (Phase 3,
+# merry-snacking-wirth.md). NOT a copy of stock/firmware_overlay/etc/rc.d/rcS
+# -- that one is the stock-derived rootfs's own boot script and stays
+# untouched. This is curation, not stripping: only the generic
+# system/hardware bring-up this rootfs also needs, plus BlueZ/WiFi (now
+# via BlueZ 5.66 + rtk_hciattach instead of blueware), with every
+# MsnCoreApp/blueware/sink/com.arkmicro.auto.service reference dropped
+# entirely -- this app's whole HAL migration exists to retire those.
+#
+# custom_ui/androidauto-sidecar are deliberately NOT auto-started here
+# yet -- Phase 6 (hardware validation) deploys/runs them by hand first;
+# rcS autostart wiring is its own separate, already-tracked task.
+
+mount -t proc none /proc
+mount -t sysfs none /sys
+mount -t ramfs -n none /tmp
+mkdir -p /media
+mount -t ramfs -n none /media
+mkdir -p /var
+mount -t ramfs -n none /var
+mkdir -p /var/run/ /var/lib/lockdown /var/log
+sync
+/sbin/mdev -s
+/sbin/mdev -df &
+
+# Low-latency socket busy-polling -- still relevant, same AA
+# audio-stutter mitigation this project already hardware-confirmed
+# (see project_aa_audio_stutter_investigation memory).
+sysctl -w net.core.busy_poll=50 >/dev/null 2>&1
+sysctl -w net.core.busy_read=50 >/dev/null 2>&1
+
+for f in /proc/asound/card0/pcm0p/xrun_debug /proc/asound/card0/pcm0c/xrun_debug; do
+	[ -e "$f" ] && echo 1 > "$f" 2>/dev/null
+done
+
+# Hardware watchdog -- same real fix, same values (project_watchdog_implemented).
+watchdog -t 5 -T 15 /dev/watchdog
+
+# Vendor libs (libmfc.so, real Hantro H.264 decode used by
+# androidauto-sidecar) hardcode /tmp/dev/ device paths that don't match
+# where mdev actually creates them -- same compat shims as the stock
+# rootfs, still needed here, unrelated to the static/dynamic migration.
+mkdir -p /tmp/dev
+ln -sf /dev/memalloc /tmp/dev/memalloc
+ln -sf /dev/hx170dec /tmp/dev/hx170
+ln -sf /dev/dvr /tmp/dev/dvr
+
+# Userdata mount: ext4 p3 (SD or USB, whichever root came from), same
+# ROOTDEV-derived logic as the stock rootfs (generic infra, not
+# stock-UI-specific -- kept verbatim).
+# 2026-08-23: real hw bug -- mkdir /data used to run AFTER the mount
+# attempt, so the mountpoint never existed yet and this always failed
+# regardless of whether p3 actually had a valid ext4 filesystem (it
+# does -- image/build.sh always mkfs.ext4's p3). Not
+# actually the documented "no NAND/UBI fallback" limitation this
+# message used to claim.
+mkdir -p /data
+ROOTDEV=$(cat /proc/cmdline | sed -n 's/.*root=\([^ ]*\).*/\1/p')
+USERDATADEV="${ROOTDEV%?}3"
+
+# 2026-09-06: real fsck before mount, now that a real one exists on
+# this rootfs at all (tools/e2fsprogs-static -- Buildroot's own
+# defconfig never selects e2fsprogs, and busybox's own applets don't
+# implement real ext2/3/4 checking). -p (preen) auto-fixes anything
+# safe to fix without a prompt; e2fsck's own documented exit-code
+# convention is >=4 for damage it couldn't safely auto-fix, at which
+# point -y (fix everything, no prompts, more aggressive) gets one more
+# try before the mount attempt below is allowed to just fail outright.
+# This is the ONE case rcS is allowed to write to a block device before
+# root's own read-only mount matters -- p3 is its own separate,
+# always-read-write partition (see the ro-root work's own commit for
+# why p2 itself never needs this).
+/usr/bin/e2fsck -p "$USERDATADEV" >/dev/null 2>&1
+if [ $? -ge 4 ]; then
+	/usr/bin/e2fsck -y "$USERDATADEV" >/dev/null 2>&1
+fi
+
+if mount -o sync -t ext4 "$USERDATADEV" /data 2>/dev/null; then
+	echo "userdata: ext4 ($USERDATADEV)"
+else
+	# Self-healing fallback: e2fsck couldn't recover it (a severe
+	# power-cut-mid-write case is exactly the scenario this whole
+	# ro-root effort exists to reduce, but p3 itself is still real rw
+	# flash and can't be made immune the same way p2 was) -- reformat
+	# rather than leave the unit permanently stuck with no /data at
+	# all. Same -O flags image/build.sh's own initial
+	# format uses, so a reformatted p3 stays consistent with whatever
+	# this rootfs's own mkfs.ext4/kernel pairing already assumes.
+	echo "userdata: mount failed ($USERDATADEV) -- unrecoverable, reformatting"
+	/usr/bin/mkfs.ext4 -F -O ^64bit,^metadata_csum -L userdata "$USERDATADEV" >/dev/null 2>&1
+	if mount -o sync -t ext4 "$USERDATADEV" /data 2>/dev/null; then
+		echo "userdata: ext4 ($USERDATADEV) -- reformatted after unrecoverable corruption, defaults will be regenerated"
+	else
+		echo "userdata: mount failed ($USERDATADEV) even after reformat -- not yet ported the NAND UBI/yaffs2 fallback chain from stock rcS, ext4-only for this rootfs so far"
+	fi
+fi
+
+# 2026-09-06: real rootfs writes REMOVED from here -- root is meant to
+# be mounted `ro` (see the ro-root hardening work), and every write
+# this boot script ever made to the rootfs itself was these two:
+# `chmod 600` on the ssh host keys, and a `sed -i` setting root's
+# shadow password to a known value ("root"). Both now happen exactly
+# once, at image-build time, in image/build.sh (right
+# after the overlay is applied to the mounted image) instead of on
+# every single boot -- same end state, zero runtime writes. (The
+# shadow sed used to run here on EVERY boot, which was pure duplicate
+# work after the first boot even under a `rw` root, since the hash it
+# wrote never changed.)
+mkdir -p /var/run/sshd /var/empty
+chmod 755 /var/empty
+
+# -------------------------------------------------------------------------
+# BlueZ / persistent storage symlinks (must exist before rootfs goes ro)
+# bluetoothd was compiled with --prefix=/usr and localstatedir=/usr/var.
+# Its hardcoded storage path is /usr/var/lib/bluetooth.
+# Ensure /usr/var points to /var, and /var/lib/bluetooth points to
+# persistent ext4 /data/bluetooth so pairing keys survive reboots.
+# -------------------------------------------------------------------------
+if [ ! -L /usr/var ]; then
+	rm -rf /usr/var 2>/dev/null
+	ln -sfn /var /usr/var
+fi
+if [ ! -e /etc/bluetooth ]; then
+	ln -sfn /usr/etc/bluetooth /etc/bluetooth
+fi
+mkdir -p /usr/lib/bluetooth/plugins 2>/dev/null || true
+mkdir -p /data/bluetooth
+chmod 700 /data/bluetooth
+mkdir -p /var/lib
+ln -sfn /data/bluetooth /var/lib/bluetooth
+
+# Ensure persistent audio EQ parameters exist on /data (partition 3)
+touch /data/carpi_eq_params.bin 2>/dev/null || true
+chmod 644 /data/carpi_eq_params.bin 2>/dev/null || true
+ln -sfn /data/carpi_eq_params.bin /tmp/carpi_eq_params.bin
+
+# -------------------------------------------------------------------------
+# Remount rootfs read-only to protect against sudden power-cut corruption
+# (covers USB boot or stock U-Boot passing rw without uEnv.txt access)
+# -------------------------------------------------------------------------
+mount -o remount,ro / && echo "rootfs: remounted read-only (protected from power cuts)"
+
+# SSH host keys: every unit generates its own on first boot, so no private
+# key ships in the image. Kept on /data because the rootfs is read-only.
+# Runs in the background (getrandom() can block early in boot) and writes to
+# a temporary name first, so a power cut can't leave a half-written key.
+# Skipped if the image was built with its own keys (image/rootfs.local/).
+if [ ! -f /etc/ssh/ssh_host_rsa_key ] && [ ! -s /data/ssh/ssh_host_ed25519_key ]; then
+	(
+		mkdir -p /data/ssh && chmod 700 /data/ssh
+		rm -f /data/ssh/new_key /data/ssh/new_key.pub
+		/usr/bin/ssh-keygen -q -t ed25519 -N "" -C prado -f /data/ssh/new_key &&
+			mv /data/ssh/new_key.pub /data/ssh/ssh_host_ed25519_key.pub &&
+			mv /data/ssh/new_key /data/ssh/ssh_host_ed25519_key &&
+			echo "sshd: generated this unit's host key"
+	) &
+fi
+
+# sshd itself is not started here unconditionally -- it's gated by the
+# "SSH Access" toggle in custom_ui's Settings screen (persisted,
+# applied at custom_ui startup, see main.cpp and hal/ssh_access.h).
+# Real reason: leaving sshd always-on at boot would mean it's always
+# reachable on the private carplay_wifi network rather than an
+# explicit opt-in. The mkdir above still runs here regardless -- it's
+# on ramfs /var, not the rootfs, so it costs nothing, and sshd's
+# privsep directory needs to exist whenever it does start, whether
+# that's this boot or a later toggle. (Historical note, still true:
+# built by Buildroot itself (BR2_PACKAGE_OPENSSH) against this
+# project's own real toolchain, installs to /usr/sbin/sshd not
+# /usr/bin/sshd -- see package/openssh/openssh.mk.)
+
+# GPU driver -- same real fix/values as stock (registerMemBase/irqLine
+# required since the DT node is disabled/unmatched), galcore.ko here is
+# the SAME kernel-4.19.192-paired build (linux-arkmicro/compiled_modules),
+# not the old stock 3.4.0 one -- see this overlay's own README if that
+# note gets lost.
+modprobe galcore registerMemBase=0xE0F00000 irqLine=32 contiguousSize=0x800000 physSize=0x80000000 powerManagement=0
+
+# WiFi driver -- same real regulatory fix (rtw_country_code=US) as
+# stock, see project_wireless_carplay_aa_channel_plan memory.
+modprobe cfg80211
+modprobe rtl8811cu rtw_drv_log_level=2 rtw_country_code=US
+
+# 2026-11-14: tell custom_ui that rcS owns the BlueZ bring-up (further
+# down) and it's in progress. Created before custom_ui starts, removed when
+# the bring-up finishes (success or failure). custom_ui's
+# ensure_bluetooth_daemon_running() waits on this marker instead of a fixed
+# 8s: on a slow warm reboot it used to give up first and start its own
+# dbus-daemon/bluetoothd while rcS's hci-updown was still toggling the
+# adapter, leaving it half-configured until the BT watchdog repaired it a
+# minute or two later.
+touch /tmp/bt_bringup.running
+
+# --- Instant UI Launch & Auto-Respawn Supervisor ---
+# Launch custom_ui immediately so LVGL display initializes in <1 second.
+# Auto-respawn supervisor protects against transient voltage dips during engine crank.
+# 2026-09-02: output also tee'd to a log file (in addition to the serial
+# console it already went to) so `tail -f /tmp/custom_ui.log` over SSH
+# shows the same live output without needing physical console access --
+# real need, hit while diagnosing a false reverse-gear trigger that
+# could only be seen on the serial console at the time. /tmp (not
+# /var/log) deliberately -- tmpfs, so this clears itself on every
+# reboot rather than accumulating stale log data across boots.
+#
+# 2026-09-05: REMOVED the console mirror (`tee` writing to its own
+# inherited stdout, i.e. the serial console, IN ADDITION to the log
+# file) -- real hardware root cause of a "random hang on all input in
+# AA mode" that survived every earlier threading fix this session
+# (mcu_input.cpp's reader thread, every LVGL polling/click-handler
+# path). custom_ui logs heavily (kernel-style timestamps on every
+# line, verbose per-touch/per-knob debug in AA mode specifically) via
+# plain printf() on BOTH the MCU reader thread (mcu_input.cpp) and the
+# LVGL thread itself (hal/knob.cpp's own AA-active debug line) -- with
+# nothing physically attached to read the serial console (the normal,
+# unattended, deployed-in-a-car case), that tty's small kernel output
+# buffer fills, `tee`'s write() to it blocks, `tee` stops draining its
+# stdin pipe from custom_ui, that 64KB pipe fills next, and THEN any
+# printf() in custom_ui -- on ANY thread, regardless of how well that
+# thread's own AndroidAutoClient/amixer/dbus-send calls were
+# decoupled -- blocks too. This explains why AA mode specifically
+# (far higher log volume) and why it looked "random" (depends only on
+# whether a serial terminal happens to be attached and draining at the
+# time, not on anything this app does). Writing to /tmp/custom_ui.log
+# alone doesn't have this risk (tmpfs writes don't block on a reader);
+# the SSH-`tail -f` need that motivated adding the log file in the
+# first place already covers live-output visibility without ever
+# needing the console mirror.
+(
+	sleep 0.1
+	. /etc/profile
+	while true; do
+		/usr/bin/custom_ui >> /tmp/custom_ui.log 2>&1
+		rc=$?
+		echo "rcS: custom_ui exited (${rc:-?}), respawning in 1s..."
+		sleep 1
+	done
+) &
+
+# --- Bound /tmp/custom_ui.log growth ---
+# /tmp is tmpfs on this 173MB, no-swap device -- every byte this log
+# file holds is real RAM, not disk, and a normal session can run
+# uninterrupted for hours between respawns (the loop above only
+# reopens/rechecks the file if custom_ui actually exits). Removing the
+# console mirror above closes the real BLOCKING risk (see that
+# comment), but an unbounded log is still its own real, separate risk
+# on this device -- caps it at 8MB, trimmed back to the most recent 2MB
+# (still plenty for `tail -f`/post-mortem review over SSH) rather than
+# ever truncating to nothing.
+#
+# 2026-09-05: REAL BUG, self-introduced and fixed -- the original
+# version of this job used `tail ... > .new && mv .new custom_ui.log`.
+# custom_ui's own stdout fd was opened ONCE (by the shell's `>>`
+# redirect above) for the entire life of the process, pointing at the
+# log file's INODE, not its path. `mv` changes the directory entry to
+# point at a *different* inode (the just-written .new file) -- it does
+# NOT retarget any already-open fd. custom_ui's fd kept writing into
+# the now-unlinked original inode, whose pages tmpfs can never reclaim
+# while that fd stays open (i.e. for the rest of the process's life) --
+# a slow, silent, unbounded RAM leak on exactly the device this cap was
+# meant to protect, PLUS the visible /tmp/custom_ui.log staying frozen
+# at whatever size it was trimmed to (custom_ui was no longer writing
+# to that path at all), so the size check above would never fire again
+# either. Fixed: truncate the SAME inode in place -- write the kept
+# tail to a scratch file, then `cat` it back over the ORIGINAL path
+# (opens that path with O_TRUNC on the inode custom_ui's fd already
+# references, no rename involved) -- custom_ui's own O_APPEND fd
+# correctly continues writing at the new (shorter) end-of-file on its
+# very next write(), no gap, no second inode.
+(
+	while true; do
+		sleep 300
+		if [ -f /tmp/custom_ui.log ]; then
+			size=$(wc -c < /tmp/custom_ui.log 2>/dev/null)
+			if [ "${size:-0}" -gt 8388608 ]; then
+				tail -c 2097152 /tmp/custom_ui.log > /tmp/custom_ui.log.tail 2>/dev/null \
+					&& cat /tmp/custom_ui.log.tail > /tmp/custom_ui.log 2>/dev/null
+				rm -f /tmp/custom_ui.log.tail
+			fi
+		fi
+	done
+) &
+
+# --- Console mirror, decoupled from custom_ui itself ---
+# 2026-09-05: real console visibility is still wanted (per user
+# request) -- but NOT by feeding the console from the same pipe
+# custom_ui writes to, which is exactly the mechanism that caused the
+# hang this whole fix exists for (see the "REMOVED the console mirror"
+# comment above). Instead, this is a fully independent process that
+# tails the already-decoupled, already-size-capped log file above and
+# mirrors it to /dev/console on its own. If the console isn't attached
+# or draining, THIS process is the only thing that stalls/lags --
+# custom_ui's own writes go straight to the tmpfs file regardless and
+# are never affected by whatever state this tailer is in.
+#
+# This gets the practical effect of a ring buffer without a new binary:
+# `tail -F` re-opens the file if it shrinks, so the periodic truncate
+# job above (capped at 8MB, trimmed to 2MB) doubles as the bound on how
+# much backlog a newly-attached console can ever be flooded with --
+# there is no unbounded catch-up dump possible, just whatever's
+# currently in the (small, capped) file. `-F` (not `-f`) so this also
+# survives custom_ui's log file not existing yet at boot and any future
+# real log rotation, not just growth-in-place.
+(
+	while [ ! -e /tmp/custom_ui.log ]; do
+		sleep 0.2
+	done
+	tail -F -n 0 /tmp/custom_ui.log > /dev/console 2>/dev/null
+) &
+
+# --- BlueZ (runs in background so it does not block UI) ---
+(
+	mkdir -p /var/run/dbus
+
+	# 2026-09-06: real gap found via code review -- bluetoothd runs
+	# with no --configdir override, so it uses its compiled-in default
+	# storage path (/var/lib/bluetooth for pairing/link keys). /var is
+	# ramfs (mounted near the top of this script) -- every single
+	# reboot was silently wiping every BT pairing, forcing a full
+	# re-pair every time the unit power-cycled, with no error anywhere
+	# to suggest why. Symlinking the default path onto /data (p3, the
+	# one real persistent partition, already mounted by this point --
+	# see the userdata mount block above) makes pairing survive a
+	# reboot the same way any other real BlueZ install's /var/lib/
+	# bluetooth would, without bluetoothd itself needing to know its
+	# storage is redirected. mkdir -p on the REAL (/data) side first,
+	# not the symlink's own apparent path -- ln -sf would otherwise
+	# create /var/lib/bluetooth as a symlink to a target that doesn't
+	# exist yet, which bluetoothd would then fail to write into.
+	mkdir -p /data/bluetooth
+	mkdir -p /var/lib
+	ln -sf /data/bluetooth /var/lib/bluetooth
+
+	/usr/bin/dbus-daemon --system --fork
+	export DBUS_SYSTEM_BUS_ADDRESS=unix:path=/var/run/dbus/system_bus_socket
+
+	# Hardware reset RTL8761BT (GPIO 91 active-low reset pulse)
+	# Ensures chip resets from 1.5 Mbps back to 115200 baud ROM state on warm boots
+	if [ ! -d /sys/class/gpio/gpio91 ]; then
+		echo 91 > /sys/class/gpio/export 2>/dev/null || true
+	fi
+	echo out > /sys/class/gpio/gpio91/direction 2>/dev/null || true
+	echo 0 > /sys/class/gpio/gpio91/value 2>/dev/null || true
+	usleep 100000 2>/dev/null || sleep 1
+	echo 1 > /sys/class/gpio/gpio91/value 2>/dev/null || true
+	usleep 200000 2>/dev/null || sleep 1
+
+	/usr/bin/rtk_hciattach -s 115200 /dev/ttyHS1 rtk_h5 &
+
+	HCI_UP=0
+	for i in 1 2 3 4 5 6 7 8 9 10; do
+		/usr/bin/hci-updown up 2>/tmp/hci-updown.err && { HCI_UP=1; break; }
+		sleep 1
+	done
+	if [ "$HCI_UP" != 1 ]; then
+		echo "hci0 up failed after 10s -- last hci-updown error:"
+		cat /tmp/hci-updown.err 2>/dev/null
+	fi
+
+	/usr/sbin/bluetoothd -n >/tmp/bluetoothd.log 2>&1 &
+	echo "custom_ui rootfs: BlueZ bring-up complete."
+	rm -f /tmp/bt_bringup.running
+) &
+
+# 2026-11-13: boot confirmation for U-Boot's `bootcheck` (boot-loop
+# fallback). U-Boot counts consecutive boot attempts in a DRAM record at
+# 0x0EFFF000 (survives watchdog resets, not power-cycles -- see
+# do_bootcheck() in linux-arkmicro's u-boot ark1668_boot_cmds.c) and
+# falls back to stock nandboot after `bootlimit` (3) attempts that never
+# got here. Clear it once the system has been up for 30s with custom_ui
+# running. 0x0EFFF000 is outside the kernel's mem=180M, so /dev/mem
+# access to it is not restricted.
+(
+	sleep 30
+	if pidof custom_ui >/dev/null 2>&1; then
+		devmem 0x0EFFF000 32 0 && echo "rcS: boot confirmed (U-Boot bootcheck counter cleared)"
+	fi
+) &

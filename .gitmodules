@@ -23,6 +23,7 @@
 [submodule "tools/bluetoothd-test/third_party/bluez"]
 	path = tools/bluetoothd-test/third_party/bluez
 	url = https://github.com/bluez/bluez.git
+	ignore = dirty
 [submodule "custom_ui/third_party/nanopb"]
 	path = custom_ui/third_party/nanopb
 	url = https://github.com/nanopb/nanopb.git

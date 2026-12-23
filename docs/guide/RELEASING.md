@@ -46,10 +46,15 @@ card.
    This writes `prado-custom-ui-VERSION.img.xz`, a manifest (commits, kernel and U-Boot versions,
    component hashes) and `SHA256SUMS` to `dist/`. It leaves out `firmware_overlay_dyn.local/` and
    refuses to package an image containing SSH keys.
-3. Write **that image** to a card and go through the checklist on a real box.
-4. Push both repositories, including the exact `linux-arkmicro` commit in the manifest. The image
+3. Check it without hardware:
+
+   ```sh
+   tools/verify_image.sh dist/prado-custom-ui-1.0.0-rc1.img --release
+   ```
+4. Write **that image** to a card and go through the checklist on a real box.
+5. Push both repositories, including the exact `linux-arkmicro` commit in the manifest. The image
    contains GPL software, so its source has to be available to anyone who gets the image.
-5. Tag and publish:
+6. Tag and publish:
 
    ```sh
    git tag -a v1.0.0-rc1 -m "v1.0.0-rc1"

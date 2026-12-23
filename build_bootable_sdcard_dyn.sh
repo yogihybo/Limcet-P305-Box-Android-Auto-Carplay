@@ -141,6 +141,13 @@ end_step() {
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
+# Ask git before entering fakeroot: there every file appears to have a new
+# owner, so git would re-hash the whole tree (gigabytes of firmware_dumps/).
+if [[ -z "${FIRMWARE_REV:-}" ]]; then
+    FIRMWARE_REV="$(git -C "$SCRIPT_DIR" describe --always --dirty 2>/dev/null || echo unknown)"
+    export FIRMWARE_REV
+fi
+
 # File ownership inside the image must be root's. fakeroot records that
 # without real privileges (running under sudo still works too).
 if [[ $EUID -ne 0 && -z "${FAKEROOTKEY:-}" ]]; then
@@ -206,7 +213,7 @@ LOCAL_OVERLAY_DIR="$SCRIPT_DIR/firmware_overlay_dyn.local"
 if [[ -n "$RELEASE" ]]; then
     [[ "$RELEASE" =~ ^[0-9A-Za-z._-]+$ ]] || die "Bad --release version: $RELEASE"
     $SKIP_BUILD && die "--release always builds from source; drop --skip-build"
-    [[ -z "$(git -C "$SCRIPT_DIR" status --porcelain --untracked-files=no)" ]] \
+    [[ "$FIRMWARE_REV" != *-dirty && "$FIRMWARE_REV" != unknown ]] \
         || die "--release needs a clean git tree (commit or stash your changes first)"
     [[ -z "$IMAGE" ]] && IMAGE="$DIST_DIR/prado-custom-ui-$RELEASE.img"
 fi
@@ -283,12 +290,13 @@ else
     info "Building from source (glibc 2.30 / Bootlin GCC 8.4.0 toolchain)..."
     BUILD_LOG="$SCRIPT_DIR/build/custom_ui_build.log"
     mkdir -p "$(dirname "$BUILD_LOG")"
+    rm -f "$BUILD_LOG"    # may be root-owned, from when this script needed sudo
     echo -e "${DIM}    Full compiler output: $BUILD_LOG${RESET}"
     # HOME="$REAL_HOME": custom_ui/Makefile and its third_party/build_*.sh
     # sub-scripts have their own $(HOME)/build-deps-style defaults; under
     # sudo the ambient $HOME is /root, which silently breaks all of them
     # (a real dbus/dbus.h build failure this exact fix closed earlier).
-    if ! HOME="$REAL_HOME" BUILDROOT_OUTPUT_DIR="$BUILDROOT_OUTPUT_DIR" make -C "$CUSTOM_UI_DIR" ui androidauto-sidecar > "$BUILD_LOG" 2>&1; then
+    if ! HOME="$REAL_HOME" BUILDROOT_OUTPUT_DIR="$BUILDROOT_OUTPUT_DIR" make -j"$(nproc)" -C "$CUSTOM_UI_DIR" GIT_REV="$FIRMWARE_REV" ui androidauto-sidecar > "$BUILD_LOG" 2>&1; then
         echo -e "${RED}ERROR: custom_ui/androidauto-sidecar build failed -- last 40 lines of $BUILD_LOG:${RESET}" >&2
         tail -n 40 "$BUILD_LOG" >&2
         exit 1
@@ -509,8 +517,8 @@ if ! $DRY_RUN; then
     fi
     {
         echo "VERSION=${RELEASE:-dev}"
-        echo "FIRMWARE_COMMIT=$(git -C "$SCRIPT_DIR" describe --always --dirty 2>/dev/null || echo unknown)"
-        echo "KERNEL_COMMIT=$(git -C "$ARKMICRO_DIR" describe --always --dirty 2>/dev/null || echo unknown)"
+        echo "FIRMWARE_COMMIT=$FIRMWARE_REV"
+        echo "KERNEL_COMMIT=$(git -C "$ARKMICRO_DIR" rev-parse --short=12 HEAD 2>/dev/null || echo unknown)"
     } > "$MNT2/etc/prado-release"
 fi
 end_step

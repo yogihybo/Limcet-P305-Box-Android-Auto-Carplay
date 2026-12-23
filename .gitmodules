@@ -1,6 +1,7 @@
 [submodule "custom_ui/third_party/lvgl"]
 	path = custom_ui/third_party/lvgl
 	url = https://github.com/lvgl/lvgl.git
+	shallow = true
 [submodule "tools/bluetoothd-test/third_party/libffi"]
 	path = tools/bluetoothd-test/third_party/libffi
 	url = https://github.com/libffi/libffi.git
@@ -22,3 +23,7 @@
 [submodule "tools/bluetoothd-test/third_party/bluez"]
 	path = tools/bluetoothd-test/third_party/bluez
 	url = https://github.com/bluez/bluez.git
+[submodule "custom_ui/third_party/nanopb"]
+	path = custom_ui/third_party/nanopb
+	url = https://github.com/nanopb/nanopb.git
+	shallow = true

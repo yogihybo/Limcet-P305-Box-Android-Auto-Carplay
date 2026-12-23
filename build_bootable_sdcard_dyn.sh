@@ -499,7 +499,7 @@ if [[ -d "$TOOLS_DIR" ]]; then
                 [[ -f "$f" ]] || continue
                 base="$(basename "$f")"
                 case "$base" in
-                    *.py|*.c|*.h|*.inc|*.md|*.cmd|*.o|*.orig|Makefile|build_*.sh) continue ;;
+                    *.py|*.c|*.h|*.inc|*.md|*.cmd|*.o|*.orig|*.dyn|Makefile|build_*.sh) continue ;;
                     *-debug) continue ;;
                 esac
                 cp -f "$f" "$MNT2/usr/bin/$base"
@@ -516,6 +516,8 @@ if ! $DRY_RUN; then
         chmod 600 "$MNT2"/etc/ssh/ssh_host_*_key
         chmod 644 "$MNT2"/etc/ssh/ssh_host_*_key.pub "$MNT2/etc/ssh/sshd_config"
     fi
+    # The working tree's own mode bits come along with rsync/cp.
+    find "$MNT2" -type f -perm /022 -exec chmod go-w {} +
     {
         echo "VERSION=${RELEASE:-dev}"
         echo "FIRMWARE_COMMIT=$FIRMWARE_REV"

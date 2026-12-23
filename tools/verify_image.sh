@@ -54,6 +54,8 @@ check "rcS parses" sh -n "$R/etc/rc.d/rcS"
 check "root has a password" grep -qE '^root:\$6\$' "$R/etc/shadow"
 own="$(debugfs -R 'stat /usr/bin/custom_ui' "$W/p2" 2>/dev/null | grep -oE 'User: +[0-9]+ +Group: +[0-9]+' | tr -s ' ')"
 if [[ "$own" == "User: 0 Group: 0" ]]; then ok "files are owned by root"; else bad "custom_ui ownership: $own"; fi
+ww="$(find "$R" -type f -perm /022 | sed "s|$R||")"
+if [[ -z "$ww" ]]; then ok "no group/world-writable files"; else bad "writable by others: $ww"; fi
 KVER="$(ls "$R/lib/modules")"
 kver_img="$(python3 -I - "$W/zImage" <<'P'
 import sys,re,zlib,lzma,gzip
@@ -68,7 +70,7 @@ for magic,fn in ((b'\x1f\x8b\x08',lambda b:zlib.decompressobj(31).decompress(b))
         i=d.find(magic,i+1)
 P
 )"
-if [[ -z "$kver_img" ]]; then echo "  --    kernel version not readable from zImage"
+if [[ -z "$kver_img" ]]; then echo "  --    zImage compression not supported here; the build itself checks modules against System.map"
 elif [[ "$kver_img" == "$KVER" ]]; then ok "zImage and modules are both $KVER"
 else bad "zImage is $kver_img, modules are $KVER"; fi
 check "modules.dep lists galcore and Wi-Fi" sh -c "grep -q '^galcore.ko' '$R/lib/modules/$KVER/modules.dep' && grep -q 8811cu '$R/lib/modules/$KVER/modules.dep'"
@@ -80,7 +82,8 @@ root=sys.argv[1]; libs=set(); elfs=[]
 for d,_,fs in os.walk(root):
     for f in fs:
         libs.add(f); p=os.path.join(d,f)
-        if os.path.islink(p) or '/lib/modules/' in p: continue
+        # directfb-*: plugin left over in Buildroot's output, nothing loads it.
+        if os.path.islink(p) or '/lib/modules/' in p or '/lib/directfb-' in p: continue
         try: b=open(p,'rb').read()
         except OSError: continue
         if b[:5]==b'\x7fELF\x01': elfs.append((p,b))

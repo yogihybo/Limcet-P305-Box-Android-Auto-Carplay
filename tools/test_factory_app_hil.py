@@ -110,9 +110,10 @@ def inject_factory_can_frame(std_id, data_bytes):
     for i, b in enumerate(frame):
         cmds.append(f"mwb 0x{slot_addr + i:08X} 0x{b:02X}")
     cmds.append(f"mwb 0x{SYM_CAN1_HEAD:08X} 0x{next_hd:02X}")
-    # Reset power timeout
+    # Reset power timeout and hold ignition active
     cmds.append(f"mwh 0x{SYM_POWER_TIMER:08X} 0x0000")
     cmds.append(f"mwb 0x{SYM_ACC_FLAG:08X} 0x01")
+    cmds.append("mww 0x40011414 4")
     cmds.append("resume")
     run_ocd(cmds)
 
@@ -136,8 +137,15 @@ def main():
 
     # --- Phase 1: Cold Boot & Core Health ---
     print("\n>>> Phase 1: Cold Reset & Vector Table Relocation")
-    run_ocd(["init", "reset halt", "mww 0xE0042004 0x00000307", "resume", "sleep 500", "halt", "mww 0xE0042004 0x00000307", "resume"])
+    run_ocd(["init", "reset halt", "mww 0xE0042004 0x00000307", "resume", "sleep 500", "halt", "mww 0xE0042004 0x00000307", "mww 0x40011414 4", "resume"])
     
+    # Allow settle into State 3 with active ignition
+    for _ in range(15):
+        run_ocd(["init", "mww 0x40011414 4"])
+        if read_mem_bytes(SYM_POWER_STATE, 1)[0] == 3:
+            break
+        time.sleep(0.3)
+
     vtor = read_mem_words(REG_VTOR, 1)[0]
     record_test("SCB->VTOR is 0x08003000", vtor == 0x08003000, f"VTOR=0x{vtor:08X}")
     
@@ -207,7 +215,7 @@ def main():
 
     # Trigger settling threshold: write 3999 (0x0F9F) into audio timer
     print("  Triggering 4000-tick settling delay threshold...")
-    run_ocd(["init", "halt", f"mwh 0x{SYM_AUDIO_TIMER:08X} 0x0F9F", f"mwh 0x{SYM_POWER_TIMER:08X} 0x0000", "resume"])
+    run_ocd(["init", "halt", f"mwh 0x{SYM_AUDIO_TIMER:08X} 0x0F9F", f"mwh 0x{SYM_POWER_TIMER:08X} 0x0000", "mww 0x40011414 4", "resume"])
     time.sleep(0.3)
     
     # Observe BD37033 execution

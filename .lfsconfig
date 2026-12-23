@@ -1,0 +1,4 @@
+# Skip the 2.8 GB of vendor firmware on clone. Fetch it with:
+#   git lfs pull --include="firmware_dumps/**" --exclude=""
+[lfs]
+	fetchexclude = firmware_dumps/**

@@ -141,6 +141,22 @@ ln -sfn /data/carpi_eq_params.bin /tmp/carpi_eq_params.bin
 # -------------------------------------------------------------------------
 mount -o remount,ro / && echo "rootfs: remounted read-only (protected from power cuts)"
 
+# SSH host keys: every unit generates its own on first boot, so no private
+# key ships in the image. Kept on /data because the rootfs is read-only.
+# Runs in the background (getrandom() can block early in boot) and writes to
+# a temporary name first, so a power cut can't leave a half-written key.
+# Skipped if the image was built with its own keys (firmware_overlay_dyn.local/).
+if [ ! -f /etc/ssh/ssh_host_rsa_key ] && [ ! -s /data/ssh/ssh_host_ed25519_key ]; then
+	(
+		mkdir -p /data/ssh && chmod 700 /data/ssh
+		rm -f /data/ssh/new_key /data/ssh/new_key.pub
+		/usr/bin/ssh-keygen -q -t ed25519 -N "" -C prado -f /data/ssh/new_key &&
+			mv /data/ssh/new_key.pub /data/ssh/ssh_host_ed25519_key.pub &&
+			mv /data/ssh/new_key /data/ssh/ssh_host_ed25519_key &&
+			echo "sshd: generated this unit's host key"
+	) &
+fi
+
 # sshd itself is not started here unconditionally -- it's gated by the
 # "SSH Access" toggle in custom_ui's Settings screen (persisted,
 # applied at custom_ui startup, see main.cpp and hal/ssh_access.h).

@@ -142,13 +142,13 @@ def main():
     # CORRECTED (2026-09-14): an earlier version of this handler drove
     # GPIOB Pin 0 (TOUCH_SEL) and Pin 6 ("MIC_SEL") directly, which was
     # never real -- direct disassembly of the real handler (0x08008bd4,
-    # docs/MCU_COMMAND_REFERENCE.md's "CMD 0x82 real MCU-side trace") shows
+    # docs/mcu/MCU_COMMAND_REFERENCE.md's "CMD 0x82 real MCU-side trace") shows
     # it only writes an internal struct (0x20000282) feeding a CAN-bus
     # mode announcement, never a GPIO output. That earlier version is also
     # what caused the "PB6 pin conflict" this project found and reported
     # (PB6 doubles as I2C1 SCL for the touchscreen, confirmed real in both
     # the clean-room and the real dump -- see gpio_driver.h's
-    # GPIO_PIN_MIC_SENSE comment and docs/BOOTLOADER_HANG_TRACE_2026-09-14.md
+    # GPIO_PIN_MIC_SENSE comment and docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md
     # section 28). Now that handle_app_state() matches the real firmware
     # (state tracked internally, no GPIO write), this section just confirms
     # it processes cleanly with no fault and no unintended GPIO side effect

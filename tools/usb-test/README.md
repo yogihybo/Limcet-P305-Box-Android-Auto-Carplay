@@ -4,7 +4,7 @@ Automated USB subsystem **regression** check for the live `/ #` root
 shell — POSIX shell script, same style as `tools/audio-test/`.
 
 USB is already **CONFIRMED** working end-to-end on this project
-(user-confirmed, see `docs/PIN_MASTER_LIST.md`'s driver source table — the
+(user-confirmed, see `docs/reference/HARDWARE_AND_SOC_REFERENCE.md`'s driver source table — the
 WiFi dongle enumerates over it). This script exists to quickly re-confirm
 that after a kernel/DTS rebuild, rather than re-deriving everything from
 scratch each time.

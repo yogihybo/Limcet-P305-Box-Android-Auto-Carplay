@@ -3,7 +3,7 @@
 // one reader thread here, deliberately, since two threads calling
 // read() on the same fd concurrently would corrupt frame boundaries.
 //
-// Real hardware finding (2026-08-11, see docs/MCU_ADAPTERS.md's
+// Real hardware finding (2026-08-11, see docs/archive/MCU_ADAPTERS.md's
 // "MCU role -- key/status events" and "Rotary knob + push-button
 // events" sections for the full capture/analysis trail): this
 // device's local ADC touch controller path (hardware/ark1680_ts.c
@@ -135,7 +135,7 @@ public:
     // on real hardware): headlight-driven night mode. Superseded the
     // original 2026-08-21 CMD 0x02-based placeholder -- the real
     // source is CMD 0x01 payload[0] bit 0x02 (see run()'s CMD 0x01
-    // case; also docs/MCU_COMMAND_REFERENCE.md's CMD 0x01 row, now
+    // case; also docs/mcu/MCU_COMMAND_REFERENCE.md's CMD 0x01 row, now
     // ✅). Wired into a real, working feature: this bit feeds
     // night_mode_, main.cpp's loop calls AndroidAutoClient::
     // sendNightMode() on every change, driving AA's real
@@ -150,7 +150,7 @@ public:
     // cross-checked with MCU Live Log captures (payload=[01 04 00] on
     // entering, [02 01 00] on exiting). Pending a second real-world retest
     // to fully confirm before treating as settled -- if it flips back,
-    // check docs/MCU_COMMAND_REFERENCE.md's "reverse-gear command
+    // check docs/mcu/MCU_COMMAND_REFERENCE.md's "reverse-gear command
     // conflict" section first, it has the full history of wrong guesses.
     // CMD 0x04 (previously mismapped as "engaged") is confirmed parking
     // radar/distance telemetry (transRadarLevel), demoted to a no-op --

@@ -22,7 +22,7 @@ Background:
   so --mode sdboot is refused on those binaries by measure_env_capacity().
   It only works on a binary genuinely compiled with a real CONFIG_ENV_SIZE
   buffer (real ARK1680 BSP source, e.g. linux-arkmicro). See
-  docs/UBOOT_SDBOOT_INVESTIGATION.md for the full writeup, including a real
+  docs/reference/UBOOT_REVERSE_ENGINEERING.md for the full writeup, including a real
   corrupted uboot_sdboot.bin this project produced by getting this wrong
   before the safety check existed — quarantined under corrupted/, do not use.
 
@@ -50,7 +50,7 @@ Examples:
   # Minimal script-loading bootcmd — fits a raw/Holden-derived uboot.bin's
   # tiny ~52 B safe capacity. --replace-env drops bootdelay/baudrate to make
   # room. Pair with a boot script named "s" on SD p1 — see
-  # firmware_source/env/sdboot_script.txt and docs/UBOOT_SDBOOT_INVESTIGATION.md.
+  # firmware_source/env/sdboot_script.txt and docs/reference/UBOOT_REVERSE_ENGINEERING.md.
   python build_tools/patch_uboot.py -i uboot.bin -o uboot_selfcontained.bin --mode sdscript --replace-env --patch-nand-offset
 
   # Manual, single-value env patch — safe even on a raw/Holden-derived

@@ -4,9 +4,9 @@
  * Built to settle the "which bus does the GT911 touch controller actually
  * ACK on — hardware &i2c0 or bit-banged i2c-gpio-0?" question empirically,
  * since the target rootfs has no i2c-tools and inference from disassembly
- * (docs/boot_experiment_log.md) has produced two contradictory DTS commits
+ * (docs/archive/boot_experiment_log.md) has produced two contradictory DTS commits
  * (7c7ce4c moved it to &i2c0, 0be21c7 moved it back). See
- * docs/boot_experiment_log.md "Systematic I2C bus verification".
+ * docs/archive/boot_experiment_log.md "Systematic I2C bus verification".
  *
  * Usage: i2c-scan /dev/i2c-0 [/dev/i2c-1 ...]
  * For each bus, attempts a 1-byte read at every address 0x03-0x77 and

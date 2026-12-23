@@ -69,7 +69,7 @@ reset init
 # 3. Program full 64K combined image (Factory Bootloader + Reconstructed Factory App)
 echo "\n--- Step 2: Writing 64K Combined Image ---"
 if {[catch {flash write_image erase $IMAGE 0x08000000 bin} err]} {
-    abort_flash "Flash write failed: $err\nDevice flash is now blank/partial. Do not power-cycle or disconnect the\nprobe -- re-run tools/flash_live_vehicle.sh to retry while still connected.\nSee docs/LIVE_VEHICLE_FLASH_AND_RECOVERY_PROTOCOL.md section 6."
+    abort_flash "Flash write failed: $err\nDevice flash is now blank/partial. Do not power-cycle or disconnect the\nprobe -- re-run tools/flash_live_vehicle.sh to retry while still connected.\nSee docs/mcu/LIVE_VEHICLE_FLASH_AND_RECOVERY_PROTOCOL.md section 6."
 }
 
 # 4. Verify memory byte-for-byte -- MUST pass before the target is ever

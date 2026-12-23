@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 End-to-End Physical Silicon Bench Test Routine
-Matches docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md Section 40:
+Matches docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md Section 40:
   1. Flash combined_factory_boot_factory_app_64k.bin over SWD -> verify boot & CMD 0x81
   2. In-place UART upgrade over physical wire to clean-room app (build_bench/can_app.bin)
      -> SWD bit-for-bit readback & verify clean-room CMD 0x81 telemetry
@@ -177,7 +177,7 @@ def query_cmd_81(timeout_s=1.0, retries=5):
 def main():
     print("=" * 76)
     print(" STM32F105 PHYSICAL SILICON END-TO-END BENCH TEST ROUTINE")
-    print(" Reference: docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md Section 40")
+    print(" Reference: docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md Section 40")
     print("=" * 76)
 
     # -------------------------------------------------------------------------

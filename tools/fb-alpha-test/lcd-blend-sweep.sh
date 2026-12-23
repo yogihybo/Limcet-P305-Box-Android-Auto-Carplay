@@ -1,6 +1,6 @@
 #!/bin/sh
 # lcd-blend-sweep.sh -- consolidated live register test plan for the OSD1
-# per-pixel-alpha-blend hue-corruption bug (docs/DEVICE_TEST_CHECKLIST_2026-07-18.md
+# per-pixel-alpha-blend hue-corruption bug (docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md
 # section 1b).
 #
 # Background so far (2026-07-19 session):

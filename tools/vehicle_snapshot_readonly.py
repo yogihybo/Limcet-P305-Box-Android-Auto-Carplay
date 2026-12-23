@@ -179,7 +179,7 @@ def decode_sram(path):
           f"+9 right = {b[flags + 9]}   +0xB hazard = {b[flags + 0xB]}")
     print(f"  setting 0x200001BC+0x44 (side camera on left indicator) = {b[flags + 0x44]}")
     # BD37033 audio processor, driven by the MCU itself over I2C1 (PB6/PB7) at
-    # 0x80 when the PC11/PA10 straps give variant 3 (docs/1.6_BD37033.md 17-21).
+    # 0x80 when the PC11/PA10 straps give variant 3 (docs/reference/BD37033.md 17-21).
     u16 = lambda a: b[a] | b[a + 1] << 8
     variant = b[0x1F2]
     print(f"  BD37033: variant {variant} ({'MCU drives it' if variant == 3 else 'MCU does not drive it'})"

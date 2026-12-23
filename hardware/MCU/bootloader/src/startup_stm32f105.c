@@ -40,7 +40,7 @@ void (* const g_pfnVectors[])(void) = {
 
 /* Real factory bootloader (0x08000338) calls this before the C-runtime
  * data/bss copy -- confirmed via disassembly, see
- * docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md section 6. Matches ST's own
+ * docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md section 6. Matches ST's own
  * standard CMSIS SystemInit() pattern for STM32F105/107 (Connectivity
  * Line): reset RCC to its power-on-reset shape, then set VTOR. */
 static void SystemInit(void) {

@@ -16,7 +16,7 @@ index 0000000..0000000 100644
 +                * might reconfigure this same shared region afterward
 +                * (e.g. a fullscreen/exclusive CreateSurface() request
 +                * that doesn't itself ask for DSCAPS_SYSTEMONLY) -- see
-+                * docs/DEVICE_TEST_CHECKLIST_2026-07-18.md for the full
++                * docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md for the full
 +                * trace. This only affects the shared PRIMARY context;
 +                * private contexts and window surfaces are unaffected
 +                * and remain free to use GPU acceleration normally. */

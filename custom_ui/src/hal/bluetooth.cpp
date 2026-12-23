@@ -1743,7 +1743,7 @@ bool auto_reconnect_paired_device(BluetoothHandle & h) {
     }
     // Re-assert the full adapter configuration (HCI up, SSP, class, auth/
     // encrypt, scan mode, Powered/Pairable) before every attempt -- the
-    // warm-boot fix from docs/1.4_WIRELESS_AND_INIT.md section 8.4.
+    // warm-boot fix from docs/reference/WIRELESS_AND_INIT.md section 8.4.
     // 2026-11-13: briefly gated behind check_bluez_adapter_alive() to save
     // the ~8 shell commands per attempt; real report -- Bluetooth then
     // didn't reconnect after a warm reboot. That check only reads

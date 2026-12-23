@@ -4,7 +4,7 @@
 # Safe to run from a serial console or ssh session.
 #
 # See also: start_msn_directfb (GPU-accelerated DirectFB backend, still under
-# investigation -- see docs/DEVICE_TEST_CHECKLIST_2026-07-18.md section 1b).
+# investigation -- see docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md section 1b).
 # Both scripts exist so switching backends doesn't require hand-editing
 # start_msn's QWS_DISPLAY block each time.
 

@@ -6,7 +6,7 @@
 # /sys/kernel/debug/pinctrl/*/pinmux-pins showing each pin's *software*
 # claim, but that's meaningless on stock firmware (3.4 kernel, legacy
 # board-file GPIO/platform-device init, no devicetree/pinctrl subsystem
-# at all -- see docs/I2C_GPIO0_LCD_PIN_CONFLICT.md). devmem reads the raw
+# at all -- see docs/archive/LCD_PIN_CONFLICT_TEST_PROCEDURE.md). devmem reads the raw
 # physical register, which is fixed by the SoC silicon regardless of
 # which kernel/driver model is running -- so this works identically on
 # both stock and our own image, for a true apples-to-apples comparison.

@@ -4,7 +4,7 @@ build_tools/convert_bootlogo.py — Convert the dumped bootlogo JPEG into a raw 
 
 U-Boot on the ARK1668 has no JPEG decoder available to us (the stock binary's
 `jpeghw`/`jpeg decode` commands use a proprietary hardware codec with no
-released source — see docs/uboot_build.md). To show the boot logo from U-Boot
+released source — see docs/guide/UBOOT_BUILD_GUIDE.md). To show the boot logo from U-Boot
 without porting that hardware protocol, we pre-decode the JPEG offline and
 write a raw 32bpp buffer that U-Boot can `fatload` straight into RAM and hand
 to the OSD1 layer via ark_set_osd_addr()/ark_set_osd_image() — the same OSD

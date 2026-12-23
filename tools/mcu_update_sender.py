@@ -5,7 +5,7 @@ Target: Limcet head unit companion MCU (Box-P305 / Box-P306)
 
 Implements the authentic OEM 0x2E framed update protocol (E1/E2/E3/E4)
 reverse-engineered from libMcuCenter.so (MCUAdapter_BoxP300) and verified
-against the STM32F105 factory bootloader (docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md §35).
+against the STM32F105 factory bootloader (docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md §35).
 
 Protocol Summary:
   1. Header:   Host -> MCU: 2E E1 02 <hi> <lo> <chk>  (Total 128-byte block count)

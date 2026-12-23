@@ -3,7 +3,7 @@
  * 7-bit address range for ACKs. Written to hunt for the real physical
  * wiring of GT911/rn6752/BD37033 after the stock board file's own
  * candidate buses were all found conflicted or silent — see
- * docs/I2C_GPIO0_LCD_PIN_CONFLICT.md.
+ * docs/archive/LCD_PIN_CONFLICT_TEST_PROCEDURE.md.
  *
  * CAUTION: only pass pins already verified free of any pinctrl DTS
  * claim (LCD, NAND, uart0/console, spi, i2s, existing i2c buses, PWM

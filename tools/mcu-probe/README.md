@@ -4,7 +4,7 @@ Active testing tool for the companion STM32 MCU wire protocol on
 `/dev/ttyHS0`. Where `tools/mcu-handshake/` answers "does the
 handshake work," this tool answers "what does sending an arbitrary
 command actually do" -- built for the BD37033 investigation
-(`docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md`), but general-purpose for any
+(`docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md`), but general-purpose for any
 future MCU-protocol probing.
 
 Reuses `mcu-handshake`'s already hardware-confirmed frame format and
@@ -20,8 +20,8 @@ back. Different job, same wire protocol underneath.
 
 ## Why this, not just the SWD test plans, for the relay commands specifically
 
-`docs/MCU_VIDEO_RELAY_SWD_TEST_PLAN.md` and
-`docs/MCU_CAN_BUS_SWD_SNIFFING_PLAN.md` drive the target directly via SWD,
+`docs/mcu/MCU_VIDEO_RELAY_SWD_TEST_PLAN.md` and
+`docs/mcu/MCU_CAN_BUS_SWD_SNIFFING_PLAN.md` drive the target directly via SWD,
 which forces a reset and traps the CPU in the bootloader -- the real
 application (and therefore the ArkMicro SoC, held in reset via GPIOB14)
 never runs, so those plans can only ever observe the stock/OEM side of the
@@ -53,7 +53,7 @@ mcu-probe --setting 0x0b 0x00
 mcu-probe --send 0x81 0x01
 
 # CMD 0x84 (Audio Route) -- the real, confirmed OEM-bypass audio+video relay
-# control (see docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md's "CMD 0x84" section).
+# control (see docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md's "CMD 0x84" section).
 # Only values 0x00 and 0x03 have a real, confirmed effect: each sends a real
 # "AT+AUDROUTE=1"/"AT+AUDROUTE=2" command over USART3 and drives the shared
 # GPIOC13/PC2 relay pair to one of its two states. This is the MORE
@@ -70,7 +70,7 @@ mcu-probe --audio-route 0x03   # relay dispatcher state 1
 mcu-probe --video-relay 0x01
 
 # Sweep all 18 real, disassembly-confirmed CMD 0xA0 setting IDs
-# (0x00-0x11, see docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md) with one
+# (0x00-0x11, see docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md) with one
 # test value, one at a time, 500ms apart by default
 mcu-probe --sweep-settings 0x01 500
 
@@ -88,7 +88,7 @@ the confirmed real rate) work before the command, same as
 
 ## Using this for the BD37033 investigation specifically
 
-The two real candidates found in `docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md`:
+The two real candidates found in `docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md`:
 
 ```sh
 # id=0x0b clearing its flag fires a real 3-pin GPIO enable
@@ -127,7 +127,7 @@ confirmed dump of what's actually flashed on a real physical unit** to
 restore it with. `hardware/MCU/can_app.bin` is the generic
 `DCn32-VOLVO` reference build (confirmed byte-identical to one of this
 project's other cross-vendor reference images -- see
-`docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md`'s scope-clarification
+`docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md`'s scope-clarification
 section), not a backup of this unit's own firmware, and not confirmed
 to decode this vehicle's CAN bus correctly if written back. The command
 requires `--confirm-erase-risk` and refuses to run without it; do not

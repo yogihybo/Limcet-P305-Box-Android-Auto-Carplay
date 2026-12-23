@@ -11,7 +11,7 @@ claim (which driver currently thinks it owns the pin). That's useful on our
 own image, but meaningless on **stock firmware** — the stock 3.4 kernel uses
 legacy board-file GPIO/platform-device init, not devicetree/pinctrl, so it has
 no debugfs pinctrl interface at all (see
-`docs/I2C_GPIO0_LCD_PIN_CONFLICT.md`).
+`docs/archive/LCD_PIN_CONFLICT_TEST_PROCEDURE.md`).
 
 `devmem` reads the raw physical register directly. The register layout is
 fixed by the SoC silicon, not by which kernel/driver model happens to be
@@ -89,6 +89,6 @@ hardware (copied over via the existing `msn_autocopy` root-shell method,
 no transplant needed since stock's own busybox already has `devmem`) —
 both show pin 9 (`reg=0x1c0 offset=28 mask=0xf`) as `PVAL=1`
 (LCD-muxed), byte-for-byte identical. See
-`docs/1.5_AUDIO_SUBSYSTEM_INVESTIGATION.md`'s "Live hardware re-test" section
+`docs/reference/AUDIO_SUBSYSTEM_INVESTIGATION.md`'s "Live hardware re-test" section
 and `docs/pindump stock.txt` for the full comparison and what it does/
 doesn't prove about the BD37033 I2C write-timeout investigation.

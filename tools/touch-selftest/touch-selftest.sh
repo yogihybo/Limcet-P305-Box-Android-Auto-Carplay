@@ -109,7 +109,7 @@ if [ -n "$EVENTNODE" ]; then
 		else
 			fail "no ABS_X/ABS_Y/BTN_TOUCH/SYN_REPORT events seen in 5s -- driver probes"
 			echo "    but isn't delivering real input events. See"
-			echo "    1.8_ARK1680_TS_REVERSE_ENGINEERING.md for prior findings (mostly"
+			echo "    ARK1680_TS_REVERSE_ENGINEERING.md for prior findings (mostly"
 			echo "    gathered on stock firmware, not necessarily this kernel build)."
 		fi
 	else
@@ -148,6 +148,6 @@ fi
 
 echo
 echo "=== Summary: $PASS pass, $FAIL fail, $UNKNOWN unknown ==="
-echo "Record findings in docs/boot_experiment_log.md and update"
+echo "Record findings in docs/archive/boot_experiment_log.md and update"
 echo "PIN_MASTER_LIST.md's 'Resistive touch' operational-status row."
 [ "$FAIL" -eq 0 ]

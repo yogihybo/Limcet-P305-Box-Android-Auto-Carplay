@@ -3,7 +3,7 @@
  * touchscreen (Limcet Hardware/ark1680_ts.c), same purpose/style as
  * tools/i2c-scan for the touch bus investigation: a static ARM binary to
  * run at the live root shell since the rootfs has no equivalent tooling
- * (no devmem2/evtest). See docs/ARK1680_TS_REVERSE_ENGINEERING.md.
+ * (no devmem2/evtest). See docs/reference/ARK1680_TS_REVERSE_ENGINEERING.md.
  *
  * Two independent modes:
  *
@@ -35,7 +35,7 @@
 #define SYS_BASE_PHYS	0xe4900000UL
 #define MAP_SIZE	0x1000UL
 
-/* ADC/TSC register offsets, see docs/ARK1680_TS_REVERSE_ENGINEERING.md */
+/* ADC/TSC register offsets, see docs/reference/ARK1680_TS_REVERSE_ENGINEERING.md */
 #define ARK_TS_CH_ENABLE	0x00
 #define ARK_TS_CH_CONFIG	0x08
 #define ARK_TS_IRQ_STATUS	0x0c

@@ -2,15 +2,15 @@
 
 Tests the hypothesis that `/dev/ttyS2` ("MSNEry", real traffic
 confirmed live but its peer never identified -- see
-`docs/historical/1.3_MCU_ADAPTERS.md`, `tools/uart-test/`) is the SoC-side end of
+`docs/archive/MCU_ADAPTERS.md`, `tools/uart-test/`) is the SoC-side end of
 the STM32 companion MCU's own **UART4/UART5** peripherals -- a real,
 disassembly-confirmed device-identification handshake protocol found
-this session (`docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md`, "Broad security
+this session (`docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md`, "Broad security
 sweep" section) that isn't the SoC command link (`USART2`/`ttyHS0`) or
 the Bluetooth module (`USART3`, confirmed via its own peripheral base
 address) -- its real physical destination was left undetermined.
 
-`docs/1.9_KERNEL_REFERENCE.md`'s own DTS-derived hardware map already
+`docs/reference/KERNEL_REFERENCE.md`'s own DTS-derived hardware map already
 labels the SoC's `&uart3` (`/dev/ttyS2`) as "STM32 companion MCU" -- a
 *separate* physical UART link from `ttyHS0` (which uses the SoC's
 `ark-hsuart` peripheral, a different controller family). This tool is
@@ -54,7 +54,7 @@ Defaults: `/dev/ttyS2`, 115200 baud, 500ms timeout per expected byte
 (baud is genuinely unconfirmed for this link). **Try `-b 9600` first**
 -- this session confirmed via the real init-code disassembly that
 UART4/UART5 on the MCU side are both actually configured for 9600
-baud (see `docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md`'s UART4/5 section),
+baud (see `docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md`'s UART4/5 section),
 not a guess. Fall back to 19200/38400/115200 if that's silent, same
 order `tools/uart-test/` already uses for this port.
 
@@ -79,7 +79,7 @@ cleanly rule out "ttyS2 = this MCU's UART4/5" either way. Still worth
 running -- cheap, and the two protocols could coexist on the same link
 at different times -- but go in with that context, not the original,
 more confident framing. Full reasoning in
-`docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md`'s UART4/5 section.
+`docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md`'s UART4/5 section.
 
 Also usable against any other candidate port (e.g. `-p /dev/ttyHS0` to
 rule out cross-talk, though `ttyHS0`'s own protocol is well-understood

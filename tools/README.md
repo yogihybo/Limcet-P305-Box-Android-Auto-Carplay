@@ -1,13 +1,15 @@
 # tools/
 
-Diagnostic and on-device utility tools — background doc for [README §12.0 Device
-Access](../README.md#120-device-access).
+Diagnostic and on-device utility tools — background doc for [Device Guide §12.0 Device
+Access](../docs/guide/DEVICE_GUIDE.md#120-device-access).
 
-`tools/` holds static ARM binaries (and a few POSIX shell wrappers), each with its own
-`README.md`. Synced into `firmware_overlay/prado/usr/bin/`, so they're unconditionally part of
-every build's rootfs (see that directory's `README.md`) — no separate install step or toggle. All
-statically linked, no dependency on anything else in the rootfs — they work even while chasing a
-boot/crash problem elsewhere in the system.
+Two kinds of thing live here:
+
+- **On-device tools**, one directory each with its own `README.md`: static ARM binaries and shell
+  wrappers with no dependency on the rest of the root filesystem, so they work even while something
+  else is broken. Both image builders install them into `/usr/bin`.
+- **Host-side scripts**, listed at the end: for the companion microcontroller and for analysing
+  stock binaries. They never go into an image.
 
 ## I2C / GPIO / pinmux
 
@@ -57,7 +59,7 @@ Not diagnostic-specific, but this rootfs's busybox lacks them:
 | `less` | Proper pager (busybox only has a bare `more`) |
 | `htop` | Interactive process/CPU/memory viewer |
 | `tmux` | Terminal multiplexer — sessions survive a dropped serial/telnet connection |
-| `gdbserver` | Live remote debugging — attach a host `gdb`/`gdb-multiarch` over TCP for real register/stack/memory state, instead of reconstructing it from a post-mortem minidump and disassembly (see `docs/1.5_AUDIO_SUBSYSTEM_INVESTIGATION.md` for exactly the kind of investigation this replaces) |
+| `gdbserver` | Live remote debugging — attach a host `gdb`/`gdb-multiarch` over TCP for real register/stack/memory state, instead of reconstructing it from a post-mortem minidump and disassembly (see `docs/reference/AUDIO_SUBSYSTEM_INVESTIGATION.md` for exactly the kind of investigation this replaces) |
 | `nss-stub` | Static-linkage NSS stub object linked into `nano`/`htop`/`tmux`/`gdbserver` and busybox itself — see [Static ARM+glibc NSS crash workaround](nss-stub/README.md) |
 
 `nano`/`less`/`htop`/`tmux` are linked against a static `ncurses` build with
@@ -75,3 +77,29 @@ Run on a dev machine, not on the device:
 |------|---------|
 | `msncore_analyze.py` | Deconstructs the `MsnCoreApp` Qt UI binary using its unstripped sibling build's symbol table, for targeted patching |
 | `rcc_extract.py` | Extracts a Qt binary resource bundle (`.rcc`) to a directory |
+
+### Microcontroller (STM32F105)
+
+Most of these drive a **bench board** through a Pico debug probe and OpenOCD. Read
+[`docs/mcu/`](../docs/README.md#microcontroller-stm32f105) before pointing any of them at a car.
+
+| Script | Purpose |
+|------|---------|
+| `vehicle_snapshot_readonly.py` | **Car, read-only.** One-attach snapshot of CAN filters, peripherals and SRAM |
+| `flash_live_vehicle.sh` | **Car, erases the chip.** Guarded RDP-unlock reflash (uses `flash_live_safe.tcl`) |
+| `run_bench_end_to_end_test.py` | Bench: factory boot, UART update to the clean-room app, restore, park |
+| `mcu_update_sender.py` | Sends a firmware image over UART with the factory update protocol |
+| `mcu_ymodem_sender.py` | Sends a firmware image over UART with YMODEM |
+| `verify_mcu_reconstruction.py` | Offline audit of the reconstructed factory images |
+| `patch_factory_app_live.py` | Rebuilds the factory application from the raw car dump |
+| `patch_factory_bootloader_live.py` | Rebuilds the factory bootloader from the raw car dump |
+| `patch_factory_dump.py`, `patch_silicon_dump.py` | Earlier-generation dump reconstruction |
+| `stm32f1_extractor_fixed.py`, `stm32f1_dma_dump.py` | Flash read-out experiments on a read-protected chip |
+| `openocd.py`, `pico_stm32.cfg` | OpenOCD control library and probe configuration |
+| `pico_stm32_vehicle_readonly.cfg` | Probe configuration for a chip in the car |
+| `test_*.py`, `rigorous_factory_test.py` | Bench hardware-in-the-loop, protocol, failure-mode and soak tests |
+| `diagnose_bootloader_hang.py`, `inspect_block.py` | One-off diagnostics from the bootloader-hang investigation |
+| `test_bd37033_*.tcl`, `run_rigorous_tests.tcl` | OpenOCD scripts used by the bench tests |
+| `mcu_builder/` | Disassemble, patch and package `can_app.bin` images |
+| `can-sniffer/` | Passive CAN capture through SWD |
+| `stm32f1-firmware-extractor/` | Exception-vector flash extraction |

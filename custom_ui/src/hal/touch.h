@@ -5,7 +5,7 @@
 // /dev/input/event0) delivers zero touch data on this specific board --
 // confirmed directly, MsnCoreApp fully disabled. Real touch coordinates
 // are relayed by the Limcet MCU over /dev/ttyHS0 instead -- see
-// hal/mcu_input.h and docs/MCU_ADAPTERS.md's "MCU role -- key/status
+// hal/mcu_input.h and docs/archive/MCU_ADAPTERS.md's "MCU role -- key/status
 // events" section for the full capture/analysis trail. This HAL wraps a
 // custom LVGL indev backed by that MCU protocol, not evdev.
 //

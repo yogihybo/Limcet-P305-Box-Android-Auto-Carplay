@@ -7,7 +7,7 @@
  * disassembled arki2c_open()/I2COperator ioctl(I2C_SLAVE, addr) pattern in
  * libMsnCommons.so / libMsnSound.so) succeed where the kernel's BD37033.c
  * driver's i2c_transfer() calls have always failed with
- * "bd37033_write_byte timeout" -- see docs/AUDIO_SUBSYSTEM_INVESTIGATION.md.
+ * "bd37033_write_byte timeout" -- see docs/reference/AUDIO_SUBSYSTEM_INVESTIGATION.md.
  * Both paths ultimately call i2c_transfer() on the same adapter, so this
  * doesn't bypass the electrical bus -- but it does bypass the in-kernel
  * i2c_client for that address (which can matter if that client's own

@@ -440,7 +440,7 @@ static int ark_nand_write_page_syndrome(struct mtd_info *mtd,
 /*
  * Real on-flash format for this chip (kernel/rootfs/bootloader-type
  * partitions), confirmed on real hardware via U-Boot nandoobcheck/dump.oob
- * (see docs/HANDOFF_nand_ecc_uboot_vs_kernel.md): 1024-byte ECC step (2
+ * (see docs/archive/HANDOFF_nand_ecc_uboot_vs_kernel.md): 1024-byte ECC step (2
  * segments per 2048-byte page), 13-byte/7-bit BCH strength, ECC bytes
  * starting at OOB offset 3. Neither the vendor's original driver (which
  * used 1024-byte steps but 23-byte/13-bit BCH) nor generic

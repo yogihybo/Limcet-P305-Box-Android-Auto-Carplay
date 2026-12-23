@@ -2,7 +2,7 @@
 """Sanity-check the reconstructed factory MCU images against their patch maps.
 
 Two checks over every gap-filled (reconstructed) word, for both the
-bootloader and the application (see docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md
+bootloader and the application (see docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md
 sections 32-33):
 
 1. Annotation check: each patch-map entry's word is decoded in context

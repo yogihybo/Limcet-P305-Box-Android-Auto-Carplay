@@ -6,7 +6,7 @@
  *
  * Why this exists: the DTS's i2c-gpio-0 (RN6752 reversing-camera decoder,
  * addr 0x2c) and i2c-gpio-1's SDA half (BD37033 sound amp, addr 0x40 --
- * see docs/AUDIO_SUBSYSTEM_INVESTIGATION.md for how that address was
+ * see docs/reference/AUDIO_SUBSYSTEM_INVESTIGATION.md for how that address was
  * derived) were both found to sit on pins that a real stock pinmux
  * register readback proves are LCD pins instead (2026-07-17, see
  * docs/logs/archived/pindump stock.txt + tools/pin-dump/). No schematic

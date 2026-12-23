@@ -100,7 +100,7 @@ This preset changes:
   - Mode 1 Entry 7 (SWC handler):            0x105 -> 0x3C4
   - Mode 1 Entry 4 (Reverse/parking handler): 0x185 -> 0x025
 
-The second change is UNVERIFIED. docs/1.2_CANBUS.md (written before
+The second change is UNVERIFIED. docs/reference/CANBUS.md (written before
 this MCU tooling existed) lists 0x025/0x026 as *typical Prado SWC*
 candidate IDs, not reverse-gear/parking-sensor IDs -- and explicitly
 warns to verify CAN IDs against a live capture on your specific
@@ -111,7 +111,7 @@ driving.
 
 Do not flash this to a real vehicle without independently confirming
 both CAN IDs via a live capture on your specific Prado first. See
-docs/1.3.1_MCU_FIRMWARE_DECOMPILATION.md and docs/1.2_CANBUS.md.
+docs/archive/MCU_FIRMWARE_DECOMPILATION.md and docs/reference/CANBUS.md.
 ======================================================================
 EOF
 fi

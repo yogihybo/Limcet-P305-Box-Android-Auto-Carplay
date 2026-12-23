@@ -22,7 +22,7 @@ zero-fault working images — use those instead.
 | `live_bootloader.bin` | `vehicle_live_2026-09-14/live_factory_bootloader_12k_raw.bin` | Earlier, less complete raw extraction pass (pre-Pico-probe transition). |
 | `live_app_1302.bin` | `vehicle_live_2026-09-14/live_factory_app_52k_raw.bin` | Same — earlier, partial raw extraction. |
 | `factory_bootloader_12k.bin` | `vehicle_live_2026-09-14/live_factory_bootloader_12k_raw.bin` | Realigned copy of the above; same underlying limitations. |
-| `factory_bootloader_12k_patched.bin` | `vehicle_live_2026-09-14/live_factory_bootloader_12k_reconstructed.bin` | Only patched 2 known extractor-artifact words (SP/reset vector, one RCC_BASE literal) — not a full reconstruction, and does **not** include the later-found real bugs and fixes documented in `docs/BOOTLOADER_HANG_TRACE_2026-09-14.md`. |
+| `factory_bootloader_12k_patched.bin` | `vehicle_live_2026-09-14/live_factory_bootloader_12k_reconstructed.bin` | Only patched 2 known extractor-artifact words (SP/reset vector, one RCC_BASE literal) — not a full reconstruction, and does **not** include the later-found real bugs and fixes documented in `docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md`. |
 | `factory_app_1302_52k.bin` | `vehicle_live_2026-09-14/live_factory_app_52k_raw.bin` | Earlier raw extraction. |
 | `factory_app_1302_52k_patched.bin` | `vehicle_live_2026-09-14/live_factory_app_52k_reconstructed.bin` | Same 2-word-only patch limitation as above; superseded by the 100%-complete (573/573 word) reconstruction. |
 | `factory_full_64k.bin` | `vehicle_live_2026-09-14/live_factory_bootloader_12k_raw.bin` + `live_factory_app_52k_raw.bin` | Combined dump from the earlier pass; both halves individually superseded. |

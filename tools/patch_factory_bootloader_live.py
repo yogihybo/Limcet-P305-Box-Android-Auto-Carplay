@@ -26,7 +26,7 @@ FACTORY_PATCH_MAP = {
     # --- Block 1: CMSIS Intrinsics, Exception Loops & Clocks (0x08000200 - 0x08000234) ---
     0x08000200: (0x47708808, "msr primask, r0 / bx lr (__set_PRIMASK completion)"),
     0x08000204: (0x4770BA40, "rev16 r0, r0 / bx lr (__REV16 helper)"),
-    # REVISED 2026-09-14, v3 (docs/BOOTLOADER_HANG_TRACE_2026-09-14.md sections
+    # REVISED 2026-09-14, v3 (docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md sections
     # 6-11): the original guess (4 more "nop; b ." trap-stub copies) hardware-
     # tested as a real, reproducible permanent hang.
     #
@@ -75,7 +75,7 @@ FACTORY_PATCH_MAP = {
     # the intended "orr.w r0,r0,#0x10000". The correct packed 32-bit word
     # for that instruction (opcode halfword 0xF440 at the LOWER address,
     # operand halfword 0x3080 at +2) is 0x3080F440. Round-trip verified via
-    # Capstone (see docs/BOOTLOADER_HANG_TRACE_2026-09-14.md section 8) --
+    # Capstone (see docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md section 8) --
     # this is a confirmed encoding-order bug in the original guess, not a
     # new guess of our own.
     0x08000234: (0x3080F440, "orr.w r0, r0, #0x10000 (SystemInit RCC_CR_HSEON enable)"),
@@ -245,7 +245,7 @@ FACTORY_PATCH_MAP = {
     0x08001E34: (0x46087148, "strb r0, [r1, #5] / mov r0, r1 (Store running checksum)"),
 
     # --- Block 16: Keil Scatter-Load Table & Initialized .data (0x08002000 - 0x08002034) ---
-    # REVISED 2026-09-14 (docs/BOOTLOADER_HANG_TRACE_2026-09-14.md section 22):
+    # REVISED 2026-09-14 (docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md section 22):
     # the original guess (0x08000199, "the absolute address of
     # __scatterload_copy") was based on a wrong theory of this table's
     # encoding. Hardware single-step tracing proved this table uses ARM

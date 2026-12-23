@@ -5,7 +5,7 @@
  * Port of the stock 3.4.0 vendor driver (ark1680_ts.ko) to 4.19, based on
  * static disassembly of the compiled module plus the board-file resource
  * registration recovered from the stock vmlinux — see
- * docs/ARK1680_TS_REVERSE_ENGINEERING.md for the full derivation. Register
+ * docs/reference/ARK1680_TS_REVERSE_ENGINEERING.md for the full derivation. Register
  * offsets, the init sequence, the 4-sample median coordinate filter, and
  * the input event protocol below are a faithful reproduction of that
  * disassembly. Not yet hardware-tested.
@@ -214,7 +214,7 @@ static irqreturn_t ark1680_ts_interrupt(int irq, void *dev_id)
  * per-IRQ. Added after v7 hardware testing showed SYS clken/padcfg
  * reading back as 0xffffffff (bus-fault pattern) post-setup, to isolate
  * exactly which write in the sequence causes it — see
- * docs/ARK1680_TS_REVERSE_ENGINEERING.md "Hardware-tested".
+ * docs/reference/ARK1680_TS_REVERSE_ENGINEERING.md "Hardware-tested".
  */
 static void ark1680_ts_trace(struct ark1680_ts *ts, const char *step)
 {

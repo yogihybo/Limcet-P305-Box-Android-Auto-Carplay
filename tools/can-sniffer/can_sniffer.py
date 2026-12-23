@@ -2,7 +2,7 @@
 """
 Real-time CAN1 sniffer for the Prado companion STM32F105, driven entirely
 over SWD via OpenOCD's Tcl RPC -- no application/bootloader code execution
-involved. See docs/MCU_CAN_BUS_SWD_SNIFFING_PLAN.md for the full rationale
+involved. See docs/mcu/MCU_CAN_BUS_SWD_SNIFFING_PLAN.md for the full rationale
 and manual (mww/mdw) equivalent of every step this script automates.
 
 Why this exists: manually typing individual `mdw` commands into the OpenOCD
@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/..")
 from openocd import OpenOcd  # tools/openocd.py
 
 # --- Real register addresses, computed from hardware/MCU/source/include/stm32f105.h's
-# own CAN_TypeDef layout -- see docs/MCU_CAN_BUS_SWD_SNIFFING_PLAN.md for the
+# own CAN_TypeDef layout -- see docs/mcu/MCU_CAN_BUS_SWD_SNIFFING_PLAN.md for the
 # full derivation of the sFilterRegister offset in particular. ---
 
 RCC_APB1ENR = 0x4002101C

@@ -24,7 +24,7 @@ index aee785b..fdded27 100644
 +      * CSTF_INTERNAL, which GAL's pool doesn't declare), leaving
 +      * everything else (window/backing-store surfaces) free to use
 +      * GAL acceleration normally -- see
-+      * docs/DEVICE_TEST_CHECKLIST_2026-07-18.md for the full trace. */
++      * docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md for the full trace. */
 +     description->surface_caps = DSCAPS_SYSTEMONLY;
 +
       /* set name */

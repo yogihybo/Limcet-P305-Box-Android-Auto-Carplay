@@ -4,7 +4,7 @@
 #define FLASH_KEY2 0xCDEF89ABUL
 
 /* 128-byte de-obfuscation table confirmed byte-for-byte from factory
- * bootloader flash at 0x08001F72 (docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md §28/§35).
+ * bootloader flash at 0x08001F72 (docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md §28/§35).
  * Transform formula: flash[i] = (~wire[i] + T[i % 128]) & 0xFF */
 static const uint8_t g_deobfuscation_table[BLOCK_PAYLOAD_SIZE] = {
     0x78, 0xF8, 0x79, 0xF9, 0x7A, 0xFA, 0x7B, 0xFB, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88,

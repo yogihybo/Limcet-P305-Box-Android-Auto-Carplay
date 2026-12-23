@@ -10,7 +10,7 @@
 //
 // NOT YET hardware-tested as an LVGL input source -- built directly
 // against the protocol capture/analysis in mcu_input.h and
-// docs/MCU_ADAPTERS.md.
+// docs/archive/MCU_ADAPTERS.md.
 //
 // 2026-08-15: also the single point that decides where physical knob
 // events go -- local LVGL group navigation (the default, every screen

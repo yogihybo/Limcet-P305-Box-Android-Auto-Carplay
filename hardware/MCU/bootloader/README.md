@@ -69,7 +69,7 @@ flash-dump, or diagnostic-readback function anywhere in this source --
 nothing else. Structurally, this matches the real, disassembly-
 confirmed one-way push flow this project traced on the SoC side
 (`libMcuCenter.so`'s `sendYModemDatas()`/`onSendUpdateReadyTimer()` --
-see `docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md`'s `CMD 0xE1` section):
+see `docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md`'s `CMD 0xE1` section):
 Linux only ever sends firmware blocks, never asks for anything back.
 
 The `0x20004004`/`0x5555AAAA` magic pair here is a real match for what
@@ -100,7 +100,7 @@ change rather than this one. That app-side `CMD 0x90` was later
 checked directly against this device's real `can_app.bin` and 4 other
 real reference firmware images this project holds -- confirmed absent
 from all 5 -- and removed from the clean-room application source as a
-proven fabrication (`docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md`, "CMD
+proven fabrication (`docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md`, "CMD
 0x90 -- disproven" section).
 
 This bootloader was re-audited on 2026-08-30 specifically to check
@@ -130,7 +130,7 @@ runs, cross-referenced against real literal-pool data in the
 application firmware, with the one confirmed artifact word
 root-caused to a real Cortex-M `INVSTATE` fault rather than
 fabrication. See `hardware/MCU/live_dumps/README.md` and
-`docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md` sections 5-6 for the full
+`docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md` sections 5-6 for the full
 verification methodology and scope limits (not every byte has been
 independently cross-referenced).
 
@@ -141,7 +141,7 @@ real vendor bootloader's behavior. Disassembly of the real dump has
 already surfaced concrete, confirmed divergences (application base
 address, the `flash_unlock()` LOCK-bit guard) that have been corrected
 in this directory's source; others remain open. See the MCU bootloader
-bring-up plan and `docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md` for current
+bring-up plan and `docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md` for current
 status before assuming this clean-room implementation matches real
 hardware behavior in any area not explicitly marked as disassembly-verified.
 

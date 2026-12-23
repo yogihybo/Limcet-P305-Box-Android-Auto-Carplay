@@ -124,7 +124,7 @@ def test_audio_video_relay_truth_table():
     print("\n" + "=" * 76)
     print(" [TEST D] Audio & Video Hardware Relay Truth Table (PC13 / PC2)")
     print("=" * 76)
-    # Traced in docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md Section 30.3 & 30.5:
+    # Traced in docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md Section 30.3 & 30.5:
     # PC13 and PC2 control OEM bypass vs Aftermarket ArkMicro:
     # State 2: OEM Mode (relay unenergized, Toyota OEM screen and OEM audio routed)
     # State 3: Aftermarket Mode (relay energized, ArkMicro display and audio routed)

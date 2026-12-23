@@ -9,7 +9,7 @@
 # negotiate standard Bluetooth HCI over /dev/ttyHS1 when driven by the
 # kernel's own H5 3-wire line discipline, or does blueware's AT-command
 # protocol turn out to be load-bearing at the wire level after all?
-# See docs/BLUEZ_AND_KERNEL_BLUETOOTH_HANDOFF.md for the full
+# See docs/reference/BLUEZ_AND_KERNEL_BLUETOOTH.md for the full
 # investigation this answers.
 #
 # Requires CONFIG_BT=y, CONFIG_BT_HCIUART=y, CONFIG_BT_HCIUART_3WIRE=y
@@ -66,7 +66,7 @@ esac
 # port 2345 instead of running it directly, so a host gdb-multiarch can
 # attach and catch the fc17/fc20 h5_post_hci_cc race live -- static
 # reading confirmed the *shape* of the bug reproduces consistently
-# (docs/BLUEZ_AND_KERNEL_BLUETOOTH_HANDOFF.md's own investigation) but
+# (docs/reference/BLUEZ_AND_KERNEL_BLUETOOTH.md's own investigation) but
 # left an unresolved contradiction (h5_post_hci_cc should only be
 # reachable when link_estab_state==H5_HCI_RESET, which should not be
 # the state at that point per the code's own logic) that only live

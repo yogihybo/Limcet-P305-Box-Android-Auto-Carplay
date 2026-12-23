@@ -90,7 +90,7 @@ namespace {
 // kernel's own "brightness" sysfs node, but the Linux backlight class
 // convention (confirmed applicable here: drivers/video/backlight/
 // pwm_bl.c IS built for this kernel per CONFIG_BACKLIGHT_PWM=y, and
-// docs/logs/directfb_strace.txt shows a real userspace process walking
+// docs/archive/logs/directfb_strace.txt shows a real userspace process walking
 // /sys/class/backlight/backlight/ using the standard sysfs class
 // enumeration -- a real, active backlight class device on this
 // hardware, not a vendor-custom path) scales "brightness" against a

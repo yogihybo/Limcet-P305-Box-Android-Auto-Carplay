@@ -33,7 +33,7 @@ ALSA, single card: `card0` (`ARK-SDDAC`).
 
 Native Linux BlueZ 5.66 over kernel `hci0` (`rtk_hciattach` 3-wire UART
 H5 @ 1.5 Mbps on `/dev/ttyHS1`, GPIO 91 reset). See
-[`../../docs/BLUEZ_AND_KERNEL_BLUETOOTH_HANDOFF.md`](../../docs/BLUEZ_AND_KERNEL_BLUETOOTH_HANDOFF.md)
+[`../../docs/reference/BLUEZ_AND_KERNEL_BLUETOOTH.md`](../../docs/reference/BLUEZ_AND_KERNEL_BLUETOOTH.md)
 for the D-Bus integration architecture.
 
 ## Reversing camera
@@ -99,7 +99,7 @@ signal, steering-wheel controls).
 ## Settings / config files
 
 Real vendor config surface (`.ini`) is reverse-engineered in
-`docs/1.10_SETTINGS_REFERENCE.md` (main repo) — full field reference
+`docs/reference/SETTINGS_REFERENCE.md` (main repo) — full field reference
 for `MsnProductInfo.ini`/`FactoryConfig.ini`. Live/provisioned settings
 load from `/msnprofile/`; per-boot overridable state lives in
 `/data/msncfg/Setting.config` once provisioned. This app's settings

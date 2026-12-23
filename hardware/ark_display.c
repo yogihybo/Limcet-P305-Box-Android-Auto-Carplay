@@ -3,8 +3,8 @@
  * Minimal /dev/ark_display misc device — implements just enough of the
  * stock 3.4.0 "ark_display_drv" ioctl interface to unblock userspace.
  *
- * Root-cause chain (see docs/ARK1680_TS_REVERSE_ENGINEERING.md and
- * docs/MSNCOREAPP_DECONSTRUCTION.md-adjacent investigation): MsnCoreApp's
+ * Root-cause chain (see docs/reference/ARK1680_TS_REVERSE_ENGINEERING.md and
+ * docs/reference/UI_AND_APP_ANALYSIS.md-adjacent investigation): MsnCoreApp's
  * first substantive action in onFirstInit() is
  * arkapi_get_screen_info() (libarkcmn.so), which opens /dev/ark_display
  * and does ioctl(fd, 0xc004a01d, &info) — a vendor-specific "get screen
@@ -28,16 +28,16 @@
  *   cmd    = 0xc004a01d  =>  _IOWR(0xa0 [ARKDISP_IOCTL_BASE], 29, <20 bytes>)
  *   reply  = 5 x u32, read from the kernel's `screeninfo_param` global
  *            (the same 120-byte runtime struct already identified in
- *            docs/boot_experiment_log.md's GT911/LCD-timing work,
+ *            docs/archive/boot_experiment_log.md's GT911/LCD-timing work,
  *            populated at boot by screen_id_setup() from screens[g_screen_id])
  *
  * `arkapi_get_screen_info()`'s own validity check only inspects the
  * *first* word (must be 0-7 — the screen id, matching
- * docs/SCREEN.md's `screen=N` bootarg / arkdata `ScreenId=0` for this
+ * docs/reference/DISPLAY_SUBSYSTEM.md's `screen=N` bootarg / arkdata `ScreenId=0` for this
  * unit) — that's the field that actually matters for unblocking
  * MsnCoreApp's success path. The other four words are best-effort
  * width/height/mmWidth/mmHeight for an 800x480, ~5.5" panel (matches
- * docs/SCREEN.md's `ScreenId=0` entry and the original bootlog-v6
+ * docs/reference/DISPLAY_SUBSYSTEM.md's `ScreenId=0` entry and the original bootlog-v6
  * review's "real Prado is ~5.5in, stock logged QSize(120,72)"
  * reference) — field order not confirmed byte-exact against stock,
  * revisit if MsnFirstInit's computed QSize still looks wrong.
@@ -110,7 +110,7 @@ struct ark_disp_vde_cfg_arg {
 	__u32 contrast;
 };
 
-/* ScreenId=0, 800x480 RGB888, ~5.5" -- see docs/SCREEN.md */
+/* ScreenId=0, 800x480 RGB888, ~5.5" -- see docs/reference/DISPLAY_SUBSYSTEM.md */
 static const struct ark_screen_info ark_display_screen0 = {
 	.screen_id  = 0,
 	.width_px   = 800,

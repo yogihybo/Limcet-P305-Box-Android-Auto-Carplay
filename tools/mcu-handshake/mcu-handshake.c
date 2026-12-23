@@ -56,8 +56,8 @@
  * genuinely expects an ACK we haven't found yet, that's an open item,
  * not something to guess at again.
  *
- * 4. 2026-07-22: found via strace (docs/logs/directfb_strace.txt, see
- *    docs/MCU_ADAPTERS.md's "/dev/ttyS2" section) that MsnCoreApp also
+ * 4. 2026-07-22: found via strace (docs/archive/logs/directfb_strace.txt, see
+ *    docs/archive/MCU_ADAPTERS.md's "/dev/ttyS2" section) that MsnCoreApp also
  *    opens a SECOND, separate serial port -- /dev/ttyS2 at 4800 baud --
  *    and writes real frames using the 0xFA...0xAF format this tool used
  *    to build (see point 2 above) before it was corrected: that framing
@@ -72,7 +72,7 @@
  *    both captures above, byte-exact. What's physically on the other end
  *    of ttyS2 is NOT yet known (not MCUAdapter_BoxP300 -- that's
  *    confirmed 38400 baud on ttyHS0 -- likely a separate peripheral, see
- *    docs/MCU_ADAPTERS.md). --ttys2 mode below replays the two known
+ *    docs/archive/MCU_ADAPTERS.md). --ttys2 mode below replays the two known
  *    frames and listens for more, using this confirmed encode/decode.
  */
 #include <stdio.h>
@@ -91,7 +91,7 @@
 #define DEFAULT_BAUD 38400
 
 /* /dev/ttyS2's real, live-confirmed baud (2026-07-22, from strace --
- * see docs/MCU_ADAPTERS.md's "/dev/ttyS2" section and the note above). */
+ * see docs/archive/MCU_ADAPTERS.md's "/dev/ttyS2" section and the note above). */
 #define TTYS2_DEFAULT_PORT "/dev/ttyS2"
 #define TTYS2_BAUD 4800
 
@@ -299,7 +299,7 @@ void send_mcu_frame(int fd, unsigned char cmd, const unsigned char *payload,
  *    thorough trace -- kept here only as the byte values already
  *    proven to work, not as a re-verified provenance claim.
  * All three traced from MCUAdapter_BoxP300 in libMcuCenter.so --
- * see tools/mcu-handshake/README.md and docs/MCU_COMMAND_REFERENCE.md
+ * see tools/mcu-handshake/README.md and docs/mcu/MCU_COMMAND_REFERENCE.md
  * for full detail. `cmd=0x85` was sent here too until 2026-09-02:
  * exhaustively confirmed that session that no code anywhere in
  * MCUAdapter_BoxP300 or the shared MCUAdapter base class ever sends
@@ -393,7 +393,7 @@ int read_mcu_frame(int fd, unsigned char *out_cmd, unsigned char *out_payload,
     return 1;
 }
 
-/* Labels below match docs/MCU_COMMAND_REFERENCE.md's MCU->SoC table --
+/* Labels below match docs/mcu/MCU_COMMAND_REFERENCE.md's MCU->SoC table --
  * CORRECTED 2026-09-03: this function previously mislabeled cmd=0x04
  * as "Steering Wheel Angle" (it's real parking-radar telemetry --
  * transRadarLevel; the real steering-angle command is 0x0A, added
@@ -438,7 +438,7 @@ void log_frame(unsigned char cmd, const unsigned char *payload, unsigned char le
          * genuine repeated reverse-gear engage/disengage later in the
          * same session. Transient/edge behavior, not a held state -- 0x15
          * appears once per transition then reverts to 0x11. See
-         * docs/MCU_COMMAND_REFERENCE.md's reverse-gear-conflict table. */
+         * docs/mcu/MCU_COMMAND_REFERENCE.md's reverse-gear-conflict table. */
         printf("[+] CMD 0x01 (Headlights/Reverse-Gear Status): bit1(headlights)=%s bit2(reverse-adjacent)=%s -- %s\n",
                (payload[0] & 0x02) ? "ON" : "OFF",
                (payload[0] & 0x04) ? "PULSE" : "off", sp);
@@ -486,7 +486,7 @@ void listen_forever(int fd, int verbose) {
 
 /* ---- /dev/ttyS2 (0xFA...0xAF format) probing --------------------------
  * Separate protocol from ttyHS0's [0x2E] frames above -- see the
- * top-of-file 2026-07-22 note and docs/MCU_ADAPTERS.md's "/dev/ttyS2"
+ * top-of-file 2026-07-22 note and docs/archive/MCU_ADAPTERS.md's "/dev/ttyS2"
  * section. Frame: [0xFA][arg1][arg2][arg3][len][payload...][chk][0xAF].
  * We don't know the semantic meaning of arg1/arg2/arg3 or what's on the
  * other end -- this just replays the two frames confirmed live off the
@@ -776,7 +776,7 @@ int main(int argc, char **argv) {
 
         ts_prefix(stdout);
         printf("[*] --ttys2: opening %s at %d baud (separate protocol from ttyHS0, "
-               "see docs/MCU_ADAPTERS.md)...\n", port, baud);
+               "see docs/archive/MCU_ADAPTERS.md)...\n", port, baud);
         int fd = open(port, O_RDWR | O_NOCTTY | O_NDELAY);
         if (fd < 0) {
             ts_prefix(stderr);

@@ -31,7 +31,7 @@
  * (drivers/soc/arkmicro/memalloc.h) and its fixed-size copy_from_user,
  * then mmap() using the returned bus address as the file offset.
  * /tmp/dev/memalloc itself is a real, already hardware-confirmed-
- * working device node (see docs/DEVICE_TEST_CHECKLIST_2026-07-18.md,
+ * working device node (see docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md,
  * 2026-07-20 fix) -- this tool only needs it for staging the input
  * bitstream, not for the decoder's own internal hardware context,
  * which H264DecInit sets up independently.

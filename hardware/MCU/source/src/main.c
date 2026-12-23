@@ -126,7 +126,7 @@ static void gpio_hardware_init(void) {
      * mask 0x4000 = pin 14) plus this project's own earlier LIVE HARDWARE
      * finding (connecting SWD halts the CPU before this pin's boot-time
      * release call runs, holding the whole SoC in reset -- see
-     * docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md's "CRITICAL SAFETY FINDING")
+     * docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md's "CRITICAL SAFETY FINDING")
      * both independently confirm GPIOB Pin 14 is the real reset-release pin,
      * not GPIOC Pin 13.
      *
@@ -161,8 +161,8 @@ static void gpio_hardware_init(void) {
      * same boot-time hardware-init sequence this function reimplements
      * (0x080056C0, confirmed this session), then releases it later via a
      * main-loop-polled condition -- also reachable from CMD 0xA0 id=0x11
-     * (see docs/historical/1.3.1_MCU_FIRMWARE_DECOMPILATION.md's "Camera Type / Video
-     * Relay Multiplexer" claim and docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md's
+     * (see docs/archive/MCU_FIRMWARE_DECOMPILATION.md's "Camera Type / Video
+     * Relay Multiplexer" claim and docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md's
      * discussion of it -- plausible given the structural match, but that
      * doc's adjacent id=0x0d "camera" claim is independently falsified, so
      * this is not re-confirmed, just no longer blocked by the reset

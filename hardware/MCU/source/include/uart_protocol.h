@@ -9,7 +9,7 @@
 
 /* Outbound Command Codes (MCU -> SoC)
  *
- * Canonical mapping per docs/MCU_COMMAND_REFERENCE.md and verified
+ * Canonical mapping per docs/mcu/MCU_COMMAND_REFERENCE.md and verified
  * live hardware traces. */
 #define MCU_CMD_ILLUMINATION_STATUS 0x01 /* Vehicle illumination & gear status broadcast (len=6).
                                           * payload[0] bit 1 (0x02): Headlights ON/OFF (0x13=ON, 0x11=OFF).
@@ -77,7 +77,7 @@
                                         * Real firmware's handler at 0x080087A1 loads a
                                         * literal 0x40004800 (real STM32F105 USART3 base)
                                         * on its call path -- confirmed via disassembly this
-                                        * session, see docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md.
+                                        * session, see docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md.
                                         * That same call path also confirmed USART3's real
                                         * TX/RX pins (PB10/PB11, standard no-remap mapping)
                                         * via a {0xc00,...} GPIO-config struct. Baud rate was
@@ -103,7 +103,7 @@
  * plus 4 other real DCn32-family firmware variants -- 0x90 appears in
  * NONE of them. This would have been a real, working arbitrary-memory-
  * read primitive (RDP-bypass/full-flash-dump vector) had it existed;
- * it never did. See docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md's "CMD 0x90
+ * it never did. See docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md's "CMD 0x90
  * -- disproven" section for the full multi-firmware trace. */
 #define SOC_CMD_SYNC_SETTINGS   0xA0  /* UI settings sync */
 #define SOC_CMD_REBOOT_BOOTLDR  0xE1  /* Enter bootloader for update */
@@ -120,7 +120,7 @@ typedef struct {
 } UartPacket;
 
 /* CMD 0xA0 settings struct fields -- names/offsets follow the real firmware's confirmed
- * struct at SRAM 0x200001D8 (see docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md, "CMD 0xA0 dispatch
+ * struct at SRAM 0x200001D8 (see docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md, "CMD 0xA0 dispatch
  * is a genuine TBB jump table"). Only id=0x00, 0x09, 0x0b have a real GPIO effect traced to
  * a physical pin here; the rest are stored for protocol compatibility with the real 18-entry
  * table but have no confirmed hardware action yet -- ids 0x01-0x06 and 0x0e are genuinely

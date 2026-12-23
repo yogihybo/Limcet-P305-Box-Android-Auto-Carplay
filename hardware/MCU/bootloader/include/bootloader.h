@@ -4,7 +4,7 @@
 #include "stm32f105.h"
 
 /* Memory Map Constants
- * Confirmed via disassembly of factory bootloader (docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md)
+ * Confirmed via disassembly of factory bootloader (docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md)
  * 0x08000000 - 0x080027FF: Bootloader code/data (10 KB)
  * 0x08002800 - 0x08002FFF: Interrupted-update flag page (2 KB, Page 5)
  * 0x08003000 - 0x080037FF: Application vector table base (Page 6)
@@ -41,7 +41,7 @@
 #define MAX_UPDATE_BLOCKS       ((APP_FLASH_END + 1UL - APP_FLASH_BASE) / BLOCK_PAYLOAD_SIZE)  /* 928 */
 
 /* Update-mode timing, measured on the bench against the factory bootloader
- * (docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md section 38). */
+ * (docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md section 38). */
 #define HEADER_PROMPT_MS        7000UL    /* E2 00 every 7.0 s while no E1 arrives */
 #define HEADER_GIVE_UP_MS       358000UL  /* then gives up, clears the request, resets */
 #define BLOCK_IDLE_MS           19600UL   /* re-request (E2 01 / E4) after 19.6 s of silence */

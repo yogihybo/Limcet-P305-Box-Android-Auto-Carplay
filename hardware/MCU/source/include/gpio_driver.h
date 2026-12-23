@@ -28,7 +28,7 @@
                                           * corrects an earlier clean-room implementation that
                                           * wrongly drove GPIOB Pin 6 as an output here (which
                                           * also collided with touch_driver.c's I2C1 SCL use of
-                                          * that same pin -- see docs/BOOTLOADER_HANG_TRACE_2026-09-14.md
+                                          * that same pin -- see docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md
                                           * section 28). Pin polarity not independently confirmed
                                           * from disassembly alone; configured floating rather
                                           * than guessing a pull direction. */

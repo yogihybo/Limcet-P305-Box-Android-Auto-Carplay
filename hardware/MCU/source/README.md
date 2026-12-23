@@ -35,7 +35,7 @@ unprotected reference binary (`hardware/MCU/can_app.bin`, RDP-locked on
 the actual chip but freely readable as a file) replaced most of the
 guesswork with confirmed real behavior -- and found and fixed several
 real errors along the way (a wrong SoC-reset pin, fabricated CAN IDs, a
-misattributed GPIO relay). **`docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md` is
+misattributed GPIO relay). **`docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md` is
 the authoritative, continuously-updated record of every finding** --
 read it before trusting any specific address/pin/command claim in this
 source's own comments, which may lag behind the latest correction.
@@ -62,7 +62,7 @@ Headline real findings, each with much more detail in that doc:
   from CAN. Still different from the factory: the Task 5 camera relay
   outputs (PC12/PB8 on reverse in factory-camera mode; PC15/PC10/PA15 for
   IDs `0x0F`/`0x10`), and ID `0x09`'s PB9 wired reverse input. See
-  `docs/MCU_COMMAND_REFERENCE.md`'s "Prado MCU: ground truth" section.
+  `docs/mcu/MCU_COMMAND_REFERENCE.md`'s "Prado MCU: ground truth" section.
 - **The full real `CMD 0xA0` settings list was cross-referenced against
   the actual stock vendor app** (`MCUAdapter_BoxP300` in
   `usr/lib/libMcuCenter.so`) -- every populated item index matched to its
@@ -75,7 +75,7 @@ Headline real findings, each with much more detail in that doc:
   dispatch tables. Real, confirmed values exist (see "Customizing
   Vehicle CAN Codes" below) but are themselves only as trustworthy as the
   real firmware's own built-in vehicle-profile guess, not an independent
-  Prado-specific capture -- `docs/MCU_CAN_BUS_SWD_SNIFFING_PLAN.md` and
+  Prado-specific capture -- `docs/mcu/MCU_CAN_BUS_SWD_SNIFFING_PLAN.md` and
   `tools/can-sniffer/` exist to get a real one.
 - **The full `CMD 0xA0` settings-list (all 18 ids) was fully traced and
   resolved**, using Ghidra (headless, real decompilation) once manual
@@ -95,7 +95,7 @@ Headline real findings, each with much more detail in that doc:
   own `custom_ui` toggles are wired against the value-options/wire-
   protocol path (the one that actually reaches the MCU), not the stock
   UI's own label, since the label is the one shown to be unreliable. See
-  `docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md`'s "COMPLETE: full settings-name
+  `docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md`'s "COMPLETE: full settings-name
   resolution via Ghidra" section for the full trace and the complete
   18-id table.
 - **`CMD 0x90` ("Diagnostic Flash/SRAM readback") never existed and has
@@ -107,7 +107,7 @@ Headline real findings, each with much more detail in that doc:
   loop, read straight out of the binary) plus 4 other real DCn32-family
   firmware variants, including a cross-vendor Acura build with a
   genuinely different 7-entry table -- `0x90` appears in none of them.
-  See `docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md`'s "CMD 0x90 -- disproven"
+  See `docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md`'s "CMD 0x90 -- disproven"
   section for the full multi-firmware trace.
 
 ---

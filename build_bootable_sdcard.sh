@@ -6,7 +6,7 @@
 # NAND flash update tool instead.
 #
 # CONFIRMED ON REAL HARDWARE to interrupt boot and drop to a U-Boot prompt —
-# see docs/UBOOT_SDBOOT_INVESTIGATION.md §8 and experimental_sdboot/README.md.
+# see docs/reference/UBOOT_REVERSE_ENGINEERING.md §8 and experimental_sdboot/README.md.
 # The U-Boot patch (env patch + NAND-offset redirect, always applied
 # together — the patch alone with a valid env has no effect) gets you to an
 # interactive U-Boot prompt; it does not auto-continue to a full boot. From
@@ -46,7 +46,7 @@
 #   --reloc-env        When patching the stock U-Boot (requires --no-new-uboot),
 #                      RELOCATE the compiled-in default env via build_tools/patch_uboot_env.py
 #                      so a full SD-boot command AUTO-boots. ON by default. See
-#                      docs/UBOOT_SDBOOT_INVESTIGATION.md §10.
+#                      docs/reference/UBOOT_REVERSE_ENGINEERING.md §10.
 #   --no-reloc-env     Fall back to the sdscript patch that only drops to a
 #                      U-Boot prompt (hardware-confirmed) instead of auto-booting.
 #   --root DEVICE      Root device for the generated uEnv.txt bootargs (default: /dev/mmcblk0p2)
@@ -194,15 +194,15 @@ PATCH_UBOOT=false                             # run build_tools/patch_uboot.py o
 # env (build_tools/patch_uboot_env.py) into free image space so a full SD-boot command fits
 # and AUTO-boots, rather than the sdscript patch that only drops to a prompt.
 # ON by default; pass --no-reloc-env to fall back to the prompt-drop patch.
-# Static-verified, not yet hardware-tested — see docs/UBOOT_SDBOOT_INVESTIGATION.md §10.
+# Static-verified, not yet hardware-tested — see docs/reference/UBOOT_REVERSE_ENGINEERING.md §10.
 RELOC_ENV=true
 ROOT_DEV="/dev/mmcblk0p2"                     # root= in the generated uEnv.txt (matches p2 rootfs)
 KERNEL_BIN=""
 BOOTLOGO_RAW="$SCRIPT_DIR/sd_bootable/bootlogo.raw"                               # raw framebuffer (--bootlogo) for p1/bootlogo.raw
 STOCK_UBOOT_BIN="$SCRIPT_DIR/firmware_source/mtd1-mtd2_uboot/uboot.bin"  # for p1/uboot_stock.bin, used by the `bootstock` chainload command
 HYBRID_UBOOT_BIN="$SCRIPT_DIR/sd_bootable/uboot_hybrid.bin"             # for p1/uboot_hybrid.bin, used by the `boothybrid` chainload command
-ARKDATA_INI="$SCRIPT_DIR/sd_bootable/arkdata.ini"  # for p1/arkdata.ini -- real calibrated LCD timing/panel config, dumped from the NAND "arkdata" partition. Without this, ark1668_arkdata_ini.c's fatload always fails: U-Boot's own splash-screen screen_info falls back to compiled defaults, AND (2026-07-19) ft_board_setup() no longer has anything to patch the kernel's DTB display-timings node with either -- see docs/1.7_DISPLAY_SUBSYSTEM.md
-                                                                         # (previously pointed at firmware_source/mtd5_kernel/modules/mtd4_arkdata/arkdata.ini, a path that never existed -- the -f guard below silently skipped copying arkdata.ini on every build. sd_bootable/'s copy is used here, not firmware_source/mtd4_arkdata/'s, because the latter has CRLF line endings and this project has repeatedly hit CRLF-parsing bugs elsewhere in the boot pipeline. 2026-08-01: RgbMode reverted to 0 (BGR) in both copies -- the real, untouched factory NAND dump (firmware_dumps/Prado firmware dump/mtd4_arkdata/extracted/arkdata.ini) has RgbMode=0; a brief, never-hardware-validated experiment on 2026-07-23/24 changed it to 5 and caused a real red/blue swap on the stock UI, see docs/DEVICE_TEST_CHECKLIST_2026-07-18.md section 96.)
+ARKDATA_INI="$SCRIPT_DIR/sd_bootable/arkdata.ini"  # for p1/arkdata.ini -- real calibrated LCD timing/panel config, dumped from the NAND "arkdata" partition. Without this, ark1668_arkdata_ini.c's fatload always fails: U-Boot's own splash-screen screen_info falls back to compiled defaults, AND (2026-07-19) ft_board_setup() no longer has anything to patch the kernel's DTB display-timings node with either -- see docs/reference/DISPLAY_SUBSYSTEM.md
+                                                                         # (previously pointed at firmware_source/mtd5_kernel/modules/mtd4_arkdata/arkdata.ini, a path that never existed -- the -f guard below silently skipped copying arkdata.ini on every build. sd_bootable/'s copy is used here, not firmware_source/mtd4_arkdata/'s, because the latter has CRLF line endings and this project has repeatedly hit CRLF-parsing bugs elsewhere in the boot pipeline. 2026-08-01: RgbMode reverted to 0 (BGR) in both copies -- the real, untouched factory NAND dump (firmware_dumps/Prado firmware dump/mtd4_arkdata/extracted/arkdata.ini) has RgbMode=0; a brief, never-hardware-validated experiment on 2026-07-23/24 changed it to 5 and caused a real red/blue swap on the stock UI, see docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md section 96.)
 DTB_BIN=""
 ROOTFS_DIR=""
 USERDATA_DIR=""
@@ -339,7 +339,7 @@ autodetect() {
     # compiled-in env space, so the raw NAND-dumped uboot.bin (no reserved
     # env buffer) works fine here — unlike the old 'sdboot' preset (~500 B),
     # which needed a real BSP-compiled binary this project doesn't have (see
-    # docs/UBOOT_SDBOOT_INVESTIGATION.md, corrupted/README.md for why).
+    # docs/reference/UBOOT_REVERSE_ENGINEERING.md, corrupted/README.md for why).
     [[ -z "$UBOOT_BIN" && -z "$UBOOT_SRC" ]] && {
         for c in \
             "$SCRIPT_DIR/firmware_source/mtd1-mtd2_uboot/uboot.bin" 
@@ -402,10 +402,10 @@ check_requirements() {
 CONFIG_ITEMS=(
     "use_new_uboot|Install compiled Limcet P305 U-Boot + uEnv|Replaces the stock NAND-dumped UBOOT.BIN on p1 with the freshly compiled Limcet P305 U-Boot. Bypasses patching, and installs UBOOT.BIN, uEnv.txt, and the DTB file on p1.|ON"
     "use_new_kernel|Install compiled Limcet P305 kernel + modules|Replaces the stock NAND kernel on p1 with the freshly compiled zImage.w_dtb from linux-arkmicro/. Also installs the compiled .ko modules into /lib/modules/ on the p2 rootfs, and applies firmware_overlay/ (rcS/profile/wifi_ap.sh/inittab/libGAL.so fixes for 4.19.192 kernel compatibility — see firmware_overlay/README.md). Uses linux-arkmicro/compiled_modules/ auto-detected from build dir|ON"
-    "patch_uboot|Patch binary U-Boot for SD auto-boot (env relocation)|Patches U-Boot and forces the NAND env CRC to fail. By default (--reloc-env) it RELOCATES the compiled-in default env so a full SD-boot command fits and the device AUTO-boots from SD — static-verified, NOT yet hardware-tested (see docs/UBOOT_SDBOOT_INVESTIGATION.md §10). Pass --no-reloc-env for the hardware-confirmed fallback that only drops to an interactive U-Boot prompt (then continue via the README's \"Manual SD Card Boot\").|OFF"
+    "patch_uboot|Patch binary U-Boot for SD auto-boot (env relocation)|Patches U-Boot and forces the NAND env CRC to fail. By default (--reloc-env) it RELOCATES the compiled-in default env so a full SD-boot command fits and the device AUTO-boots from SD — static-verified, NOT yet hardware-tested (see docs/reference/UBOOT_REVERSE_ENGINEERING.md §10). Pass --no-reloc-env for the hardware-confirmed fallback that only drops to an interactive U-Boot prompt (then continue via the README's \"Manual SD Card Boot\").|OFF"
     "redirect_mtd_data|Redirect NAND mtd partitions to SD card (bootlogo, bootanimation, reversingtrack, unicode)|Symlinks bootlogo, bootanimation, reversingtrack, and Unicode font (mtd8-11) to files under /nanddata/ on p2 — if off, the device reads these from whatever is already in NAND instead|ON"
     "include_userdata|Include userdata (p3)|Copies the userdata dir to p3 — if off, p3 is left empty and the app populates /data on first boot|ON"
-    "disable_msncoreapp_autolaunch|Disable MsnCoreApp auto-launch at login|firmware_overlay/etc/profile already ships with 'MsnCoreApp -qws&' commented out (see docs/1.8_ARK1680_TS_REVERSE_ENGINEERING.md) so it doesn't auto-run on every shell login. Turning this OFF re-enables the auto-launch line instead. Run 'start_msn' manually when this is on.|ON"
+    "disable_msncoreapp_autolaunch|Disable MsnCoreApp auto-launch at login|firmware_overlay/etc/profile already ships with 'MsnCoreApp -qws&' commented out (see docs/reference/ARK1680_TS_REVERSE_ENGINEERING.md) so it doesn't auto-run on every shell login. Turning this OFF re-enables the auto-launch line instead. Run 'start_msn' manually when this is on.|ON"
     "install_telnetd|Install passwordless root telnetd (UNAUTHENTICATED — diagnostic only)|Inserts 'mount -t devpts none /dev/pts' + 'busybox telnetd -l /bin/sh &' into rcS right after mdev -s, giving a root shell on port 23 with no login prompt to anything that can reach the device's network (WiFi AP or USB-NCM). Same mechanism validated working on stock firmware via the msn_autocopy payload (see msn_autocopy/README.md for why the devpts mount is required — telnetd fails silently without it). This is a real, if minor, exposure while active on any network the device joins — OFF by default, opt-in only.|OFF"
 )
 
@@ -738,7 +738,7 @@ validate() {
 # default env into free image space (below __bss_start) and repoints it, so the
 # full 'sdboot' preset fits and the device AUTO-boots from SD. --patch-nand-offset
 # always on (forces the NAND env CRC to fail so the relocated default is used).
-# Static-verified, NOT yet hardware-tested — see docs/UBOOT_SDBOOT_INVESTIGATION.md §10.
+# Static-verified, NOT yet hardware-tested — see docs/reference/UBOOT_REVERSE_ENGINEERING.md §10.
 #
 # FALLBACK (--no-reloc-env): build_tools/patch_uboot.py 'sdscript' mode — confirmed on real
 # hardware to interrupt boot and drop to a U-Boot prompt (§8). From there, use
@@ -813,14 +813,14 @@ prepare_uboot() {
     info "Output: $UBOOT_OUT"
     if $RELOC_ENV; then
         info "Relocating compiled-in env for full SD auto-boot (build_tools/patch_uboot_env.py --preset sdboot)"
-        info "Static-verified, NOT yet hardware-tested — see docs/UBOOT_SDBOOT_INVESTIGATION.md §10"
+        info "Static-verified, NOT yet hardware-tested — see docs/reference/UBOOT_REVERSE_ENGINEERING.md §10"
         run python3 "$SCRIPT_DIR/build_tools/patch_uboot_env.py" \
             --non-interactive \
             -i "$UBOOT_SRC" -o "$UBOOT_OUT" \
             --preset sdboot --root "$ROOT_DEV" \
             --patch-nand-offset
     else
-        info "Confirmed on real hardware to drop to a U-Boot prompt — see docs/UBOOT_SDBOOT_INVESTIGATION.md §8"
+        info "Confirmed on real hardware to drop to a U-Boot prompt — see docs/reference/UBOOT_REVERSE_ENGINEERING.md §8"
         run python3 "$SCRIPT_DIR/build_tools/patch_uboot.py" \
             -i "$UBOOT_SRC" -o "$UBOOT_OUT" \
             --mode sdscript --replace-env \
@@ -925,7 +925,7 @@ install_diag_tools() {
 # Busybox applet symlinks — firmware_overlay/busybox-applets.manifest lists
 # every applet path + symlink target for the rebuilt busybox
 # (firmware_overlay/bin/busybox, 2026-07-27, defconfig-based build with
-# ipcs/ipcrm added — see docs/4.2_USERDATA_REVIEW.md or the commit message for
+# ipcs/ipcrm added — see docs/reference/USERDATA_REVIEW.md or the commit message for
 # why). Stored as plain-text data, not real symlinks in the overlay tree,
 # because this repo's working copy sits on a VirtualBox shared folder
 # (vboxsf), which cannot create symlinks at all (`ln -s` fails with
@@ -1336,7 +1336,7 @@ build() {
         bootlogo_label=" + bootlogo.raw"
     fi
     # Boot-stage status variants (bootlogofile command in CONFIG_BOOTCOMMAND
-    # swaps to these mid-boot -- see docs/5.1_UBOOT_REVERSE_ENGINEERING.md §46 /
+    # swaps to these mid-boot -- see docs/reference/UBOOT_REVERSE_ENGINEERING.md §46 /
     # build_tools/generate_boot_status_logos.py). Not exposed via a CLI flag
     # like --bootlogo since they're a fixed pair tied to this specific
     # feature, not an arbitrary user-supplied splash -- always sourced from
@@ -1560,7 +1560,7 @@ build() {
     echo ""
     if $UBOOT_WAS_PATCHED; then
         warn "This U-Boot patch is confirmed to interrupt boot and drop to a prompt"
-        warn "  on real hardware (see docs/UBOOT_SDBOOT_INVESTIGATION.md §8). It does"
+        warn "  on real hardware (see docs/reference/UBOOT_REVERSE_ENGINEERING.md §8). It does"
         warn "  not auto-continue to a full boot — use the README's \"Manual SD Card"
         warn "  Boot\" section to type the boot commands by hand at that prompt."
     fi

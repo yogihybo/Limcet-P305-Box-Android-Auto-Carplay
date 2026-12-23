@@ -456,7 +456,7 @@ static bool bitbang_probe_addr(int sda_pin, int scl_pin, uint8_t addr) {
  *
  * Motivation: `/sys/class/gpio/exportN` only lets gpiolib drive a pad's
  * logic level IF that pad's silicon is currently muxed to the GPIO
- * function. A live register read (docs/1.5_AUDIO_SUBSYSTEM_INVESTIGATION.md)
+ * function. A live register read (docs/reference/AUDIO_SUBSYSTEM_INVESTIGATION.md)
  * found pin 9 (BD37033's SDA per this project's own dts AND the
  * independent ark1668_tyw_zksw.dts vendor reference board) parked in
  * LCD function (r7) at rest -- meaning every prior bitbang_probe_addr()
@@ -465,7 +465,7 @@ static bool bitbang_probe_addr(int sda_pin, int scl_pin, uint8_t addr) {
  * register technique (same offsets, same PINCTRL_BASE) to force pin 9
  * into GPIO mode for the duration of a real I2C attempt, then restores
  * it to LCD immediately after -- matching the brief-window approach
- * docs/1.7.2_LCD_PIN_CONFLICT_TEST_PROCEDURE.md already hardware-
+ * docs/archive/LCD_PIN_CONFLICT_TEST_PROCEDURE.md already hardware-
  * confirmed doesn't cause lasting corruption.
  *
  * Register offsets for pins 70/71 (hw i2c0 SCL/SDA) and pin 121 (i2c-

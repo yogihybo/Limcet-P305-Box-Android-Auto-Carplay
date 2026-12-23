@@ -2,14 +2,14 @@
 
 Automated passive listen + basic frame check for the live `/ #` root
 shell — POSIX shell script, same style as `tools/audio-test/` etc. Covers
-`docs/historical/1.3_MCU_ADAPTERS.md`'s MCU link (`/dev/ttyHS0`, confirmed working) and
+`docs/archive/MCU_ADAPTERS.md`'s MCU link (`/dev/ttyHS0`, confirmed working) and
 MSNEry link (`/dev/ttyS2`, real traffic confirmed but the peripheral on
 the other end is still unidentified).
 
 **Passive only** — this script never writes to either port, it only
 reads, following the "prefer software-only observation before any live
 electrical/pin-level test" ground rule used throughout this project's
-driver testing (see `docs/1.1_HARDWARE_AND_SOC_REFERENCE.md`'s "Open items").
+driver testing (see `docs/reference/HARDWARE_AND_SOC_REFERENCE.md`'s "Open items").
 
 ## Usage
 
@@ -21,12 +21,12 @@ driver testing (see `docs/1.1_HARDWARE_AND_SOC_REFERENCE.md`'s "Open items").
 
 1. Kills `MsnCoreApp` (confirmed via `grep -a` on `libMcuCenter.so` to
    hold both `MCUPortName` and `MSNEryPortName` open at runtime — see
-   `1.3_MCU_ADAPTERS.md`'s 2026-07-14 correction). On this project's own
+   `MCU_ADAPTERS.md`'s 2026-07-14 correction). On this project's own
    reconstructed rootfs, `/etc/profile` no longer auto-respawns it
    (fixed 2026-07-14), so this should stay down for the whole run.
 2. `/dev/ttyHS0` — listens at 115200 for 5s, falls back to 38400 if
    silent. If bytes arrive, checks whether the first byte is `0x2E`
-   (the `BoxP300` protocol header sig from `1.3_MCU_ADAPTERS.md`) to
+   (the `BoxP300` protocol header sig from `MCU_ADAPTERS.md`) to
    distinguish a real frame from noise.
 3. `/dev/ttyS2` — tries 115200/9600/19200/38400 in turn (baud
    unconfirmed for this link) until something responds or all four are
@@ -51,5 +51,5 @@ driver testing (see `docs/1.1_HARDWARE_AND_SOC_REFERENCE.md`'s "Open items").
 
 Per this project's boot-log-evidence caveat: this only proves a link is
 electrically live and receiving *something* — it does not validate full
-protocol correctness. Record findings in `docs/boot_experiment_log.md` and
+protocol correctness. Record findings in `docs/archive/boot_experiment_log.md` and
 update `PIN_MASTER_LIST.md`'s hsuart/MSNEry rows.

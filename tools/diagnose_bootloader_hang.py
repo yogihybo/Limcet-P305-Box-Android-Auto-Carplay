@@ -48,7 +48,7 @@ setup and UART init never happen). Sampled 5x over ~4s: identical every time.
    F7FF FF79), not the callee.
 
 5. This lines up with a *pre-existing, independently-documented* red flag:
-   docs/SESSION_HANDOFF_2026-09-13.md's caution section, from a PRIOR
+   docs/archive/SESSION_HANDOFF_2026-09-13.md's caution section, from a PRIOR
    session using an earlier capture, already flagged 0x08000332 by name as
    a "vector corruption... branches into literal pools (INVSTATE
    UsageFault at 0x08000332)". Two different capture attempts, two

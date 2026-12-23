@@ -7,7 +7,7 @@
 //
 // NOT the same thing as core/config_store.h's ConfigStore -- that
 // class specifically mirrors the vendor's own live/factory
-// Setting.config layering (docs/SETTINGS_REFERENCE.md) and is meant
+// Setting.config layering (docs/reference/SETTINGS_REFERENCE.md) and is meant
 // for user-facing device settings (brightness, volume, language).
 // This file is purely internal plumbing (daemon paths, a hardcoded AP
 // password) that this project's own code needs, with no vendor-format

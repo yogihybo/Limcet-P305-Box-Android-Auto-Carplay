@@ -1,7 +1,7 @@
 #!/bin/sh
 # Shell script to load the main MsnCoreApp on GPU-accelerated DirectFB
 # (QWS_DISPLAY=directfb) -- requires the matched-version-pair galcore.ko +
-# libGAL.so (see docs/DEVICE_TEST_CHECKLIST_2026-07-18.md section 1b) and
+# libGAL.so (see docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md section 1b) and
 # the Vivante galcore module loaded (modprobe galcore, already done by rcS).
 # Safe to run from a serial console or ssh session.
 #
@@ -30,7 +30,7 @@ export DFBARGS=module-dir=$DIRECTFB_ROOT/lib/directfb-1.7-4
 # systemonly forces Qt's DirectFB surfaces (including the primary/screen
 # surface) to be allocated from /dev/fb0's own system memory rather than
 # libdirectfb_gal.so's separate GPU pool (gcoSURF_Construct-backed,
-# confirmed via decompile -- see docs/DEVICE_TEST_CHECKLIST_2026-07-18.md
+# confirmed via decompile -- see docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md
 # section 21/22). Without this, pool selection falls through to Qt's
 # unspecified default, which the evidence points to being the actual
 # cause of GPU-rendered content never reaching the real, displayed

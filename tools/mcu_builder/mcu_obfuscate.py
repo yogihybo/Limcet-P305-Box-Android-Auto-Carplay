@@ -4,7 +4,7 @@ Limcet STM32F105 MCU Firmware Obfuscator / De-obfuscator
 Target: Companion MCU firmware (can_app.bin) for Limcet head units.
 
 Matches the authentic factory bootloader de-obfuscation logic (address 0x08001F72)
-documented in docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md (Sections 28 & 35):
+documented in docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md (Sections 28 & 35):
     flash[i] = (~wire[i] + T[i % 128]) & 0xFF
     wire[i]  = ~(flash[i] - T[i % 128]) & 0xFF
 

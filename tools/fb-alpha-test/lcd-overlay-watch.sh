@@ -2,7 +2,7 @@
 # lcd-overlay-watch.sh -- live change-log of which LCDC layer/overlay is
 # enabled and where each layer is pointing, for diagnosing the "red shade
 # flashes on screen when using the input knob" bug (see
-# docs/DEVICE_TEST_CHECKLIST_2026-07-18.md section 1b).
+# docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md section 1b).
 #
 # Background: this SoC's LCDC has 5 real compositing layers (OSD1/2/3 +
 # VIDEO1/2) plus a fallback "back color" fill shown wherever no layer

@@ -182,7 +182,7 @@ static time_t monotonic_seconds(void) {
 /* 2026-09-04: REMOVED sync_system_clock_from_phone() -- real hardware
  * bugs traced every one of its real callers to a data source that was
  * never phone wall-clock time in the first place, confirmed against
- * this project's own docs/CLOCK_SYNC_HANDOFF.md (already concluded
+ * this project's own docs/archive/CLOCK_SYNC_HANDOFF.md (already concluded
  * "the core Android Auto Protocol (AAP) does NOT transmit real
  * wall-clock time from phone to head unit" before this file was
  * written to do exactly that anyway):
@@ -608,7 +608,7 @@ static void handle_control_message(aap_session_t *s, uint16_t msg_id, const uint
             pb_decode(&stream, aap_protobuf_service_control_message_PingRequest_fields, &req);
 
             /* 2026-09-04: real hardware bug -- req.timestamp is NOT the
-             * phone's wall-clock time. docs/CLOCK_SYNC_HANDOFF.md
+             * phone's wall-clock time. docs/archive/CLOCK_SYNC_HANDOFF.md
              * already documents this precisely: PingRequest.timestamp
              * uses SystemClock.elapsedRealtime()/System.nanoTime()
              * (monotonic microseconds since phone BOOT), not an

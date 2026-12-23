@@ -584,7 +584,7 @@ lv_obj_t * create_settings_screen() {
      * re-derived getSetItemValueTexts(0) and found its real strings are
      * "AfterMarket Camera"/"Factory Camera"/"AfterMarket 360"/"Factory
      * 360" -- id=0x00 is consistently, correctly the camera setting by
-     * both name and function (see docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md's
+     * both name and function (see docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md's
      * own correction section). A same-methodology follow-up test found
      * id=0x11 (the "OEM Factory Camera" toggle below) "didn't seem to
      * do anything" on its own -- id=0x00 is the confirmed-working

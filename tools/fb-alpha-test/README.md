@@ -9,7 +9,7 @@ claims via `FBIOGET_VSCREENINFO`.
 
 `MsnCoreApp` shows a red tint on UI elements (icons, anti-aliased/
 alpha-blended widgets) but **not** on the flat opaque background — see
-`docs/1.7_DISPLAY_SUBSYSTEM.md`. A live register test (clearing bit 17 of
+`docs/reference/DISPLAY_SUBSYSTEM.md`. A live register test (clearing bit 17 of
 `ARK1668_LCDC_OSD1_CTL`) turned the *entire* screen green instead of only
 affecting blended elements — ruling out a simple hardware-register fix,
 since any register change is necessarily global to the whole layer, but
@@ -178,6 +178,6 @@ GPU/`galcore` crash class). Qt's LinuxFB path may write genuinely
 semi-transparent pixel data expecting hardware blending to finish the
 job — hardware that this investigation showed doesn't reliably work
 correctly on this silicon regardless of register configuration. See
-`docs/historical/DEVICE_TEST_CHECKLIST_2026-07-18.md` §1b for the full writeup
+`docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md` §1b for the full writeup
 and redirected next steps (now a Qt/userspace investigation, not a
 kernel-driver one).

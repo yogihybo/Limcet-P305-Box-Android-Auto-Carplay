@@ -1,20 +1,20 @@
 /*
  * uart45-probe -- active tester for the real, disassembly-confirmed
  * "0x55 sync byte" handshake protocol found on the STM32's own UART4/
- * UART5 peripherals this session (docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md,
+ * UART5 peripherals this session (docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md,
  * "Broad security sweep" section). That protocol is confirmed real from
  * the MCU firmware side but its physical destination was left
  * undetermined -- it isn't the SoC link (USART2/ttyHS0) or the
  * Bluetooth module (USART3, confirmed via its own peripheral base
  * address), so it goes somewhere else entirely.
  *
- * Real candidate: docs/1.9_KERNEL_REFERENCE.md's own DTS-derived
+ * Real candidate: docs/reference/KERNEL_REFERENCE.md's own DTS-derived
  * hardware map labels the SoC's `&uart3` (`/dev/ttyS2`) as "STM32
  * companion MCU" -- a SEPARATE physical UART link from ttyHS0 (which
  * uses the SoC's `ark-hsuart` peripheral, a different controller
  * family entirely). `/dev/ttyS2` ("MSNEry") is independently confirmed
  * live (real traffic seen) but its peer was never identified
- * (docs/historical/1.3_MCU_ADAPTERS.md, tools/uart-test/). This tool tests the
+ * (docs/archive/MCU_ADAPTERS.md, tools/uart-test/). This tool tests the
  * hypothesis that ttyS2 IS the SoC-side end of the STM32's UART4/UART5.
  *
  * Protocol under test (real, from disassembly, not guessed):

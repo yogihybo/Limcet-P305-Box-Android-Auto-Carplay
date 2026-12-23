@@ -6,8 +6,8 @@ This toolkit provides tools for analyzing, decompiling, patching, and rebuilding
 > - `--preset toyota_prado_150` patches **two** CAN IDs. Only one (the SWC ID,
 >   `0x105 -> 0x3C4`) has real basis in this project's research; the other
 >   (`0x185 -> 0x025`, the reverse/parking-sensor handler) is **unverified** and
->   may conflict with SWC traffic per `docs/1.2_CANBUS.md`. See
->   `docs/historical/1.3.1_MCU_FIRMWARE_DECOMPILATION.md`'s warning banner for the full
+>   may conflict with SWC traffic per `docs/reference/CANBUS.md`. See
+>   `docs/archive/MCU_FIRMWARE_DECOMPILATION.md`'s warning banner for the full
 >   explanation before using this preset.
 > - No image-level checksum/CRC verification is confirmed to exist for
 >   `can_app.bin` — only the runtime UART protocol has one. Keep a copy of the

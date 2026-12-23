@@ -6,7 +6,7 @@
 # or with a stale/corrupt image -- this can leave the head unit's MCU
 # unbootable, holding the ArkMicro SoC in permanent hardware reset (PB14
 # low) until the BOOT0 mask-ROM recovery path in
-# docs/LIVE_VEHICLE_FLASH_AND_RECOVERY_PROTOCOL.md is used.
+# docs/mcu/LIVE_VEHICLE_FLASH_AND_RECOVERY_PROTOCOL.md is used.
 #
 # This wrapper is the only supported way to run that script: it verifies
 # the image before anything touches the target, and requires the operator
@@ -32,7 +32,7 @@ echo " it -- while it is installed in the actual vehicle head unit, not"
 echo " the spare test board."
 echo
 echo " A failed or interrupted flash requires the BOOT0 hard-recovery"
-echo " path in docs/LIVE_VEHICLE_FLASH_AND_RECOVERY_PROTOCOL.md section 6."
+echo " path in docs/mcu/LIVE_VEHICLE_FLASH_AND_RECOVERY_PROTOCOL.md section 6."
 echo "=================================================================="
 echo
 

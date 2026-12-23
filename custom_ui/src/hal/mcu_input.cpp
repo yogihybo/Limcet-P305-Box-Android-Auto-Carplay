@@ -569,7 +569,7 @@ void McuInputHal::run() {
             // CMD 0x12 is demoted to a corroboration-only cross-check:
             // it's separately confirmed to false-trigger from headlights
             // alone with zero gear involvement (see this file's CMD 0x12
-            // branch and docs/MCU_COMMAND_REFERENCE.md's conflict
+            // branch and docs/mcu/MCU_COMMAND_REFERENCE.md's conflict
             // section), so it was never a trustworthy source of truth on
             // its own -- CMD 0x01 doesn't share that failure mode.
             bool reversing = (payload[0] & 0x04) != 0;
@@ -586,7 +586,7 @@ void McuInputHal::run() {
             // verified and correlated only because parking sensors happen
             // to activate around the same time as reversing. Demoted
             // 2026-09-01: no longer touches reverse_gear_ at all. See
-            // docs/MCU_COMMAND_REFERENCE.md's "reverse-gear command
+            // docs/mcu/MCU_COMMAND_REFERENCE.md's "reverse-gear command
             // conflict" section. Kept here only as a no-op placeholder so
             // future work doesn't have to rediscover this dead end.
         } else if (cmd == 0x12 && len >= 1) {
@@ -606,7 +606,7 @@ void McuInputHal::run() {
             // captures, a plain headlights toggle -- all three are real
             // LCD-source switches from the MCU's point of view, this
             // command just reports which one is now active, regardless
-            // of what caused it. See docs/MCU_COMMAND_REFERENCE.md for
+            // of what caused it. See docs/mcu/MCU_COMMAND_REFERENCE.md for
             // the full history of superseded theories on this command.
             //
             // DEMOTED 2026-09-03 as a reverse_gear_ source: CMD 0x01 bit
@@ -645,7 +645,7 @@ void McuInputHal::run() {
                         // Re-assert aftermarket mode (mode=1) on the MCU so its touch
                         // polling task is active (factory firmware's mode byte at 0x2000025A
                         // gates touch polling: mode 1 polls touch, mode 2 disables touch;
-                        // see docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md section 30.4).
+                        // see docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md section 30.4).
                         unsigned char mode1_payload[1] = {0x01};
                         send_mcu_frame(fd_, 0x82, mode1_payload, 1);
                     }
@@ -671,7 +671,7 @@ void McuInputHal::run() {
             unsigned char b7 = payload[4];
 
             // All-zero payload == release/idle, confirmed directly in
-            // the corner-touch capture (docs/MCU_ADAPTERS.md) -- every
+            // the corner-touch capture (docs/archive/MCU_ADAPTERS.md) -- every
             // touch event was bounded by one of these on each side.
             bool released = (b3 == 0 && b4 == 0 && b5 == 0 && b6 == 0 && b7 == 0);
 
@@ -1076,7 +1076,7 @@ void McuInputHal::sync_video_relay(bool oem) {
      * change can persist indefinitely with nothing to give it a fresh
      * edge to correct itself on.
      *
-     * CMD 0x84 (see docs/MCU_COMMAND_REFERENCE.md's own entry) drives
+     * CMD 0x84 (see docs/mcu/MCU_COMMAND_REFERENCE.md's own entry) drives
      * the exact same relay dispatcher via a real, separate,
      * disassembly-confirmed value mapping (0=state0/LVGL/Aftermarket,
      * 3=state1/OEM) with its own gate polarity that's the opposite of
@@ -1098,7 +1098,7 @@ void McuInputHal::sync_video_relay(bool oem) {
      * "Factory Camera"/"AfterMarket 360"/"Factory 360", independently
      * re-derived 2026-09-02 -- id=0x00 is consistently, correctly the
      * camera setting by both name and function, see
-     * docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md's own correction section)
+     * docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md's own correction section)
      * and tested real reverse gear after each toggle, with id=0x11
      * held FIXED throughout to rule out an interaction effect --
      * id=0x00 alone reliably controlled

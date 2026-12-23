@@ -1,0 +1,75 @@
+# Installing the `custom_ui` image
+
+You need a Limcet P305/P306 box, an SD card of 2 GB or more, and a computer with a card reader.
+Nothing on the box's internal flash changes.
+
+## 1. Write the card
+
+Download `prado-custom-ui-VERSION.img.xz` and its `SHA256SUMS` file from the project's
+[Releases page](https://github.com/yogihybo/Limcet-P305-Box-Android-Auto-Carplay/releases), or
+[build them yourself](RELEASING.md).
+
+**Windows or macOS:** open the `.img.xz` file in [balenaEtcher](https://etcher.balena.io/) or
+Raspberry Pi Imager and write it to the card.
+
+**Linux:** find the card's device name with `lsblk` first. `dd` erases whatever you point it at.
+
+```sh
+sha256sum -c prado-custom-ui-VERSION.SHA256SUMS
+xzcat prado-custom-ui-VERSION.img.xz | sudo dd of=/dev/sdX bs=4M status=progress conv=fsync
+```
+
+Use an SD card, not a USB stick: the box's first-stage loader only looks for the bootloader on SD.
+
+## 2. Start it
+
+1. Turn the ignition off and wait for the box to power down.
+2. Put the card in the box and turn the ignition on.
+3. The interface appears after the boot logo.
+
+## 3. Connect a phone
+
+1. Pair the phone with **Prado CustomUI** over Bluetooth.
+2. Accept the Android Auto prompts on the phone. It moves to Wi-Fi by itself.
+
+The Wi-Fi network is `custom_ui_wifi`, password `88888888`. The password is the same on every box,
+so anyone in range can join it. To change it, enable SSH and edit both the hostapd configuration
+and `hal.conf`; they have to match, and the first is on the read-only root filesystem, so for now
+that means building your own image.
+
+CarPlay isn't available in this interface. Remove the card to use it on the stock firmware.
+
+## Going back to stock
+
+Turn the ignition off, remove the card, and turn the ignition on.
+
+If the system fails to start three times in a row without losing power, the bootloader starts the
+stock firmware by itself. Turning the power off resets that count.
+
+## Updating
+
+Write the new image to the card. This erases the card, including settings and Bluetooth pairings.
+
+## SSH access
+
+SSH is off by default. Turn it on under **Settings → System & About → SSH Access**, join
+`custom_ui_wifi`, and connect:
+
+```sh
+ssh root@192.168.43.1      # password: root
+```
+
+The password is the same on every box, so turn SSH off again when you're done. Each box creates
+its own host key the first time it starts, so your computer will warn about a changed key after
+you rewrite the card.
+
+Logs: `/tmp/custom_ui.log` (interface), `/tmp/bluetoothd.log` (Bluetooth), `dmesg` (kernel). They
+are lost at power-off. `/etc/prado-release` says which build is running.
+
+## If it doesn't start
+
+- **The stock interface appears:** the box didn't boot from the card. Reseat it, or write it again
+  and check the checksum.
+- **Nothing appears:** remove the card and confirm stock still starts. The
+  [serial console](DEVICE_GUIDE.md#20-serial-console-recovery--monitoring) (115200 8N1) shows what
+  happened; include its output when you report a problem.

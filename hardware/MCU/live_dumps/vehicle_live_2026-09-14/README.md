@@ -21,7 +21,7 @@ watchdog serviced, all 13 cooperative tasks scheduling. **Never flash this
 (or anything in this project) to the live vehicle unit** — all testing has
 been on the spare board only.
 
-See `docs/BOOTLOADER_HANG_TRACE_2026-09-14.md` for the full, detailed trace
+See `docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md` for the full, detailed trace
 of how the bootloader reconstruction got from a permanent hang to this
 working state, and what each of the 3 real bugs found along the way was.
 
@@ -52,7 +52,7 @@ working state, and what each of the 3 real bugs found along the way was.
 - **SHA-256**: `9dd304f64dae1c3cfa7b248143d0930f34be42ba8311a04122f77b68f5ab6624` (2026-11-14; `.data` scatterload restore `0x0800018C`, prescaler tables, and word-aligned ADC literal `#0x44`; verified running on physical silicon; see `MCU_FIRMWARE_VERIFIED_FINDINGS.md` §37)
 - **Reconstruction tool**: `tools/patch_factory_bootloader_live.py` (113/113 gap words patched)
 - **Real bugs found and fixed along the way** (all with hardware evidence,
-  full detail in `docs/BOOTLOADER_HANG_TRACE_2026-09-14.md`):
+  full detail in `docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md`):
   1. `0x08000234` — halfword-swapped encoding (decoded as garbage instead of
      the intended `orr.w r0,r0,#0x10000`), which broke `SetSysClock()` /
      HSE+PLL lock.
@@ -71,7 +71,7 @@ working state, and what each of the 3 real bugs found along the way was.
 ### 4. Factory Application — Reconstructed, 100% complete, hardware-verified working
 - **File**: `live_factory_app_52k_reconstructed.bin`
 - **SHA-256**: `d5b2d19c2b2348b4a34d3266808c64d06ccc9401f9a409556900b859d992715f` (2026-11-17, findings section 51: 4 misaligned words corrected; was `b5b99a7a...` after the section 48 audit (33 words), `82c2a8e7...` before it and `27bf49bb...` before the `0x0800341C` `SetSysClockTo72` call fix, findings section 46)
-- **2026-11-15 fix**: `0x0800341C` was reconstructed as `0xBD10FEF3` (`bl 0x08003204`), calling `SysTick_Handler` instead of `SetSysClockTo72` (`0x08003310`), leaving the factory app running on 8 MHz HSI with SysTick running 9x slow. Corrected to `0xBD10FF79` (`bl 0x08003310` / `pop {r4, pc}`). See `docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md` section 46.
+- **2026-11-15 fix**: `0x0800341C` was reconstructed as `0xBD10FEF3` (`bl 0x08003204`), calling `SysTick_Handler` instead of `SetSysClockTo72` (`0x08003310`), leaving the factory app running on 8 MHz HSI with SysTick running 9x slow. Corrected to `0xBD10FF79` (`bl 0x08003310` / `pop {r4, pc}`). See `docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md` section 46.
 - **Reconstruction tool**: `tools/patch_factory_app_live.py` (573/573 gap
   words patched — 0 unresolved words remaining in the active code/data range
   `0x08003000`–`0x0800D398`; everything past that is genuinely erased flash).
@@ -84,7 +84,7 @@ working state, and what each of the 3 real bugs found along the way was.
   interrupt to fire (CAN1_RX1) vectored through the bootloader's own
   (mostly-unimplemented) vector table instead of the application's real
   handler, trapping permanently. Fixed by correcting vector 1 to `0x08003599`.
-  See `docs/BOOTLOADER_HANG_TRACE_2026-09-14.md` section 24 for the full
+  See `docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md` section 24 for the full
   trace and the bootloader-side investigation that narrowed this down before
   the exact root cause was found.
 

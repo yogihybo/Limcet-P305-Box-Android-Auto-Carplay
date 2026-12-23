@@ -44,5 +44,5 @@ implemented as background process + `sleep` + `kill` instead.)
 A driver probing cleanly (`dmesg`) is not evidence of correct operation —
 per this project's own standing correction, only steps 2, 4, and 5 (which
 require an actual physical touch and check for a real signal change) count
-as verification. Record findings in `docs/boot_experiment_log.md` and
+as verification. Record findings in `docs/archive/boot_experiment_log.md` and
 update `PIN_MASTER_LIST.md`'s "Resistive touch" row.

@@ -20,7 +20,7 @@ Hardware diagnostic, probing, and testing tool for the **Rohm BD37033FV** 5.1-ch
    * The plain `--scan`/`--sweep` bit-bang paths only drive pin 9 (SDA)
      via `/sys/class/gpio`, which has zero electrical effect if the pad's
      silicon is currently muxed away from GPIO -- and a live register
-     read (`docs/1.5_AUDIO_SUBSYSTEM_INVESTIGATION.md`) found pin 9
+     read (`docs/reference/AUDIO_SUBSYSTEM_INVESTIGATION.md`) found pin 9
      parked in LCD function (`r7`) at rest. These two commands write the
      raw pinmux register directly (same technique as `tools/pin-force/`)
      to force pin 9 (and pin 121) into real GPIO mode for the exact

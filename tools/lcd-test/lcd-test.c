@@ -4,7 +4,7 @@
  * the live root shell, testing the raw kernel framebuffer (/dev/fb0)
  * directly -- no Qt/QWS server involved, so it works even though
  * MsnCoreApp/LCDTest -qws currently segfault (see
- * docs/ARK1680_TS_REVERSE_ENGINEERING.md "MsnCoreApp segfault").
+ * docs/reference/ARK1680_TS_REVERSE_ENGINEERING.md "MsnCoreApp segfault").
  *
  * No arguments, no subcommands -- run it and it dumps /dev/fb0 and
  * /dev/ark_display's reported info to the console, then cycles through
@@ -140,7 +140,7 @@ static int open_fb(int *out_fd, unsigned char **out_mem, struct fb_var_screeninf
 		return -1;
 	}
 	/* Follow the same init step the stock LCDTest/Qt/DirectFB stack takes
-	 * (docs/DISPLAY_SUBSYSTEM.md's 2026-07-16 milestone entry): DirectFB's
+	 * (docs/reference/DISPLAY_SUBSYSTEM.md's 2026-07-16 milestone entry): DirectFB's
 	 * fbdev system module applies its chosen mode via FBIOPUT_VSCREENINFO,
 	 * which is what actually invokes the kernel driver's .fb_set_par hook
 	 * (ark1668_lcdfb_set_par()) -- the function that programs *and enables*

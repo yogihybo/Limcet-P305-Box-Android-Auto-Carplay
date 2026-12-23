@@ -5,7 +5,7 @@ onboard Bluetooth module (Feasycom BW121, Realtek RTL8761BTV silicon)
 via the standard Linux kernel HCI UART driver, instead of the stock
 `/usr/bin/blueware` daemon this project's own Bluetooth stack normally
 uses. Answers one specific open question from
-`docs/BLUEZ_AND_KERNEL_BLUETOOTH_HANDOFF.md`: does this exact module
+`docs/reference/BLUEZ_AND_KERNEL_BLUETOOTH.md`: does this exact module
 actually negotiate standard Bluetooth HCI over `/dev/ttyHS1` under the
 kernel's H5 3-wire line discipline, or is `blueware`'s AT-command
 protocol load-bearing at the wire level (not just a host-side API
@@ -181,7 +181,7 @@ The Run 3 vs. Run 4 contrast pointed at GPIO91 handling as the real
 variable, but the follow-up chase down that path (documented here
 originally, now corrected) went the wrong direction twice: first
 removing the pulse entirely (matching a misread of `blueware`'s own
-static-enable doc excerpt, `docs/1.4_WIRELESS_AND_INIT.md:129-134`),
+static-enable doc excerpt, `docs/reference/WIRELESS_AND_INIT.md:129-134`),
 then restoring it as a **double** low-then-high cycle at 100ms
 (matching `blueware`'s decompiled `bpio_reset`/`bpio_set`/`bpio_reset`/
 `bpio_set` sequence), then bumping that to 150ms (matching a real
@@ -335,7 +335,7 @@ to this rootfs or driving profiles directly over the raw HCI socket.
 
 ## Why `RTL8761BTV`, not `RTL8762BTV`
 
-`docs/1.4_WIRELESS_AND_INIT.md`'s own hardware table calls this chip
+`docs/reference/WIRELESS_AND_INIT.md`'s own hardware table calls this chip
 `RTL8762BTV`. `rtkbt`'s chip-matching table has no such chip, but does
 have an exact `RTL8761BTV` entry whose expected firmware filenames
 (`rtl8761b_fw`/`rtl8761b_config`) are a near-exact match for this

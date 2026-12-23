@@ -7,7 +7,7 @@ This is NOT a general-purpose YMODEM implementation -- it is written
 specifically against that receiver's own logic (read directly from
 ymodem.c, not from a generic YMODEM spec), since this project's clean-room
 bootloader is the only thing on the other end of the wire. See
-docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md section 11 for why the real
+docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md section 11 for why the real
 factory-vendor bootloader's own UART behavior does not need to match
 this: the wire protocol between this tool and hardware/MCU/bootloader/
 is entirely within this project's own control.

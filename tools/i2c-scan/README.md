@@ -42,7 +42,7 @@ means a kernel built from the current DTS will register **both**
 
 ## Result
 
-Record findings in `docs/boot_experiment_log.md` under "Systematic I2C
+Record findings in `docs/archive/boot_experiment_log.md` under "Systematic I2C
 bus verification" — do not just fix the DTS from this result without
 writing down the evidence, so it doesn't get silently reversed again
 the way `0be21c7` was.

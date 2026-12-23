@@ -12,7 +12,7 @@
 > moved to [`superseded/`](superseded/README.md). Those files are kept for
 > historical provenance only — **do not flash anything from `superseded/`**.
 > They predate the Pico CMSIS-DAP probe transition and the disassembly-driven
-> bug-fixing work described in `docs/BOOTLOADER_HANG_TRACE_2026-09-14.md`,
+> bug-fixing work described in `docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md`,
 > and in some cases are built on extraction-artifact words that were later
 > root-caused and corrected.
 
@@ -46,4 +46,4 @@ chip), connected via a Raspberry Pi Pico running CMSIS-DAP
 - **Exploit**: [`tools/stm32f1_extractor_fixed.py`](../../../tools/stm32f1_extractor_fixed.py), CVE-2020-8004 vector-table redirection over the unblocked Cortex-M3 ICode bus, used to read RDP1-locked flash word-by-word.
 - **Reconstruction, bootloader**: [`tools/patch_factory_bootloader_live.py`](../../../tools/patch_factory_bootloader_live.py) — fills architecturally-unreachable gap words via disassembly-derived Thumb-2 opcodes, each with an inline comment citing the reasoning/evidence.
 - **Reconstruction, application**: [`tools/patch_factory_app_live.py`](../../../tools/patch_factory_app_live.py) — same approach for the application partition.
-- **Full narrative**: [`docs/BOOTLOADER_HANG_TRACE_2026-09-14.md`](../../../docs/BOOTLOADER_HANG_TRACE_2026-09-14.md) documents the complete, session-by-session trace from initial permanent hang through every bug found and fixed to the final working state.
+- **Full narrative**: [`docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md`](../../../docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md) documents the complete, session-by-session trace from initial permanent hang through every bug found and fixed to the final working state.

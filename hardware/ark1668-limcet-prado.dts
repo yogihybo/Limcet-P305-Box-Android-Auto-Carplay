@@ -23,8 +23,8 @@
 
 	// ARK1680 on-SoC resistive ADC touchscreen — this is the touch path
 	// this unit's stock firmware actually selects (see
-	// docs/boot_experiment_log.md "ROOT CAUSE FOUND" and
-	// docs/ARK1680_TS_REVERSE_ENGINEERING.md), not the GT911 node below.
+	// docs/archive/boot_experiment_log.md "ROOT CAUSE FOUND" and
+	// docs/reference/ARK1680_TS_REVERSE_ENGINEERING.md), not the GT911 node below.
 	tsc: tsc@e4500000 {
 		compatible = "arkmicro,ark1680-ts";
 		reg = <0xe4500000 0x40>;
@@ -87,7 +87,7 @@
 		// (2026-07-14). The 0x41 value came only from stock's *kernel*
 		// board file (i2c_board_info struct) + an i2c-scan XX marker --
 		// both just prove a kernel i2c_client got registered there, not
-		// that the chip answers (see docs/I2C_GPIO0_LCD_PIN_CONFLICT.md).
+		// that the chip answers (see docs/archive/LCD_PIN_CONFLICT_TEST_PROCEDURE.md).
 		// Ground truth is the vendor's own shipped userspace audio-control
 		// code: disassembly of libMsnSound.so's Sound_BD37033 constructor
 		// + libMsnCommons.so's arki2c_open() shows it does
@@ -97,7 +97,7 @@
 		// throughout this investigation: the kernel-level i2c_client was
 		// always misaddressed, it just never mattered because stock's real
 		// control path bypasses the kernel driver entirely. See
-		// docs/AUDIO_SUBSYSTEM_INVESTIGATION.md.
+		// docs/reference/AUDIO_SUBSYSTEM_INVESTIGATION.md.
 		amp: drv_bd37033@40 {
 			status = "okay";
 			compatible = "arkmicro,drv_bd37033";
@@ -123,7 +123,7 @@
 		// into this card, so its controls never reach `amixer` even
 		// when the I2S data path and I2C bus are both fine (found
 		// 2026-07-14 via tools/audio-test/audio-test.sh -- see
-		// docs/AUDIO_SUBSYSTEM_INVESTIGATION.md).
+		// docs/reference/AUDIO_SUBSYSTEM_INVESTIGATION.md).
 		simple-audio-card,aux-devs = <&amp>;
 
 		// DAC/playback link listed FIRST (2026-07-13) so it lands on
@@ -132,7 +132,7 @@
 		// numbers by dai-link order, and with ADC first the playback
 		// device landed on hw:0,1 instead, causing every dmix/softvol
 		// PCM to fail with "unable to open slave" at MsnCoreApp
-		// startup (see docs/AUDIO_SUBSYSTEM_INVESTIGATION.md).
+		// startup (see docs/reference/AUDIO_SUBSYSTEM_INVESTIGATION.md).
 		simple-audio-card,dai-link@0 { /* I2S DAC link */
 			bitclock-master = <&playback_cpu>;
 			frame-master = <&playback_cpu>;
@@ -253,7 +253,7 @@
 // i2c-gpio-0 (which still owns the gt911@5d + dvr_rn6752@2c nodes above) are
 // live simultaneously. Lets a userspace i2c scan on /dev/i2c-* determine,
 // empirically, which physical bus the GT911 actually ACKs on — see
-// docs/boot_experiment_log.md "Systematic I2C bus verification" and
+// docs/archive/boot_experiment_log.md "Systematic I2C bus verification" and
 // tools/i2c-scan/. Do not attach gt911 here until that scan confirms it.
 &i2c0 {
 	status = "okay";

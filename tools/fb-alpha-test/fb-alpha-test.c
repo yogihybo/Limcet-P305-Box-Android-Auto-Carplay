@@ -6,7 +6,7 @@
  *
  * Why this exists: MsnCoreApp shows a red tint on UI elements (icons,
  * anti-aliased/alpha-blended widgets) but NOT on the flat opaque
- * background -- see docs/DISPLAY_SUBSYSTEM.md. A live register test
+ * background -- see docs/reference/DISPLAY_SUBSYSTEM.md. A live register test
  * (clearing bit 17 of ARK1668_LCDC_OSD1_CTL, the suspected per-pixel-
  * alpha-enable bit) turned the *entire* screen green instead of only
  * affecting blended elements, ruling out a simple register-level fix --

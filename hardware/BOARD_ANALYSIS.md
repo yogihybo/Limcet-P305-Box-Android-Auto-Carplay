@@ -5,7 +5,7 @@
 
 See [`ark1668-limcet-prado.dts`](ark1668-limcet-prado.dts) for a structured
 device-tree-style writeup combining this physical inspection with the kernel/
-userspace RE findings in [`docs/1.1_HARDWARE_AND_SOC_REFERENCE.md`](../docs/1.1_HARDWARE_AND_SOC_REFERENCE.md)
+userspace RE findings in [`docs/reference/HARDWARE_AND_SOC_REFERENCE.md`](../docs/reference/HARDWARE_AND_SOC_REFERENCE.md)
 — note the real firmware has no device tree at all (ATAG boot), so that file
 is a documentation reconstruction, not a real boot artifact.
 
@@ -63,7 +63,7 @@ Photo: `board_photo_04.jpg`
 
 ### WiFi
 
-Realtek **RTL8811CU** — a separate chip from the BT module, internally wired to the SoC's `usb1` port (no external connector on that port). Confirmed via boot log across every available capture, no exceptions (`rtl8811cu` driver messages immediately after `usb 2-1: new high-speed USB device` — see `docs/1.4_WIRELESS_AND_INIT.md`). Not SDIO, despite MMC1's DTS comment calling it a "SDIO WiFi Controller" — that comment is confirmed wrong.
+Realtek **RTL8811CU** — a separate chip from the BT module, internally wired to the SoC's `usb1` port (no external connector on that port). Confirmed via boot log across every available capture, no exceptions (`rtl8811cu` driver messages immediately after `usb 2-1: new high-speed USB device` — see `docs/reference/WIRELESS_AND_INIT.md`). Not SDIO, despite MMC1's DTS comment calling it a "SDIO WiFi Controller" — that comment is confirmed wrong.
 
 The rootfs carries five WiFi drivers total, for other board variants:
 
@@ -121,7 +121,7 @@ Photo: `board_photo_02.jpg`
 
 The MCU runs the `Limcet-V1.0-1302` custom firmware which handles:
 - ~~Touch events (forwarded to ARK1668 — confirmed via MCU Monitor in advanced
-  factory menu)~~ — **retracted (2026-07-11), see `docs/1.8_ARK1680_TS_REVERSE_ENGINEERING.md`.**
+  factory menu)~~ — **retracted (2026-07-11), see `docs/reference/ARK1680_TS_REVERSE_ENGINEERING.md`.**
   Contradicted by: (1) direct on-screen observation that the MCU Monitor only
   shows CAN-bus activity; (2) a live `/dev/ttyHS0` byte capture showing zero
   traffic at all, not even the idle status frames expected regardless of
@@ -162,7 +162,7 @@ to the ARK1668 over `/dev/ttyHS0`.
 
 ### GPIO Usage (ARK1668 / Linux side)
 
-No public ARK1680/ARK1668 datasheet exists (see Key Findings in `docs/KERNEL.md`), and
+No public ARK1680/ARK1668 datasheet exists (see Key Findings in `docs/reference/KERNEL_REFERENCE.md`), and
 neither the kernel nor U-Boot source is available in this repo — only the compiled
 `zImage` (compressed, not string-searchable) and patched U-Boot binaries. What follows
 was recovered by grepping plain-text configs and extracting ASCII strings from
@@ -180,7 +180,7 @@ ARK1668 package pins/pads without a datasheet.
 MCU side (see above) and is controlled by the STM32, not by Linux. `libCanBus.so`
 turns out to be a generic multi-vendor SDK for driving *external* aftermarket CAN
 decoder boxes over UART (unused on this device — see
-[`docs/1.2_CANBUS.md`](../docs/1.2_CANBUS.md#libcanbusso--a-separate-generic-multi-vendor-can-adapter-sdk)
+[`docs/reference/CANBUS.md`](../docs/reference/CANBUS.md#libcanbusso--a-separate-generic-multi-vendor-can-adapter-sdk)
 for the full writeup), so `gpio34` is more plausibly a power/enable or presence-detect
 line for that kind of external box than anything related to this unit's actual
 onboard CAN circuit. Inference only — no string ties it to a specific purpose.
@@ -195,7 +195,7 @@ this rootfs dump) — would need actual disassembly to pin down.
 
 Kernel-side: the `ark_gpio` driver and its `/proc/ark_gpio` debug interface, plus the
 `ark_sys_pad_config_gpio_mode` pinmux function, are already documented as compiled-in
-in `docs/KERNEL.md` — no specific pin assignments were recoverable from the compressed
+in `docs/reference/KERNEL_REFERENCE.md` — no specific pin assignments were recoverable from the compressed
 kernel image itself.
 
 ---

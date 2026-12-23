@@ -4,7 +4,7 @@ Empirical, hardware-in-the-loop probe of the REAL Limcet MCU firmware's
 SoC->MCU command dispatch, run against the physical STM32F105RBT6 spare
 test board over SWD.
 
-Follow-up to docs/MCU_LIMCET_DISPATCH_RECHECK_2026-09-15.md, which found
+Follow-up to docs/archive/MCU_LIMCET_DISPATCH_RECHECK_2026-09-15.md, which found
 (via static disassembly only, NOT yet hardware-confirmed) that the real
 firmware (live_dumps/vehicle_live_2026-09-14/live_factory_app_52k_reconstructed.bin)
 has only 5 SoC->MCU command handlers (0x81, 0x82, 0xA0, 0xFF, 0xE1) and
@@ -32,7 +32,7 @@ source-built ELF/map (this is a reconstructed binary with no source):
 RESULT (2026-09-15, run on real hardware): all 11 injected command/payload
 combinations produced zero GPIO change and zero fault, using a properly
 isolated baseline (a real, measured post-reset GPIO settling transient
-was found and controlled for -- see docs/MCU_LIMCET_DISPATCH_RECHECK_2026-09-15.md's
+was found and controlled for -- see docs/archive/MCU_LIMCET_DISPATCH_RECHECK_2026-09-15.md's
 "Empirical hardware test" section). This is INCONCLUSIVE, not a negative
 result: follow-up tracing found the function this script's design had
 assumed was "the ring consumer" (the one loading this table's own base
@@ -53,7 +53,7 @@ Never touches the live vehicle unit. Spare STM32F105RBT6 board only, via
 tools/pico_stm32.cfg. Pairs the real reconstructed app with this
 project's own clean-room bootloader (which sets SCB->VTOR itself before
 jumping, matching the combo already hardware-verified in
-docs/BOOTLOADER_HANG_TRACE_2026-09-14.md section 26).
+docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md section 26).
 """
 
 import sys

@@ -2,7 +2,7 @@
 
 Real-time CAN1 sniffer for the Prado companion STM32F105, driven entirely
 over SWD via OpenOCD's Tcl RPC — no application or bootloader code execution
-involved. Companion tool for `docs/MCU_CAN_BUS_SWD_SNIFFING_PLAN.md`, which
+involved. Companion tool for `docs/mcu/MCU_CAN_BUS_SWD_SNIFFING_PLAN.md`, which
 documents every step this script automates as manual `mww`/`mdw` commands
 first, and explains the reasoning (RDP protects flash content, not
 peripheral-register access; CAN1 receives frames autonomously in hardware

@@ -219,7 +219,7 @@ int listen_window(int fd, int window_ms) {
  * Needed for --reboot-probe: after CMD 0xE1 the MCU is expected to
  * leave the normal BoxP300 protocol entirely (watchdog reset into a
  * resident bootloader whose real wire protocol is unconfirmed -- see
- * docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md's CMD 0xE1 section) --
+ * docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md's CMD 0xE1 section) --
  * anything read_mcu_frame() would silently discard for not starting
  * with 0x2E is exactly the data this experiment cares about. Prints
  * a fresh hex line every time the read goes idle for >200ms, so a
@@ -300,7 +300,7 @@ int raw_listen_window(int fd, int window_ms) {
 /* ---- mcu-probe's own commands ---- */
 
 /* Real, disassembly-confirmed CMD 0xA0 setting IDs -- see
- * docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md. 0x01-0x06 and 0x0e share a
+ * docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md. 0x01-0x06 and 0x0e share a
  * no-op/unimplemented target, kept in the list anyway since "no
  * observable effect" is itself a useful data point when probing. */
 #define NUM_SETTING_IDS 18
@@ -317,7 +317,7 @@ void cmd_setting(int fd, int id, int value) {
 }
 
 /* CMD 0x84 (Audio Route) -- the real, confirmed OEM-bypass relay control,
- * disassembled 2026-08-29 (see docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md's
+ * disassembled 2026-08-29 (see docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md's
  * "CMD 0x84 (Audio Route) real handler found" section). Real firmware
  * (0x08008808) masks the payload byte to 4 bits and only acts on two
  * values:
@@ -376,7 +376,7 @@ void cmd_send_raw(int fd, int cmd, const unsigned char *payload, int len) {
 /* --reboot-probe: send CMD 0xE1 (real, confirmed reboot-to-bootloader --
  * writes magic 0x5555AAAA to SRAM 0x20004004, then the MCU spins,
  * starving the IWDG until it force-resets the chip -- see
- * docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md's CMD 0xE1 section), then stay
+ * docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md's CMD 0xE1 section), then stay
  * on the SAME open fd and raw-capture every byte for a long window --
  * no gap between send and listen (a separate process re-opening the
  * port could miss the first bytes out of a fast-starting bootloader),
@@ -400,7 +400,7 @@ void cmd_send_raw(int fd, int cmd, const unsigned char *payload, int len) {
  * hardware/MCU/can_app.bin is NOT that restore image -- it's the
  * generic DCn32-VOLVO reference build, confirmed byte-identical to one
  * of the 4 other cross-vendor reference images this project holds (see
- * docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md's scope-clarification section),
+ * docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md's scope-clarification section),
  * and confirmed (2026-09-14) to be a DIFFERENT firmware build from this
  * exact vehicle's own real application (different embedded version
  * string entirely -- Limcet-V1.0-1302 vs this file's
@@ -411,7 +411,7 @@ void cmd_send_raw(int fd, int cmd, const unsigned char *payload, int len) {
  * dump of this exact vehicle's own application firmware --
  * hardware/MCU/live_dumps/vehicle_live_2026-09-14/live_factory_app_52k_reconstructed.bin,
  * a 100%-word-reconstructed, hardware-verified live SWD extraction (see
- * docs/BOOTLOADER_HANG_TRACE_2026-09-14.md). It was obtained via a
+ * docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md). It was obtained via a
  * completely different path than this tool's own UART/YMODEM interface
  * (CVE-2020-8004 vector-table redirection over SWD against the SPARE
  * TEST BOARD, never the live vehicle), and this project's standing
@@ -423,7 +423,7 @@ void cmd_send_raw(int fd, int cmd, const unsigned char *payload, int len) {
  * vehicle regardless of what backup exists.
  *
  * UPDATE (2026-09-15): disassembly of the real Limcet firmware (see
- * docs/MCU_LIMCET_DISPATCH_RECHECK_2026-09-15.md) found evidence -- not
+ * docs/archive/MCU_LIMCET_DISPATCH_RECHECK_2026-09-15.md) found evidence -- not
  * yet hardware-confirmed -- that wire byte 0xE1 in the ACTUAL running
  * firmware does a sub-id dispatch (matching the Volvo reference's own
  * CMD 0xFF shape: mostly no-op, only sub-id 0x7F does anything real),
@@ -475,7 +475,7 @@ void cmd_reboot_probe(int fd, int window_secs) {
 /* Sweeps every known-real CMD 0xA0 setting ID with one test value,
  * pausing between each and listening briefly for a response. This is
  * NOT a hardware-effect detector (most settings have no wire reply at
- * all, per docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md -- they only update
+ * all, per docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md -- they only update
  * an in-RAM struct the MCU polls internally) -- it's a controlled,
  * one-at-a-time way to trigger each one while a person watches/listens
  * to the vehicle for a real-world effect (buzzer, relay click, display
@@ -511,7 +511,7 @@ void run_sweep_cmds(int fd, int start, int end, int pause_ms) {
     for (int c = start; c <= end; c++) {
         /* CMD 0xE1 = confirmed real "reboot to bootloader" (writes magic
          * 0x5555AAAA to SRAM 0x20004004, resets into firmware-update mode
-         * -- see docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md). A blind range
+         * -- see docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md). A blind range
          * sweep must never include it -- send it deliberately via
          * --send 0xe1 if that's genuinely what's being tested, with a
          * real recovery plan (USB YMODEM re-flash) in hand first. */

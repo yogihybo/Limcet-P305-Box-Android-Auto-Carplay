@@ -19,7 +19,7 @@ namespace {
 // vendor ioctls.
 //
 // Confirmed via decompile of stock's real libarkcmn.so
-// (docs/DEVICE_TEST_CHECKLIST_2026-07-18.md section 29):
+// (docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md section 29):
 // arkapi_show_fb(fd, show) is exactly `ioctl(fd, 0x4f2c, 0)` to hide,
 // `ioctl(fd, 0x4f2b, 0)` to show -- the same mechanism already
 // hardware-confirmed fixing the Android Auto video layer's "renders

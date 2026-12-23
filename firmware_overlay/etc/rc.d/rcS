@@ -47,7 +47,7 @@ done
 # Set each MUSB controller's operating mode (usb1 CarPlay wired/WiFi
 # role, USB-stick test-boot fast path). Run early so it can override
 # the kernel's own in-progress OTG negotiation. See
-# docs/WIRELESS_AND_INIT.md sec 7.
+# docs/reference/WIRELESS_AND_INIT.md sec 7.
 /etc/switchotg.sh
 
 # Feed the hardware watchdog so a kernel hang triggers a real reset
@@ -62,7 +62,7 @@ watchdog -t 5 -T 15 /dev/watchdog
 # caught by bootcheck on the next boot.
 #
 # QUIETED: U-Boot currently has no valid env location
-# (CONFIG_ENV_IS_NOWHERE, see docs/DEVICE_TEST_CHECKLIST_2026-07-18.md
+# (CONFIG_ENV_IS_NOWHERE, see docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md
 # §83) so this would just print harmless errors every boot. Re-enable
 # once env persistence works again.
 # (sleep 15 && fw_setenv bootcount 0) &
@@ -71,7 +71,7 @@ watchdog -t 5 -T 15 /dev/watchdog
 # /tmp/dev/ that don't match where our kernel actually creates them
 # (mdev creates the real nodes under /dev/). Symlink compat shims so
 # open() succeeds instead of silently failing -- see
-# docs/DEVICE_TEST_CHECKLIST_2026-07-18.md sections 1b/56/57/7.
+# docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md sections 1b/56/57/7.
 mkdir -p /tmp/dev
 ln -sf /dev/memalloc /tmp/dev/memalloc
 echo "device-node compat symlinks: /dev/hx170dec (Hantro hx170dec H.264/MPEG2 hardware decoder, used by Android Auto video) -> /tmp/dev/hx170"
@@ -177,7 +177,7 @@ chmod 755 /var/empty
 # drv_init() module-param path; without these it defaults to the
 # wrong register base and irqLine=-1. contiguousSize=0x800000 matches
 # stock's real (etc/profile) insmod line -- see
-# docs/DEVICE_TEST_CHECKLIST_2026-07-18.md section 21/22.
+# docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md section 21/22.
 modprobe galcore registerMemBase=0xE0F00000 irqLine=32 contiguousSize=0x800000 physSize=0x80000000 powerManagement=0
 
 # Load USB WiFi driver. rtw_drv_log_level=2 keeps real errors visible

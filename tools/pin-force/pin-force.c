@@ -6,7 +6,7 @@
  * low/high produces a predictable, visible change on the LCDTest grid,
  * that's direct proof the pad really is drivable via this path despite
  * appearing permanently LCD-muxed in a static debugfs snapshot (see
- * tools/pinmux-watch/ and docs/DISPLAY_SUBSYSTEM.md's
+ * tools/pinmux-watch/ and docs/reference/DISPLAY_SUBSYSTEM.md's
  * I2C_GPIO0_LCD_PIN_CONFLICT section).
  *
  * Registers (see tools/pinmux-watch/README.md for the derivation):

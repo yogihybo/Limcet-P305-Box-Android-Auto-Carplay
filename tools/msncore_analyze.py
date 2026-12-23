@@ -21,7 +21,7 @@ Layout in this app comes in two flavours, both reachable here:
     built in C++; same literal coords, just not from a .ui.
 
 To move/resize a control you patch those immediates in .text and repack the
-rootfs. See docs/MSNCOREAPP_DECONSTRUCTION.md.
+rootfs. See docs/reference/UI_AND_APP_ANALYSIS.md.
 
 Requires: pyelftools, capstone, cxxfilt  (pip install pyelftools capstone cxxfilt)
 Usage:

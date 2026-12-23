@@ -121,7 +121,7 @@
 	 * whole init timeline uniformly (no way to reach into the stock
 	 * NAND rootfs's own rcS/inittab ordering from here), so this is a
 	 * blind test, not a confirmed fix -- see
-	 * docs/DEVICE_TEST_CHECKLIST_2026-07-18.md. Revert if it doesn't
+	 * docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md. Revert if it doesn't
 	 * help. */ \
 	"nandargs=setenv bootargs console=ttyS0,115200n8 mem=180M earlyprintk=serial ubi.mtd=6 root=ubi0:rootfs rootfstype=ubifs rootwait rootdelay=3 ro screen=0 ${mtdparts}\0" \
 	/* switchecc 2: this chip's actual on-flash OOB layout for the
@@ -163,7 +163,7 @@
 		 * to be the cause of the separate /dev/ark_display open failure
 		 * (this subsystem's own init failure path is self-contained and
 		 * doesn't touch shared allocations), but it's a real, confirmed gap
-		 * regardless -- see docs/DEVICE_TEST_CHECKLIST_2026-07-18.md. */ \
+		 * regardless -- see docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md. */ \
 		"nand read 0xfd00000 reversingtrack; " \
 		/* 2026-08-01: NAND is now tried FIRST, not the SD-staged
 		 * zImage_stock copy -- bootnand exists specifically to work
@@ -175,7 +175,7 @@
 		 * got merged straight into this script (commit d1cdea06f) and
 		 * happened to keep its own SD-only logic first. switchecc 2
 		 * just above already configures the correct ECC settings for
-		 * NAND kernel/rootfs reads (docs/DEVICE_TEST_CHECKLIST_2026-07-18.md),
+		 * NAND kernel/rootfs reads (docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md),
 		 * so there's no known reason NAND itself would fail here. SD
 		 * zImage_stock kept as a fallback in case a NAND read ever
 		 * does fail for some other reason. */ \
@@ -195,7 +195,7 @@
  * address 0x0, colliding with the exception vector table there (SCTLR.V=0,
  * low vectors). Root-caused via a live register/ATAGS-pointer dump right
  * at the kernel jump instant -- see
- * docs/historical/HANDOFF_nand_ecc_uboot_vs_kernel.md §5. */
+ * docs/archive/HANDOFF_nand_ecc_uboot_vs_kernel.md §5. */
 #define CONFIG_SYS_BOOTPARAMS_LEN	SZ_4K
 
 /* Environment. CONFIG_ENV_IS_IN_MMC was tried 2026-07-31 (see
@@ -203,7 +203,7 @@
  * CONFIG_ENV_IS_NOWHERE meant saveenv/env_save() never persisted
  * anything at all) but REVERTED same day: hardware-tested and found it
  * hangs the board completely before even "DRAM:"/"NAND:"/"MMC:" print.
- * Root cause not yet found -- see docs/DEVICE_TEST_CHECKLIST_2026-07-18.md
+ * Root cause not yet found -- see docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md
  * §83. CONFIG_ENV_OFFSET/CONFIG_SYS_MMC_ENV_DEV below are dead with
  * CONFIG_ENV_IS_NOWHERE active (kept, commented, for the next attempt --
  * see that comment for the reasoning behind the specific values: 0x40000
@@ -319,7 +319,7 @@
  * into the LCDC video layer, no Linux involvement) if the reverse-gear
  * GPIO is already asserted at power-on, matching stock's own real
  * boot-time behavior (ported from stock's disassembled binary; see
- * docs/DEVICE_TEST_CHECKLIST_2026-07-18.md) -- was wired in here as the
+ * docs/archive/DEVICE_TEST_CHECKLIST_2026-07-18.md) -- was wired in here as the
  * very first automatic step, but PULLED BACK OUT the same day: its
  * register sequence (and the MCU UART notify it also does) has never
  * actually been hardware-verified, even manually, and this project just

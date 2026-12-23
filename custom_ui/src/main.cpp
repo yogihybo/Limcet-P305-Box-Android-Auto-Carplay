@@ -541,7 +541,7 @@ int main() {
             // see the boot-time sync call's own comment above.
             bool factoryCamera = core::default_store().get_bool("OriginalCarCamera", true, "General");
             /* REMOVED (2026-08-31, real user report + disassembly-confirmed
-             * root cause -- see docs/MCU_COMMAND_REFERENCE.md's CMD 0xA0
+             * root cause -- see docs/mcu/MCU_COMMAND_REFERENCE.md's CMD 0xA0
              * id=0x11 section for the full trace): this used to resend
              * CMD 0xA0 id=0x11 on every reverse-gear transition (1 while
              * reversing with the factory preference, forced 0 on every
@@ -580,7 +580,7 @@ int main() {
                      * what caused every real reverse-camera bug this
                      * project hit today (stuck-in-reverse from a false
                      * trigger, exit flash-then-blank, boot-time false
-                     * engage; see docs/MCU_COMMAND_REFERENCE.md's CRITICAL
+                     * engage; see docs/mcu/MCU_COMMAND_REFERENCE.md's CRITICAL
                      * CMD 0x12 sections). The MCU's own flag_5e/GPIOB-Pin-2
                      * relay switching is confirmed fully autonomous and
                      * hardware-level, not an overlay our own GUI layer sits
@@ -633,7 +633,7 @@ int main() {
                      * confirmed autonomous and hardware-level (the
                      * disengage edge unconditionally forces the dispatcher
                      * back to LVGL regardless of software, per the
-                     * flag_5e trace in docs/MCU_COMMAND_REFERENCE.md) --
+                     * flag_5e trace in docs/mcu/MCU_COMMAND_REFERENCE.md) --
                      * our own GUI layer was never actually hidden by this
                      * code path anymore (see the engage branch above), so
                      * there's nothing left to restore here either. The

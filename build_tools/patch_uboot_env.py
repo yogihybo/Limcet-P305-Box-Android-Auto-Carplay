@@ -8,7 +8,7 @@ Why this exists (vs. build_tools/patch_uboot.py)
 build_tools/patch_uboot.py can only *edit* the compiled-in env in place. On a raw NAND
 dump / Holden-derived uboot.bin that env is ~73 bytes packed hard against real
 data (a pointer table), so a real SD-boot command (bootargs + fatload + bootz,
-~150 B) will never fit. See docs/UBOOT_SDBOOT_INVESTIGATION.md §1-§4.
+~150 B) will never fit. See docs/reference/UBOOT_REVERSE_ENGINEERING.md §1-§4.
 
 The default env is NOT copied by value into the binary at a fixed buffer; it is
 referenced by *pointer*. `set_default_env()` / `env_relocate()` call
@@ -27,7 +27,7 @@ So instead of growing the env in place we:
 
 This is a data relocation + two constant patches. No ARM code is injected, so
 it avoids the machine-code / calling-convention brick risk that
-docs/UBOOT_SDBOOT_INVESTIGATION.md §4 warned about. Everything below is found
+docs/reference/UBOOT_REVERSE_ENGINEERING.md §4 warned about. Everything below is found
 by byte-scan (link base derived from a pointer histogram), no disassembler
 required.
 

@@ -4,7 +4,7 @@
  * function-select change in the act (GPIO vs LCD) correlated with I2C
  * bus activity on the pins shared with it.
  *
- * Why: docs/DISPLAY_SUBSYSTEM.md's I2C_GPIO0_LCD_PIN_CONFLICT section
+ * Why: docs/reference/DISPLAY_SUBSYSTEM.md's I2C_GPIO0_LCD_PIN_CONFLICT section
  * found -- via a single debugfs snapshot of
  * /sys/kernel/debug/pinctrl/e4900000.pinctrl/pinmux-pins -- that pins
  * 2/3 (LCD r0/r1, shared with i2c-gpio-0's SCL/SDA for the RN6752

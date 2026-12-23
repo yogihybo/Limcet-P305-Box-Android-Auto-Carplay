@@ -388,7 +388,7 @@ static void handle_init_handshake(const UartPacket *p) {
  * active). CORRECTED (2026-09-14): an earlier version of this handler drove
  * GPIOB->BSRR/BRR on pins 0 and 6 directly ("TOUCH_SEL"/"MIC_SEL" relays).
  * That was never actually in the real firmware -- direct disassembly of the
- * real handler (0x08008bd4, docs/MCU_COMMAND_REFERENCE.md's "CMD 0x82 real
+ * real handler (0x08008bd4, docs/mcu/MCU_COMMAND_REFERENCE.md's "CMD 0x82 real
  * MCU-side trace") shows it only writes an internal struct (0x20000282:
  * payload[0]==1 -> {1,4}, else -> {2,1}) that feeds a CAN-bus mode-
  * announcement / MCU->SoC status message -- it never drives any GPIO
@@ -396,7 +396,7 @@ static void handle_init_handshake(const UartPacket *p) {
  * (touch_driver.c's touch_process_digitizer(), based on real PA0/PC4
  * sensing), and GPIOB Pin 6 was never a real output at all -- see
  * gpio_driver.h's GPIO_PIN_MIC_SENSE comment and
- * docs/BOOTLOADER_HANG_TRACE_2026-09-14.md section 28. Reimplemented here
+ * docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md section 28. Reimplemented here
  * to match: track the mode locally (so mcu_settings_get()-style future
  * consumers have it available) with no direct hardware side effect,
  * consistent with what the real firmware actually does. */
@@ -533,7 +533,7 @@ const McuSettings *mcu_settings_get(void) {
 }
 
 /* 0xA0: UI settings sync. Real firmware format: [settingId, value] -- see
- * docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md for the full decoded 18-entry TBB jump
+ * docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md for the full decoded 18-entry TBB jump
  * table this switch mirrors (settingId 0x00-0x11). Handlers with a confirmed
  * physical pin actually drive it; the rest only update the settings struct so
  * a future custom_ui build that queries mcu_settings_get() stays forward-compatible
@@ -583,7 +583,7 @@ static void handle_sync_settings(const UartPacket *p) {
                     * setting, matching the real CMD 0xA0 id=0x09 handler
                     * (which is a plain struct write, nothing else). See
                     * gpio_driver.h's GPIO_PIN_MIC_SENSE comment and
-                    * docs/BOOTLOADER_HANG_TRACE_2026-09-14.md section 28. */
+                    * docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md section 28. */
             g_settings.mic_mux_38 = value;
             break;
 
@@ -725,7 +725,7 @@ static const UartCmdDispatchEntry g_uart_cmd_table[] = {
      * "largely unverified handoff document" per this file's own header)
      * that read arbitrary [address,length] and echoed the bytes back --
      * a real, working RDP-bypass/full-flash-dump primitive, had it been
-     * real. See docs/MCU_FIRMWARE_VERIFIED_FINDINGS.md's "CMD 0x90 --
+     * real. See docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md's "CMD 0x90 --
      * disproven" section for the full multi-firmware trace. */
 };
 #define UART_CMD_COUNT (sizeof(g_uart_cmd_table) / sizeof(g_uart_cmd_table[0]))

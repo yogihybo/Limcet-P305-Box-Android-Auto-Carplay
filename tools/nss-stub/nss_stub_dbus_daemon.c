@@ -25,7 +25,7 @@
  * without, not a dead code path safe to stub out unconditionally.
  * "root" (uid/gid 0) is hardcoded below rather than doing a real
  * /etc/passwd parse -- this device's own /etc/passwd has only that one
- * entry (see docs/1.4_WIRELESS_AND_INIT.md and this project's own
+ * entry (see docs/reference/WIRELESS_AND_INIT.md and this project's own
  * established convention of runtime-root-only elsewhere, e.g.
  * MsnCoreApp's own no-multi-user assumptions), so a real parser would
  * be strictly more code for a result this static build already knows.

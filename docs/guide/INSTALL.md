@@ -33,9 +33,9 @@ Use an SD card, not a USB stick: the box's first-stage loader only looks for the
 2. Accept the Android Auto prompts on the phone. It moves to Wi-Fi by itself.
 
 The Wi-Fi network is `custom_ui_wifi`, password `88888888`. The password is the same on every box,
-so anyone in range can join it. To change it, enable SSH and edit both the hostapd configuration
-and `hal.conf`; they have to match, and the first is on the read-only root filesystem, so for now
-that means building your own image.
+so anyone in range can join it. Changing it means building your own image: it's set in
+`firmware_overlay_dyn/etc/hostapd/hostapd-custom_ui.conf` and again in
+`custom_ui/micro_aap/src/main.c`, and the two must match.
 
 CarPlay isn't available in this interface. Remove the card to use it on the stock firmware.
 

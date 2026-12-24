@@ -3,7 +3,8 @@
  * Linked with -Wl,--wrap for open, close, ioctl, poll, mmap and munmap. Nothing is decoded; it
  * checks what would spoil the picture: a buffer reused while it's on the screen or still needed,
  * wrong references, a call out of order, memory freed while it's shown.
- * FAKE_BROKEN=n marks every nth picture as broken. */
+ * The screen takes a new address only when it refreshes, which happens at random moments.
+ * FAKE_BROKEN=n marks every nth picture as broken, FAKE_HANG=n makes the decoder hang at the nth. */
 #include <errno.h>
 #include <poll.h>
 #include <stdarg.h>
@@ -13,6 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <unistd.h>
 #include <linux/media.h>
 #include <linux/videodev2.h>
 
@@ -34,8 +36,13 @@ static struct v4l2_ctrl_h264_decode_params par;
 static bool have_params, in_queued, in_done, streaming[2], visible, req_done;
 static uint64_t in_ts;
 static unsigned in_used;
-static int latest = -1, before = -1; /* on the screen */
+static int queued = -1, on_screen = -1; /* the next picture, and the one being shown */
 static uint8_t *in_mem;
+
+static void refresh(void) {
+    if (queued >= 0) on_screen = queued;
+    queued = -1;
+}
 static int export_fd = -1;
 
 static void bad(const char *what, long v) {
@@ -69,6 +76,8 @@ int __wrap_poll(struct pollfd *p, nfds_t n, int t) {
     if (p->fd != REQUEST) return __real_poll(p, n, t);
     CHECK(p->events == POLLPRI && req_done, 0);
     p->revents = POLLPRI;
+    const char *hang = getenv("FAKE_HANG");
+    if (hang && pictures == (unsigned)atoi(hang)) usleep(2000000);
     return 1;
 }
 
@@ -77,7 +86,8 @@ static void run(void) {
     int cur = -1;
     for (unsigned i = 0; i < count; i++) if (frames[i].queued) { CHECK(cur < 0, i); cur = (int)i; }
     CHECK(cur >= 0, 0);
-    CHECK(!visible || (cur != latest && cur != before), cur);
+    if (rand() % 3 == 0) refresh();
+    CHECK(!visible || (cur != queued && cur != on_screen), cur);
     CHECK(in_used > 4 && !memcmp(in_mem, "\0\0\1", 3), in_used);
     int type = in_mem[3] & 31;
     CHECK(!!(par.flags & V4L2_H264_DECODE_PARAM_FLAG_IDR_PIC) == (type == 5), type);
@@ -97,7 +107,7 @@ static void run(void) {
     frames[cur].queued = false;
     frames[cur].done = true;
     frames[cur].ts = in_ts;
-    frames[cur].error = every && pictures % (unsigned)atoi(every) == 5;
+    frames[cur].error = every && pictures % (unsigned)atoi(every) == (unsigned)atoi(every) - 1;
     in_queued = false; in_done = true; req_done = true; have_params = false;
     pictures++;
 }
@@ -134,7 +144,7 @@ static int video(unsigned long cmd, void *arg) {
         memset(frames, 0, sizeof(frames));
         count = r->count;
         CHECK(count <= 32, count);
-        latest = before = -1;
+        queued = on_screen = -1;
         return 0;
     }
     if (cmd == VIDIOC_QUERYBUF) { ((struct v4l2_buffer *)arg)->m.planes[0].length = in_fmt.plane_fmt[0].sizeimage; return 0; }
@@ -193,17 +203,21 @@ static int fb(unsigned long cmd, void *arg) {
         CHECK((int)b[0] == export_fd, b[0]);
         b[1] = BASE + (b[0] - BUF) * STEP;
         b[2] = out_fmt.plane_fmt[0].sizeimage;
-    } else if (cmd == 0x4f2b) visible = true;
-    else if (cmd == 0x4f2c) visible = false;
+    } else if (cmd == 0x4f2b) {
+        CHECK(on_screen >= 0, 0); /* else it shows old memory */
+        visible = true;
+    } else if (cmd == 0x4f2c) visible = false;
     else if (cmd == 0x40104f2a) {
         uint32_t *a = arg;
         int i = (int)((a[0] - BASE) / STEP);
         CHECK(a[0] == BASE + (uint32_t)i * STEP && a[1] == a[0] + out_fmt.width * out_fmt.height, a[0]);
         CHECK(i >= 0 && i < (int)count && frames[i].done && frames[i].ts == in_ts && !frames[i].error, i);
-        before = latest;
-        latest = i;
+        queued = i;
         shown_pictures++;
-    } else CHECK(cmd == 0x403c4f27 || cmd == 0x4f26, cmd);
+    } else if (cmd == 0x80104f36) {
+        *(uint32_t *)arg = on_screen >= 0 ? BASE + (uint32_t)on_screen * STEP : 0;
+    } else if (cmd == 0x4f26) refresh();
+    else CHECK(cmd == 0x403c4f27, cmd);
     return 0;
 }
 

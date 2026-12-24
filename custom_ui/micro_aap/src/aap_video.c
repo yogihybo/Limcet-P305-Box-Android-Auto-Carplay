@@ -3,10 +3,12 @@
 #include "../../video_decoder/video_protocol.h"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <sys/wait.h>
 #include <time.h>
@@ -15,6 +17,7 @@
 #define DECODER_NAME       "video-decoder"
 #define DECODER_TIMEOUT_MS 3000
 #define DECODER_EXIT_MS    500
+#define ARKFB_HIDE_WINDOW_REAL 0x4f2c
 
 struct aap_video_sink {
     pid_t pid; /* 0 when the decoder isn't running */
@@ -37,23 +40,37 @@ void aap_video_sink_destroy(aap_video_sink_t *sink) {
     free(sink);
 }
 
+/* A decoder that was killed or crashed leaves its last picture on, over the menu. */
+static void hide_video_layer(void) {
+    int fd = open("/dev/fb4", O_RDWR | O_CLOEXEC);
+    if (fd < 0) return;
+    ioctl(fd, ARKFB_HIDE_WINDOW_REAL, 0);
+    close(fd);
+}
+
 /* Closing the socket tells the decoder to clean up and exit. It's killed only if it doesn't. */
 void aap_video_sink_close(aap_video_sink_t *sink) {
     if (!sink || !sink->pid) return;
     close(sink->fd);
     sink->fd = -1;
 
+    int status = 0;
+    bool stuck = false;
     for (int waited = 0; ; waited += 10) {
-        pid_t r = waitpid(sink->pid, NULL, WNOHANG);
+        pid_t r = waitpid(sink->pid, &status, WNOHANG);
         if (r == sink->pid || (r < 0 && errno != EINTR)) break;
         if (waited == DECODER_EXIT_MS) {
             printf("[AA] video-decoder didn't stop, killing it\n");
             kill(sink->pid, SIGKILL);
         }
         /* A program stuck in the kernel can't be killed. Don't hang with it. */
-        if (waited >= 2 * DECODER_EXIT_MS) break;
+        if (waited >= 2 * DECODER_EXIT_MS) {
+            stuck = true;
+            break;
+        }
         nanosleep(&(struct timespec){.tv_nsec = 10 * 1000 * 1000}, NULL);
     }
+    if (stuck || !WIFEXITED(status)) hide_video_layer();
     sink->pid = 0;
 }
 

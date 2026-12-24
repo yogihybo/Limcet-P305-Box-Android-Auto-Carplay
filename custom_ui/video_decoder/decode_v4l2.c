@@ -18,6 +18,7 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
+#include <time.h>
 #include <unistd.h>
 #include <linux/media.h>
 
@@ -33,7 +34,12 @@ struct ark_fb_dmabuf {
 
 #define TIMEOUT_MS 2500 /* the driver gives up and resets the hardware after 2000 */
 #define ON_SCREEN  2  /* pictures the screen may still be reading */
-#define MAX_FRAMES (H264_MAX_REFS + ON_SCREEN + 1)
+/* One for the picture being decoded, and one for the picture the screen still shows when newer ones
+ * came faster than it refreshes. */
+#define EXTRA_FRAMES (ON_SCREEN + 2)
+#define MAX_FRAMES (H264_MAX_REFS + EXTRA_FRAMES)
+#define SLOW_MS    1500 /* only a decoder that hangs takes this long */
+#define MAX_BROKEN 30   /* pictures with errors in a row */
 #define IN  V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE  /* V4L2's "output" is our input */
 #define OUT V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE
 
@@ -56,6 +62,8 @@ static struct {
 
     bool have_idr;
     bool warned;
+    bool lost;               /* see decoder_usable() */
+    int broken;              /* pictures with errors since the last good one */
 
     /* With VIDEO_DECODER_CRC set, print each picture's checksum, for video-check. */
     bool crc;
@@ -274,7 +282,7 @@ static bool start_streaming(const struct h264_sps *sps) {
     dec.lines = pix->height;
 
     uint32_t refs = sps->ctrl.max_num_ref_frames ? sps->ctrl.max_num_ref_frames : 1;
-    unsigned int want = refs + ON_SCREEN + 1, got;
+    unsigned int want = refs + EXTRA_FRAMES, got;
     dec.streaming = true; /* from here on there is something to undo */
     if (!request_buffers(IN, 1, NULL)) return fail("no memory for H.264 data");
     if (!request_buffers(OUT, want, &got) || got < want) return fail("no memory for pictures");
@@ -326,13 +334,21 @@ void decoder_close(void) {
 
 /* --- Pictures --- */
 
-static int free_frame(void) {
+static int find_free_frame(void) {
+    uint32_t shown = address_on_screen();
     for (unsigned int i = 0; i < dec.frame_count; i++) {
-        bool busy = h264_is_ref(&h264, (int)i);
+        bool busy = h264_is_ref(&h264, (int)i) || (shown && dec.addr[i] == shown);
         for (int j = 0; j < ON_SCREEN; j++) busy |= dec.on_screen[j] == (int)i;
         if (!busy) return (int)i;
     }
     return H264_NO_FRAME;
+}
+
+static int free_frame(void) {
+    int frame = find_free_frame();
+    if (frame != H264_NO_FRAME) return frame;
+    wait_for_screen();
+    return find_free_frame();
 }
 
 static bool set_picture_controls(struct h264_controls *c) {
@@ -386,10 +402,18 @@ static bool run_request(struct h264_controls *c, size_t size, int frame, bool *b
     if (xioctl(dec.request, MEDIA_REQUEST_IOC_QUEUE, NULL) < 0) return fail("can't start decoding");
 
     struct pollfd p = {.fd = dec.request, .events = POLLPRI};
+    struct timespec start, end;
+    clock_gettime(CLOCK_MONOTONIC, &start);
     int r;
     do r = poll(&p, 1, TIMEOUT_MS); while (r < 0 && errno == EINTR);
     if (r <= 0) {
         fprintf(stderr, "[VIDEO] the decoder doesn't answer\n");
+        return false;
+    }
+
+    clock_gettime(CLOCK_MONOTONIC, &end);
+    if ((end.tv_sec - start.tv_sec) * 1000 + (end.tv_nsec - start.tv_nsec) / 1000000 > SLOW_MS) {
+        fprintf(stderr, "[VIDEO] the decoder hung\n"); /* the driver reset it */
         return false;
     }
 
@@ -421,8 +445,9 @@ static bool decode_picture(const struct h264_slice *first, size_t size) {
     if (dec.crc) print_crc(frame, sps);
     if (broken) {
         fprintf(stderr, "[VIDEO] picture with errors\n");
-        return true; /* keep showing the last good one */
+        return ++dec.broken < MAX_BROKEN; /* keep showing the last good one */
     }
+    dec.broken = 0;
 
     struct picture pic = {
         .y = dec.addr[frame],
@@ -451,7 +476,7 @@ static void warn_once(const char *what) {
     dec.warned = true;
 }
 
-bool decoder_decode(size_t len) {
+static bool decode_chunk(size_t len) {
     struct h264_slice first, s;
     size_t pos = 0, nal_len, size = 0;
     bool open = false;
@@ -508,3 +533,11 @@ bool decoder_decode(size_t len) {
     }
     return !open || decode_picture(&first, size);
 }
+
+bool decoder_decode(size_t len) {
+    /* After a failure the driver's buffers are in an unknown state. */
+    if (!dec.lost) dec.lost = !decode_chunk(len);
+    return !dec.lost;
+}
+
+bool decoder_usable(void) { return !dec.lost; }

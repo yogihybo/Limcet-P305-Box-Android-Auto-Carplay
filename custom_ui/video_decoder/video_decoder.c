@@ -17,6 +17,7 @@
 
 #define ARK_IO_INIT_FB_DISPLAY 0x403c4f27
 #define ARK_IO_SET_FB_ADDR     0x40104f2a
+#define ARK_IO_GET_FB_ADDR     0x80104f36
 #define ARKFB_WAITFORVSYNC     0x4f26
 #define ARKFB_SHOW_WINDOW_REAL 0x4f2b
 #define ARKFB_HIDE_WINDOW_REAL 0x4f2c
@@ -68,7 +69,6 @@ static void configure_layer(const struct picture *pic) {
     win.out_height = pic->height;
 
     ioctl(screen.fb, ARK_IO_INIT_FB_DISPLAY, &win);
-    if (screen.visible) ioctl(screen.fb, ARKFB_SHOW_WINDOW_REAL, 0);
     screen.format = *pic;
     screen.configured = true;
     printf("[VIDEO] fb4 configured (%ux%u)\n", pic->width, pic->height);
@@ -77,28 +77,44 @@ static void configure_layer(const struct picture *pic) {
 void show_picture(const struct picture *pic) {
     const struct picture *f = &screen.format;
     if (screen.fb < 0) return;
-    if (!screen.configured || pic->width != f->width || pic->height != f->height ||
+    bool configure = !screen.configured || pic->width != f->width || pic->height != f->height ||
         pic->stride != f->stride || pic->lines != f->lines || pic->left != f->left ||
-        pic->top != f->top)
-        configure_layer(pic);
+        pic->top != f->top;
+    if (configure) configure_layer(pic);
 
     /* Also while hidden: showing the layer again must not bring back an old picture, whose memory
      * may be in use for a new one. */
     struct ark_disp_addr addr = {.y = pic->y, .cb_cr = pic->cbcr};
     ioctl(screen.fb, ARK_IO_SET_FB_ADDR, &addr);
+    if (configure && screen.visible) {
+        /* The address counts from the next refresh. Before that, the layer would show old memory. */
+        wait_for_screen();
+        ioctl(screen.fb, ARKFB_SHOW_WINDOW_REAL, 0);
+    }
     screen.shown = screen.visible;
+}
+
+uint32_t address_on_screen(void) {
+    struct ark_disp_addr addr = {0};
+    if (screen.fb < 0 || ioctl(screen.fb, ARK_IO_GET_FB_ADDR, &addr) < 0) return 0;
+    return addr.y;
+}
+
+void wait_for_screen(void) {
+    if (screen.fb >= 0) ioctl(screen.fb, ARKFB_WAITFORVSYNC, 0);
 }
 
 void clear_screen(void) {
     if (screen.fb < 0) return;
     ioctl(screen.fb, ARKFB_HIDE_WINDOW_REAL, 0);
-    ioctl(screen.fb, ARKFB_WAITFORVSYNC, 0);
+    wait_for_screen();
     screen.configured = false;
 }
 
 static void set_visible(bool visible) {
     screen.visible = visible;
-    if (screen.fb >= 0)
+    /* Without a picture there is nothing to show yet: show_picture() will do it. */
+    if (screen.fb >= 0 && (screen.configured || !visible))
         ioctl(screen.fb, visible ? ARKFB_SHOW_WINDOW_REAL : ARKFB_HIDE_WINDOW_REAL, 0);
 }
 
@@ -131,6 +147,8 @@ int main(void) {
     signal(SIGPIPE, SIG_IGN);
 
     screen.fb = open("/dev/fb4", O_RDWR);
+    /* An earlier video-decoder that crashed may have left its last picture on. */
+    clear_screen();
     bool ok = decoder_open(screen.fb);
     if (ok) printf("[VIDEO] H.264 hardware decoder ready\n");
     if (!reply(ok ? VIDEO_OK : VIDEO_FAILED)) ok = false;
@@ -138,7 +156,8 @@ int main(void) {
     struct video_msg msg;
     while (ok && read_all(&msg, sizeof(msg))) {
         if (msg.type == VIDEO_MSG_H264 && msg.size > 0 && msg.size <= VIDEO_MAX_CHUNK) {
-            ok = read_all(decoder_buffer(), msg.size) && reply(decode(msg.size));
+            ok = read_all(decoder_buffer(), msg.size) && reply(decode(msg.size)) &&
+                 decoder_usable();
         } else if ((msg.type == VIDEO_MSG_SHOW || msg.type == VIDEO_MSG_HIDE) && msg.size == 0) {
             set_visible(msg.type == VIDEO_MSG_SHOW);
         } else {

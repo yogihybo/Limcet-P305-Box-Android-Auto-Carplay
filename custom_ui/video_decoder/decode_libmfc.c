@@ -130,6 +130,8 @@ void decoder_close(void) {
     if (dec.lib) dlclose(dec.lib);
 }
 
+bool decoder_usable(void) { return true; }
+
 uint8_t *decoder_buffer(void) { return dec.buf; }
 
 bool decoder_decode(size_t len) {

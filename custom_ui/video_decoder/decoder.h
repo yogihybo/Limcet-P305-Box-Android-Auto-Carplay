@@ -27,8 +27,14 @@ uint8_t *decoder_buffer(void);
  * two more have been shown. False if it failed. */
 bool decoder_decode(size_t len);
 
+/* False if it can't go on after a failure, and the program should be started again. */
+bool decoder_usable(void);
+
 /* In video_decoder.c. */
 void show_picture(const struct picture *pic);
+/* The address the screen is reading from now, or 0. */
+uint32_t address_on_screen(void);
+void wait_for_screen(void);
 /* Takes the picture off the screen, because its memory is about to go away. */
 void clear_screen(void);
 

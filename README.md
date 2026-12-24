@@ -169,6 +169,7 @@ updating, SSH and logs.
 | Wired Android Auto | ![Not supported](docs/images/status-not-supported.svg) | Our Android Auto program only connects over Wi-Fi, so plugging a phone into USB won't start it |
 | Phone calls through the box | ![Not supported](docs/images/status-not-supported.svg) | Calls stay on the factory head unit's own Bluetooth, which already handles them. The steering-wheel call buttons are passed to Android Auto |
 | Factory (roof) microphone | ![Not supported](docs/images/status-not-supported.svg) | The Prado's microcontroller has no way to select it, so the switch in Settings does nothing. Use a microphone in the 3.5 mm jack |
+| New microcontroller firmware | ![Not supported](docs/images/status-not-supported.svg) | The least finished part of the project. No new image has ever been flashed to the microcontroller in a car, only to a bench board. The factory firmware stays in place, and nothing else here needs it changed. See [MCU firmware](hardware/MCU/README.md) |
 | Parking-sensor display | ![Not supported](docs/images/status-not-supported.svg) | The box receives the sensor data, but nothing draws it |
 
 For CarPlay or wired Android Auto, go back to the stock firmware by removing the microSD card.
@@ -307,7 +308,8 @@ The repository holds three separate things. Only the first is needed to build or
 
 The box has two chips. The main processor runs Linux and `custom_ui`. The microcontroller reads the car's CAN
 bus, touch panel and buttons, and passes them on. **This project leaves the microcontroller's factory firmware
-in place.** Neither the dump nor our own version is ready to flash into a car.
+in place.** This is the least finished part of the project: no new image has
+ever been flashed to the microcontroller in a car.
 [MCU firmware](hardware/MCU/README.md) compares the two.
 
 **3. Vendor material: for reference and repair**

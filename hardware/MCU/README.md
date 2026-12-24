@@ -3,6 +3,10 @@
 This is a **separate project from the rest of the repository.** It's research into the second chip on the
 board, and nothing here is part of the image or needed to build or use it.
 
+**It's also the least finished part.** No new image has ever been flashed to the microcontroller in a car.
+Everything described as tested was tested on a separate bench board with the same chip, without a car
+attached.
+
 > [!CAUTION]
 > **Don't flash anything from this folder into a car.** Flashing erases the car's own firmware for good, and
 > a bad flash can leave the box unable to start. Neither firmware below is ready for a car.
@@ -31,8 +35,9 @@ project. [Car](../../docs/system/car.md) explains the messages in use.
 | **Where** | [`live_dumps/`](live_dumps/README.md) | [`source/`](source/README.md) (application) and [`bootloader/`](bootloader/README.md) |
 | **Whose** | The vendor's | This project's, GPL-3.0 |
 | **How complete** | About 95% was read directly. The rest was worked out and filled in | Covers the Prado's commands. Some camera-switching outputs still differ from the factory's |
-| **Tested** | Runs on a bench board | Runs on a bench board. The changes of 17 November 2026 haven't been tested yet |
-| **Why not in a car** | Two CAN IDs in the filled-in part are guesses, so two functions don't run | Never tried in a car, and not yet equal to the factory firmware |
+| **Tested in a car** | Never flashed | Never flashed |
+| **Tested on a bench board** | Runs | Runs. The changes of 17 November 2026 haven't been tested yet |
+| **Why not in a car** | Two CAN IDs in the filled-in part are guesses, so two functions don't run | Not yet equal to the factory firmware |
 | **Useful for** | Finding out how the factory firmware behaves, and repairing a chip one day | Replacing the factory firmware one day |
 
 **Stock dump, main files:**

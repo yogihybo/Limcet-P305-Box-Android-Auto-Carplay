@@ -130,7 +130,10 @@ The MCU runs the `Limcet-V1.0-1302` custom firmware which handles:
   evdev device (`gt9xx.ko`/`ark1680_ts.ko`), not any serial link. The
   MCU-forwards-touch claim was likely a misattribution from an earlier
   session and should not be relied on.
-- Steering wheel button presses (ADC voltage divider on SWC input wire)
+  **Reinstated since:** the MCU does forward touch, as message `0x20`, and `custom_ui` relies on
+  it. The empty capture in (2) isn't evidence against that. See the
+  [technical reference](../docs/TECHNICAL.md#10-microcontroller).
+- Steering wheel button presses (from the CAN bus; see below)
 - Panel button inputs
 - ACC/IGN signal processing
 - Reverse trigger detection

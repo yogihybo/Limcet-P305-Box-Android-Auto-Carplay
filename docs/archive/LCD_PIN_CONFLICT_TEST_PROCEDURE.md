@@ -1,6 +1,6 @@
 # 1.7.2 LCD RGB / I2C Pin-Conflict Test Procedure
 
-Sub-reference for [docs/reference/DISPLAY_SUBSYSTEM.md](../reference/DISPLAY_SUBSYSTEM.md) ([Device Guide §1.0 Hardware](../guide/DEVICE_GUIDE.md#10-hardware) — Display adapter/LCD Display rows).
+Sub-reference for [docs/reference/DISPLAY_SUBSYSTEM.md](../reference/DISPLAY_SUBSYSTEM.md) ([technical reference](../TECHNICAL.md)).
 
 **Status: the theory this procedure tests is confirmed correct, and the bug is fixed and hardware-confirmed** — see `docs/reference/DISPLAY_SUBSYSTEM.md`'s pin-conflict section for the resolution. This procedure is kept as the methodology that proved it, and as a regression-test recipe if the symptom ever reappears (e.g. after a kernel change touching pinmux or `i2c-gpio`).
 

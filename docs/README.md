@@ -4,13 +4,15 @@
 [Startup and storage](system/startup.md) · [Screen and camera](system/screen.md) ·
 [Sound](system/sound.md) · [Phone](system/phone.md) · [Car](system/car.md)
 
-Those pages say how things work **now**. The rest is the evidence behind them:
+Those pages say how things work **now**. For the chips, addresses, protocols, stock software and
+what the research concluded, read the **[technical reference](TECHNICAL.md)**.
 
-- **[guide/](guide/)**: how to do something.
-- **[reference/](reference/)**: investigations and reverse engineering. Long, and partly history.
-- **[mcu/](mcu/)**: the STM32F105 companion microcontroller.
-- **[archive/](archive/)**: handoffs, plans, session logs and boot logs. Kept as evidence for the
-  reference docs. Often superseded, so don't follow them as instructions.
+| Folder | Contents |
+|---|---|
+| [system/](system/) | How each part works now |
+| [guide/](guide/) | How to do something |
+| [reference/](reference/), [mcu/](mcu/) | The investigations behind the technical reference. Long, and partly history |
+| [archive/](archive/) | Old plans, handoffs, session logs and boot logs. Often superseded, so don't follow them as instructions |
 
 ## Guides
 
@@ -18,13 +20,15 @@ Those pages say how things work **now**. The rest is the evidence behind them:
 |---|---|
 | [INSTALL](guide/INSTALL.md) | Putting the `custom_ui` image on a box, first start, SSH, going back to stock |
 | [RELEASING](guide/RELEASING.md) | Building images and release packages |
-| [DEVICE_GUIDE](guide/DEVICE_GUIDE.md) | The hardware and stock firmware: serial console, boot, NAND, access |
+| [DEVICE_GUIDE](guide/DEVICE_GUIDE.md) | Recovery and stock firmware: serial console, boot, internal flash, access |
 | [UBOOT_BUILD_GUIDE](guide/UBOOT_BUILD_GUIDE.md) | Building U-Boot for this board |
 | [BUILD_BOOTABLE_IMAGE](guide/BUILD_BOOTABLE_IMAGE.md) | SD image running the *stock* interface |
 | [SD_USB_BOOT_REFERENCE](guide/SD_USB_BOOT_REFERENCE.md) | Command sequences for booting the stock kernel from SD/USB |
 | [BUILD_FLASH_TOOL](guide/BUILD_FLASH_TOOL.md), [UPDATE_MECHANISMS](guide/UPDATE_MECHANISMS.md) | NAND update packages (**writes internal flash**) |
 
-## Reference
+## Investigations
+
+The evidence behind the [technical reference](TECHNICAL.md), which has the conclusions.
 
 | Area | Documents |
 |---|---|

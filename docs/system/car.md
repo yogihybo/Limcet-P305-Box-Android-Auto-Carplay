@@ -3,7 +3,7 @@
 Part of [How it works](../HOW_IT_WORKS.md). Describes the system as it is now, on the Prado.
 
 An STM32F105 microcontroller (MCU) connects to the car and keeps its factory firmware,
-`Limcet-V1.0-1302`. Linux only sees its messages on `/dev/ttyHS0` at 115200 baud. All of that is
+`Limcet-V1.0-1302`. Linux only sees its messages on `/dev/ttyHS0` at 38400 baud. All of that is
 handled in `custom_ui/src/hal/mcu_input.cpp`.
 
 ## From the car

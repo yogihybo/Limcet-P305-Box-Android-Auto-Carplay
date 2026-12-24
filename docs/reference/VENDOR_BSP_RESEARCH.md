@@ -1,6 +1,6 @@
 # Vendor BSP Research (ark1668ed-bsp / cstech-ip17-rootfs)
 
-Background doc for [Device Guide §1.0 Hardware](../guide/DEVICE_GUIDE.md#10-hardware) — general vendor/BSP provenance research.
+Evidence behind the [technical reference](../TECHNICAL.md), which has the conclusions.
 
 **Status:** Reference
 **Last Updated:** 2026-08-05

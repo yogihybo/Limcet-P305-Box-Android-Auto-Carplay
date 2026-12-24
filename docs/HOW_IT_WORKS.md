@@ -29,7 +29,7 @@ flowchart LR
     Cam["Reversing camera"] --> LCD
 ```
 
-The menus, the Android Auto video and an aftermarket camera are separate **hardware layers**. The
+The menus are on one **hardware layer**, and Android Auto or an aftermarket camera on another. The
 display controller stacks them, so `custom_ui` never copies video. It makes its own layer
 transparent and lets the picture show through.
 
@@ -78,8 +78,8 @@ It depends on the **Aftermarket Reverse Camera** switch in Settings:
 
 - **Off (factory camera):** the MCU switches the picture itself and stops reporting reverse. Linux isn't
   involved.
-- **On:** the MCU reports reverse, or the kernel does through `/dev/carback`.
-  `custom_ui` acts on whichever arrives first and shows the camera layer.
+- **On:** the MCU reports reverse, and `custom_ui` shows the camera layer. This hasn't been
+  confirmed with a real aftermarket camera on the Prado.
 
 ### ...sound plays
 
@@ -169,5 +169,5 @@ Most confusing faults come from changing one side of these and not the other.
 One page per part: [Startup and storage](system/startup.md) · [Screen and camera](system/screen.md) ·
 [Sound](system/sound.md) · [Phone](system/phone.md) · [Car](system/car.md)
 
-To build it: [Building and releasing](guide/RELEASING.md). For everything else:
-[documentation index](README.md).
+To build it: [Building and releasing](guide/RELEASING.md). For the chips, addresses, protocols and
+research: [technical reference](TECHNICAL.md). Everything else: [documentation index](README.md).

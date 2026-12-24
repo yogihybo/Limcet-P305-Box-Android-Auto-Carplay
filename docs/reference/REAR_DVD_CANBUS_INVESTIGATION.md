@@ -1,6 +1,6 @@
 # Investigate Controlling the Factory Rear DVD/RSE Unit via CAN Bus
 
-Sub-reference for [docs/reference/CANBUS.md](CANBUS.md) ([Device Guide §1.0 Hardware](../guide/DEVICE_GUIDE.md#10-hardware) — CAN transceiver row).
+Sub-reference for [docs/reference/CANBUS.md](CANBUS.md) ([technical reference](../TECHNICAL.md)).
 
 ## Goal
 

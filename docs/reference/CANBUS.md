@@ -1,6 +1,6 @@
 # CAN Bus
 
-Background doc for [Device Guide §1.0 Hardware](../guide/DEVICE_GUIDE.md#10-hardware) — CAN transceiver row.
+Evidence behind the [technical reference](../TECHNICAL.md), which has the conclusions.
 
 **Status:** Reference
 **Last Updated:** 2026-07-15

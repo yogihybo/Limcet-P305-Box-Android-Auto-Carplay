@@ -33,7 +33,8 @@ ArkMicro ARK1668). Other Limcet boards and cars may differ in panel, camera and 
 | Build an image or cut a release | [Building and releasing](docs/guide/RELEASING.md) |
 | Work on the interface | [`custom_ui/README.md`](custom_ui/README.md) |
 | Recover a box, use the serial console, or work with stock firmware | [Device guide](docs/guide/DEVICE_GUIDE.md) |
-| Look up hardware, protocols or reverse-engineering notes | [Documentation index](docs/README.md) |
+| Look up the hardware, protocols or research findings | [Technical reference](docs/TECHNICAL.md) |
+| Find anything else | [Documentation index](docs/README.md) |
 
 > **Warning:** this is unofficial software for a device wired into a car. You use it at your own
 > risk. Don't operate it while driving. The scripts that write NAND (in `stock/`) or the
@@ -62,7 +63,7 @@ it: `git lfs pull --include="firmware_dumps/**" --exclude=""`
 |---|---|
 | **`custom_ui/`** | The interface, and Android Auto (`micro_aap/`) |
 | **`image/`** | Everything that turns it into an SD card: builder, boot files, root filesystem |
-| **`docs/`** | [How it works](docs/HOW_IT_WORKS.md), guides, reference |
+| **`docs/`** | [How it works](docs/HOW_IT_WORKS.md), guides, [technical reference](docs/TECHNICAL.md) |
 | `tools/` | Diagnostics that run on the box, and scripts for the microcontroller |
 | `hardware/` | Board photos and notes, microcontroller firmware |
 | `build_tools/` | Boot logo and U-Boot utilities |

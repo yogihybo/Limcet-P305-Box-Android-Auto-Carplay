@@ -1,6 +1,6 @@
 # SoC, Peripheral Register Map & Pinmux
 
-Background doc for [Device Guide §1.0 Hardware](../guide/DEVICE_GUIDE.md#10-hardware) — SoC, Video decoder, GPU, USB controller, MMC/SD controller, and Rear camera decoder rows.
+Evidence behind the [technical reference](../TECHNICAL.md), which has the conclusions.
 
 **Status:** Reference
 **Last Updated:** 2026-07-15

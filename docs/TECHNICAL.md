@@ -1,0 +1,384 @@
+# Technical reference
+
+What this project has found out about the Limcet P305/P306 box: the hardware, the stock software,
+and why our version is built the way it is.
+
+This page holds the **conclusions**. Each section ends with links to the investigations behind it,
+which are long, partly historical, and sometimes wrong in their early parts. **If one of them
+disagrees with this page, check the date and the code before trusting either.**
+
+To use, build or change the software you don't need this page. Start with
+[How it works](HOW_IT_WORKS.md).
+
+**Contents:** [Hardware](#1-hardware) · [Memory and addresses](#2-memory-and-addresses) ·
+[Pins](#3-pins) · [Boot chain](#4-boot-chain) · [Internal flash](#5-internal-flash) ·
+[Display and video](#6-display-and-video) · [Reversing camera](#7-reversing-camera) ·
+[Sound](#8-sound) · [Bluetooth, Wi-Fi and USB](#9-bluetooth-wi-fi-and-usb) ·
+[Microcontroller](#10-microcontroller) · [CAN bus](#11-can-bus) · [Kernel](#12-kernel) ·
+[Stock software](#13-stock-software) · [Disproved theories](#14-disproved-theories) ·
+[Open questions](#15-open-questions)
+
+## 1. Hardware
+
+The box fits between the factory head unit and its screen, and taps the car's wiring. Board
+`DC_LIMCET_MB_REV_003`.
+
+| Part | What it is | Notes |
+|---|---|---|
+| Main processor (SoC) | ArkMicro ARK1668, ARM Cortex-A5 | Stock software calls it ARK1680. Same chip |
+| Memory | 256 MB DDR3 | Linux gets 180 MB; see [section 2](#2-memory-and-addresses) |
+| Internal flash | Toshiba TC58BVG0S3HTA00, 128 MB NAND | On a soldered module |
+| Microcontroller (MCU) | STM32F105RBT6, Cortex-M3, 128 KB flash, 64 KB RAM | Firmware `Limcet-V1.0-1302` |
+| CAN transceiver | NXP TJA1042 | Wired to the MCU, not the SoC |
+| Bluetooth | Feasycom module (marked FSC-BT8251 V1.1, configured as BW121) with a Realtek RTL8761B | On `/dev/ttyHS1` |
+| Wi-Fi | Realtek RTL8811CU | On internal USB, not SDIO |
+| Camera decoder | RN6752 | Analogue camera to ITU-656 digital video |
+| Sound processor | Rohm BD37033FV | Controlled by the MCU only |
+| Video decoder | Hantro `hx170dec`, inside the SoC | Used through the vendor's `libmfc.so` |
+| Graphics processor | Vivante, inside the SoC | Driver loads; `custom_ui` doesn't use it |
+| Panel | 800×480, 24-bit RGB, through adapter `DC_FUJITSU_CON96P_REV_002` | Belongs to the factory head unit |
+
+Evidence: [component details and block diagrams](reference/HARDWARE_ARCHITECTURE.md) ·
+[board analysis and photos](../hardware/BOARD_ANALYSIS.md) ·
+[SoC identity](reference/HARDWARE_AND_SOC_REFERENCE.md)
+
+## 2. Memory and addresses
+
+### RAM
+
+| Physical address | Used for |
+|---|---|
+| `0x00000000`–`0x0B3FFFFF` (0–180 MB) | Linux. Set by `mem=180M` in the kernel command line |
+| `0x0B400000` (180 MB) | Menu layer (OSD1). U-Boot's logo uses the same buffer, so the handover doesn't flicker |
+| `0x0BE00000` (190 MB) | Second menu layer (OSD2) |
+| `0x0EFFF000` (just under 240 MB) | U-Boot's start counter |
+
+The device tree says 128 MB. That's wrong but harmless, because `mem=180M` overrides it: the
+kernel reports 184320K. U-Boot prints `DRAM: 180 MiB` because it hides the top 76 MB.
+
+### Peripherals
+
+24 of the 26 addresses in the vendor's device tree were also found in the stock kernel binary.
+That's the main evidence that ARK1668 and ARK1680 are the same chip.
+
+| Block | Address | Block | Address |
+|---|---|---|---|
+| DMA | `0xe0000000` | Pin control, system registers | `0xe4900000` |
+| USB0 / USB1 | `0xe0100000` / `0xe0400000` | Timer / watchdog / RTC | `0xe4a00000` / `0xe4b00000` / `0xe4c00000` |
+| JPEG / video decoder | `0xe0200000` / `0xe0900000` | PWM | `0xe4d00000` |
+| Display controller | `0xe0500000` | GPIO banks 0–3 | `0xe4600000`, then every `0x20` |
+| Interrupt controllers | `0xe0b00000`, `0xe0c00000` | I²C0 (DesignWare) | `0xe4300000` |
+| GPU (IRQ 32) | `0xe0f00000` | Touch ADC (unused here) | `0xe4500000` |
+| Audio out / in | `0xe4000000` / `0xe8200000` | SD card / second MMC | `0xec400000` / `0xec800000` |
+| L2 cache | `0x70000000` | NAND | `0xec000000` |
+
+### Serial ports
+
+| Port | Address | Linux device | Connected to |
+|---|---|---|---|
+| UART0 | `0xe4200000` | `ttyS0` | Console header, 115200 8N1 |
+| UART4 | `0xe4f00000` | `ttyHS0` | Microcontroller, **38400** 8N1 |
+| UART5 | `0xe4800000` | `ttyHS1` | Bluetooth, 1.5 Mbps, H5 protocol |
+| UART1–3 | `0xe4e00000`, `0xe8000000`, `0xe8100000` | | Not used by `custom_ui` |
+
+Evidence: [HARDWARE_AND_SOC_REFERENCE](reference/HARDWARE_AND_SOC_REFERENCE.md)
+
+## 3. Pins
+
+GPIO and pin numbers are the same: bank × 32 + offset.
+
+| Pins | Function |
+|---|---|
+| 2–25 | LCD colour: r0–r7, g0–g7, b0–b7 |
+| 26–29 | LCD enable, clock, vsync, hsync |
+| 39–52 | NAND |
+| 62–63 | Console |
+| 64–69 | UART1–3 |
+| 70–71 | I²C0 |
+| 72–75, 77–78, 128–129 | LVDS, inactive on this board |
+| 79, 80 | PWM1 (backlight), PWM2 |
+| 81 | LCD power |
+| 82–84, 127, 130 | I²S audio |
+| 91 | Bluetooth enable |
+| 97–99 | SPI |
+| 119–120, 123–124 | UART4 (microcontroller), UART5 (Bluetooth) |
+
+Other GPIOs in use: 0 resets the camera decoder, 1 and 76 are USB ID, 117 and 126 are USB power.
+
+**The conflict to know about.** The camera decoder's I²C bus is on GPIO 2 and 3, which are also
+LCD r0 and r1. A second I²C bus on GPIO 9 and 121 took LCD r7. Using either one turned the screen
+red. The fix has two parts: the second bus is disabled in the device tree, and the display driver
+takes its pins back about a second after start. The cost is that Linux can't talk to the camera
+decoder after that.
+
+**Don't probe pins blindly.** `MUX UNCLAIMED` in debugfs doesn't mean a pin is free: the console,
+NAND and SD card never show up there. Pins 85–90, 92–96, 100–116, 118, 121–122 and 125 are
+unidentified. The SD card was corrupted during a scan of this range in July 2026, and the cause was
+never found.
+
+Evidence: [pin list](reference/HARDWARE_AND_SOC_REFERENCE.md) ·
+[LCD and I²C conflict](reference/DISPLAY_SUBSYSTEM.md)
+
+## 4. Boot chain
+
+```mermaid
+flowchart LR
+    ROM["Boot ROM<br/>in the SoC"] --> N["Nboot<br/>NAND 0x0"] --> S["Stepldr<br/>starts the RAM"]
+    S -->|"UBOOT.BIN on the card"| U["Our U-Boot<br/>2018.07"]
+    S -->|"no card"| F["Stock U-Boot<br/>2012.10, from NAND"]
+    U --> K["Linux 4.19.192"]
+    U -->|"3 failed starts"| F2["Stock kernel, from NAND"]
+    F --> F2
+```
+
+- **Nboot must never be overwritten.** Damage there needs JTAG to repair.
+- **Stepldr** looks for `UBOOT.BIN` on the card's first FAT partition. It only accepts a file with
+  a 96-byte ARK header (magic `0x12345678`), which `build_tools/inject_ark_header.py` adds. This is
+  what makes a normal install possible without touching internal flash.
+- **Our U-Boot** corrects the device tree's panel settings from `arkdata.ini` before starting Linux.
+- **ext4 must be made without `64bit` and `metadata_csum`.** Stock U-Boot and the stock kernel
+  can't read it otherwise.
+- The watchdog's prescaler must be a power of two. The vendor driver got this wrong, in both U-Boot
+  and Linux, and so never reset the box.
+
+Evidence: [U-Boot reverse engineering](reference/UBOOT_REVERSE_ENGINEERING.md) ·
+[U-Boot guide](guide/UBOOT_BUILD_GUIDE.md) · how it works now: [Startup](system/startup.md)
+
+## 5. Internal flash
+
+`custom_ui` never writes it. Layout, from a live box:
+
+| # | Name | Offset | Size |
+|---|---|---|---|
+| 0 | S-Loader (Nboot, Stepldr) | `0x0000000` | 128 KB |
+| 1, 2 | U-Boot, and a second copy | `0x0020000`, `0x00A0000` | 512 KB each |
+| 3 | U-Boot environment | `0x0120000` | 256 KB |
+| 4 | arkdata (panel settings) | `0x0160000` | 256 KB |
+| 5 | Kernel | `0x01A0000` | 4 MB |
+| 6 | Root filesystem (UBIFS) | `0x05A0000` | 106 MB |
+| 7 | User data | `0x6FA0000` | 6 MB |
+| 8, 9 | Boot logo, boot animation | `0x75A0000`, `0x7620000` | 512 KB, 3 MB |
+| 10 | Reversing guide lines (`RSTK` format, 100 steering positions) | `0x7920000` | 3 MB |
+| 11 | Unicode tables | `0x7C20000` | 256 KB |
+
+Error correction is 13-bit BCH over 1024-byte sectors. A wrong error-correction layout in the
+vendor's Linux driver made it report 417 good blocks as bad. That's fixed, and the driver no longer
+writes a bad-block table to flash by itself.
+
+Evidence: [PARTITION_LAYOUT](reference/PARTITION_LAYOUT.md)
+
+## 6. Display and video
+
+**Panel timing** (`image/boot/arkdata.ini`):
+
+| | Active | Front porch | Sync | Back porch |
+|---|---|---|---|---|
+| Horizontal | 800 | 25 | 54 | 32 |
+| Vertical | 480 | 25 | 16 | 29 |
+
+Pixel clock: 330 MHz ÷ 11 = 30 MHz.
+
+**Layers.** The controller has five, numbered the same as their framebuffer devices:
+
+| Layer | Device | Used for |
+|---|---|---|
+| 0, OSD1 | `/dev/fb0` | `custom_ui` menus |
+| 1–2, OSD2 and OSD3 | `/dev/fb1`, `/dev/fb2` | Not used by `custom_ui` |
+| 3, Video 1 | `/dev/fb3` | TV output in the vendor's camera driver |
+| 4, Video 2 | `/dev/fb4` | Android Auto video **and** the reversing camera |
+
+**Android Auto video** is H.264, decoded by the Hantro block. The decoded picture's physical
+address goes straight to the display controller, so no pixels are copied. The two calls that matter
+on `/dev/fb4` are `0x403c4f27` (set the window) and `0x40104f2a` (show this address). The format is
+`0x11`, YUV420 with the two colour channels interleaved.
+
+**What was wrong in the vendor's kernel:** those calls were missing or incomplete, Video 2's pixel
+format was never set (green tint), the scaler ran when it shouldn't (crosshatch pattern), and the
+transparent colour on OSD1 was off (black screen).
+
+Evidence: [DISPLAY_SUBSYSTEM](reference/DISPLAY_SUBSYSTEM.md) ·
+[stock driver, decompiled](reference/ARK_DISP_STOCK_DECOMPILATION.md) · how it works now:
+[Screen](system/screen.md)
+
+## 7. Reversing camera
+
+There are two arrangements, chosen by MCU setting `0xA0` ID `0x00`:
+
+| | Factory camera (the Prado's normal setup) | Aftermarket camera |
+|---|---|---|
+| Who shows the picture | The MCU, by switching a relay | Linux, through the RN6752 and Video 2 |
+| Does the MCU report reverse? | No | Yes: message `0x01`, bit 2 |
+
+- **`/dev/carback` doesn't exist on this box.** The vendor driver expects reverse on a SoC pin, but
+  here that signal goes to the MCU. The pin named in the old device tree was really LCD r3, so the
+  entry was removed in July 2026. `custom_ui` still tries to open the device, logs a warning, and
+  carries on with the MCU's report.
+- That also means the driver's 500 ms fallback, which shows the camera if the app doesn't answer,
+  never runs here.
+- `ARK_DVR_GETFRAME` does nothing. Camera frames can't be read by a program.
+- An aftermarket camera hasn't been confirmed working. The pin conflict in [section 3](#3-pins)
+  stops Linux from adjusting the decoder once the box has started.
+
+Evidence: [verified findings](mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md) (entry on `/dev/carback`,
+2026-09-02) · [HARDWARE_AND_SOC_REFERENCE](reference/HARDWARE_AND_SOC_REFERENCE.md)
+
+## 8. Sound
+
+Linux plays through the converter inside the SoC (ALSA card `ARK-SDDAC`). From there it's analogue.
+
+**Silence** had several causes, one hiding the next:
+
+1. Kernel options for the sound driver were missing.
+2. The I²S block's DMA requests weren't switched back on after a stop.
+3. Continuous (cyclic) DMA wasn't connected, and then reported its position backwards.
+4. Debug messages inside the interrupt handler slowed it so much that playback never kept up.
+5. The converter and its voltage reference were left powered down (bits 22 and 21 of
+   `ARK_I2SSDDAC_SACR0`).
+
+**Stutter in Android Auto** was fixed in the kernel in August 2026: audio DMA has priority over
+storage, its handler runs in the high-priority queue, a vendor USB change was reverted, and a
+direct DMA driver replaced the generic one. Changing process priorities didn't fix it, and those
+changes were removed.
+
+**BD37033 sound processor.** At I²C address `0x40`, on the **MCU's** bus (PB6 and PB7). The factory
+firmware sets 19 registers, only when the DIP switch selects variant 3. The SoC can't reach the
+chip, and trying is what caused the red screen.
+
+**Microphone.** Only the external 3.5 mm jack. The Prado's MCU has no way to select the factory one.
+
+Evidence: [audio investigation](reference/AUDIO_SUBSYSTEM_INVESTIGATION.md) ·
+[BD37033](reference/BD37033.md) · how it works now: [Sound](system/sound.md)
+
+## 9. Bluetooth, Wi-Fi and USB
+
+**Bluetooth**
+- Linux 4.19 doesn't support the RTL8761B (support arrived in 5.8). `rtk_hciattach` loads the
+  firmware from `/etc/rtl8761bt_fw` instead, after which it's a normal `hci0`.
+- Wireless Android Auto needs BlueZ to hand an open connection to `custom_ui` through D-Bus. The
+  stock D-Bus daemon is too old for that, so the image has a newer one.
+- The Android Auto service is `4de17a00-52cb-11e6-bdf4-0800200c9a66`.
+
+**Wi-Fi**
+- The driver's default region hid the 5 GHz channels. `rtw_country_code=US` fixes it.
+- The driver must be a module, and needs `CONFIG_INET`.
+
+**USB**
+- USB0 is the only port on the outside, used for phones, USB sticks and wired networking. USB1 only
+  connects the Wi-Fi chip, and must be fixed as a host or it takes over the phone-side role.
+
+Evidence: [Bluetooth](reference/BLUEZ_AND_KERNEL_BLUETOOTH.md) ·
+[Wi-Fi, USB and stock Bluetooth](reference/WIRELESS_AND_INIT.md) ·
+[stock Bluetooth commands](reference/BLUEWARE_AT_COMMANDS.md) · how it works now:
+[Phone](system/phone.md)
+
+## 10. Microcontroller
+
+It reads the CAN bus, touch panel, buttons and DIP switches, controls the video relays and the
+sound processor, and reports to Linux.
+
+**Message format,** both ways: `0x2E`, command, length, data, checksum. The checksum is the inverted
+sum of everything between the `0x2E` and the checksum itself.
+
+| MCU to Linux | Linux to MCU |
+|---|---|
+| `0x01` lights, reverse · `0x02` buttons · `0x04`/`0x05` parking sensors · `0x0A` steering angle · `0x12` active picture · `0x20` touch · `0x30` DIP switches · `0x40` one status byte, meaning unknown · `0x7F` version | `0x81` hello · `0x82` app mode · `0xA0` settings · `0xFF` with `0x7F`: send a CAN frame · `0xE1` **enter the bootloader** |
+
+Everything else sent to it is ignored, including `0x84`, `0x85`, `0x87` and `0x88`.
+
+- **The Prado's firmware isn't the Volvo one.** Much of the early work used a Volvo build. The
+  Bluetooth relay, microphone switching and `0x84` commands belong to that build only.
+- **Flash layout:** bootloader at `0x08000000` (12 KB), application at `0x08003000`.
+- **The factory firmware was read from the car's own chip** despite its read protection, using
+  CVE-2020-8004. About 95% was read directly; the rest was reconstructed.
+- **This project's own MCU firmware must not go into a car yet.** Two entries in the reconstructed
+  CAN table are guesses, so two functions don't run, and flashing erases the original for good.
+
+Evidence: [command reference](mcu/MCU_COMMAND_REFERENCE.md) (its "ground truth" section is the
+authority) · [verified findings](mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md) ·
+[how it was read out](mcu/SILICON_DUMP_AND_RECONSTRUCTION.md) ·
+[before flashing one](mcu/MCU_LIVE_UPDATE_FAILSAFE_PLAN.md) · how it works now:
+[Car](system/car.md)
+
+## 11. CAN bus
+
+500 kbit/s, decoded entirely by the MCU. Linux never sees a CAN frame.
+
+| CAN ID | Carries | Confidence |
+|---|---|---|
+| `0x396` | Parking sensors | Read from the chip |
+| `0x025` | Steering angle | Read from the chip |
+| `0x1D0` | Reverse | Read from the chip |
+| `0x622` | Lights | Read from the chip |
+| probably `0x614` | Indicators | **Guess**, from public Toyota data |
+| probably `0x127` | Gear position | **Guess**, from public Toyota data |
+
+The stock software also contains `libCanBus.so`, which supports about 15 car brands through an
+external decoder. It's switched off on this product.
+
+Evidence: [CANBUS](reference/CANBUS.md) ·
+[rear DVD investigation](reference/REAR_DVD_CANBUS_INVESTIGATION.md)
+
+## 12. Kernel
+
+Linux 4.19.192, from ArkMicro's source with fixes, in `linux-arkmicro`. Points that cost time:
+
+- **Use `make olddefconfig`**, and check the result. Options lost without warning caused several of
+  the "broken driver" investigations.
+- **Kernel, modules and GPU driver must come from one build.** `make kernel` does this.
+- **GPU:** `galcore` 6.2.4.p1.8 only works with the matching `libGAL.so`. `custom_ui` draws with the
+  CPU and uses neither.
+- The older ITU-656 camera driver and the newer V4L2 one can't both be enabled. The older one is.
+
+Evidence: [KERNEL_REFERENCE](reference/KERNEL_REFERENCE.md) ·
+[vendor source and SDK research](reference/VENDOR_BSP_RESEARCH.md)
+
+## 13. Stock software
+
+Linux 3.4.0 with a Qt 4.7.4 application, `MsnCoreApp`, and plugins:
+
+| Program or library | Job | Our replacement |
+|---|---|---|
+| `MsnCoreApp` and `lib*.so` plugins | Interface | `custom_ui` |
+| `sink` | Android Auto and CarPlay | `androidauto-sidecar` for Android Auto; none for CarPlay |
+| `libMcuCenter.so` | MCU messages (`McuType=6`) | `hal/mcu_input.cpp` |
+| `blueware` | Bluetooth | BlueZ 5.66 |
+| `libMsnSound.so` | Volume and sound processor | `hal/audio.cpp`, ALSA |
+| `libmfc.so` | Video decoding | **Still used** |
+
+**Security:** the stock root password is `123456`, and a second administrator account, `Admin`,
+is unexplained.
+
+Evidence: [the three software stacks and `MsnCoreApp`](reference/MSN_APP_ARCHITECTURE.md) ·
+[interface analysis](reference/UI_AND_APP_ANALYSIS.md) ·
+[settings](reference/SETTINGS_REFERENCE.md) · [user data](reference/USERDATA_REVIEW.md) ·
+[security review](reference/SECURITY_REVIEW.md) · [where files came from](reference/SOURCES.md)
+
+## 14. Disproved theories
+
+These still appear in older documents. Don't start from them.
+
+| Theory | What's true |
+|---|---|
+| Sound goes through an external CS4334 converter | It's the SoC's own. The CS4334 code in the stock kernel does nothing |
+| The BD37033 isn't fitted | It is. Only the MCU can reach it |
+| Touch comes from a GT911 or the SoC's touch input | It comes from the MCU, message `0x20` |
+| The MCU link runs at 115200 | 38400. The console is the one at 115200 |
+| Reverse arrives on SoC GPIO 5 | That pin is LCD r3. Reverse comes from the MCU |
+| MCU message `0x30` is battery voltage | DIP switches |
+| MCU message `0x04` means reverse | Rear parking sensors |
+| The factory microphone can be selected | Not on the Prado |
+| Wi-Fi is on SDIO | It's on USB1 |
+| The camera decoder is an ARK7116 | RN6752 |
+| Stutter could be fixed with process priorities | It needed the kernel fixes |
+
+## 15. Open questions
+
+| Question | Why it matters |
+|---|---|
+| The two guessed CAN IDs | Blocks putting our own MCU firmware in a car. Needs a read of the car's CAN filter registers |
+| Do the start counter and watchdog handover work on the box? | The fallback to stock depends on them, and they've never been tested on hardware |
+| Does an aftermarket camera work? | See [section 7](#7-reversing-camera) |
+| What is on `/dev/ttyS2`? | Stock software talks to something there at 4800 baud |
+| What corrupted the SD card in July 2026? | Until it's known, treat unidentified pins as unsafe |
+
+When you settle one, change it here first, then add the evidence to the matching file.

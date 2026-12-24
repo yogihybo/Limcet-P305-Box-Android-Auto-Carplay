@@ -1,6 +1,6 @@
 # Decompiled Stock `ark_disp` Driver Functions
 
-Sub-reference for [docs/reference/DISPLAY_SUBSYSTEM.md](DISPLAY_SUBSYSTEM.md) ([Device Guide §1.0 Hardware](../guide/DEVICE_GUIDE.md#10-hardware) — Display adapter/LCD Display rows).
+Sub-reference for [docs/reference/DISPLAY_SUBSYSTEM.md](DISPLAY_SUBSYSTEM.md) ([technical reference](../TECHNICAL.md)).
 
 **Status:** Raw reference material — a Ghidra decompile dump of every stock `ark_disp` driver
 function, kept verbatim as source-of-truth for the analysis and conclusions in

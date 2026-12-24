@@ -1,6 +1,6 @@
 # 1.3 MCU & UART Protocols
 
-Background doc for [Device Guide §1.0 Hardware](../guide/DEVICE_GUIDE.md#10-hardware) — MCU and UARTs rows.
+Evidence behind the [technical reference](../TECHNICAL.md), which has the conclusions.
 
 **Status:** Reference
 **Last Updated:** 2026-07-15
@@ -1067,4 +1067,4 @@ string, not read from hardware. And `/data/msncfg/mcusetup.ini` (`ENOENT` on
 our build) genuinely doesn't exist in stock's own dumped userdata partition
 either (`firmware_source/mtd7_userdata/msncfg/` has `AndroidMirrorLink.ini`,
 `carsetting.ini`, `CarPlayPairList`, `Setting.config`, `StartupApp.config` —
-no `mcusetup.ini`) — not a gap, the app just probes for an optional file.
+no `mcusetup.ini`) — not a gap, the app just probes for an optional file.

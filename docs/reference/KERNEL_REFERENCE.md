@@ -1,6 +1,6 @@
 # Kernel Reference
 
-Background doc for [Device Guide §1.0 Hardware](../guide/DEVICE_GUIDE.md#10-hardware) — Kernel row of the Software table.
+Evidence behind the [technical reference](../TECHNICAL.md), which has the conclusions.
 
 **Status:** Reference
 **Last Updated:** 2026-07-15
@@ -787,7 +787,7 @@ cross-log analysis is in [`historical/boot_experiment_log.md`](../archive/boot_e
 | UART3 | `/dev/ttyS2` | STM32 companion MCU (vehicle CAN bus bridge) |
 
 ### Bluetooth Module
-- **Module:** Feasycom FSC-BT8251 (Broadcom BCM chipset, firmware V5.5.0)
+- **Module:** Feasycom FSC-BT8251 (Realtek RTL8761B; an earlier note here saying Broadcom was wrong)
 - **Interface:** UART AT command protocol via `/usr/bin/blueware`
 - **Enable GPIO:** GPIO 91
 - **MAC address:** `DC:0D:30:14:FC:9F` (observed in boot log)

@@ -156,22 +156,20 @@ updating, SSH and logs.
 
 ## What works and what doesn't
 
-🟢 Works in the car · 🟡 Not confirmed yet · 🔴 Not supported
-
-| Feature | Status | Notes |
+| Feature | Status&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Notes |
 |---|---|---|
-| Wireless Android Auto | 🟢 Works | Picture, sound, touch, rotary knob and steering-wheel buttons |
-| Bluetooth pairing and automatic Wi-Fi | 🟢 Works | The phone gets the Wi-Fi details from the box |
-| Factory reversing camera | 🟢 Works | |
-| Vehicle settings and equaliser | 🟢 Works | |
-| Starting from a USB stick | 🟢 Works | Used in the car with earlier versions. The microSD card has to stay in |
-| Falling back to stock after three failed starts in a row | 🟡 Not confirmed | Written, but not yet tested on a box |
-| Aftermarket reversing camera | 🟡 Not confirmed | The software is there, but it hasn't been shown to work on the Prado. The camera chip shares pins with the screen, so its picture can't be adjusted after startup |
-| CarPlay, wired or wireless | 🔴 Not supported | The interface has a CarPlay option, but it can't connect a phone yet. The box has Apple's authentication chip, but only the vendor's closed `carplay` program is known to use it, and that isn't in the image. Never tested in this project |
-| Wired Android Auto | 🔴 Not supported | Our Android Auto program only connects over Wi-Fi, so plugging a phone into USB won't start it |
-| Phone calls through the box | 🔴 Not supported | Calls stay on the factory head unit's own Bluetooth, which already handles them. The steering-wheel call buttons are passed to Android Auto |
-| Factory (roof) microphone | 🔴 Not supported | The Prado's microcontroller has no way to select it, so the switch in Settings does nothing. Use a microphone in the 3.5 mm jack |
-| Parking-sensor display | 🔴 Not supported | The box receives the sensor data, but nothing draws it |
+| Wireless Android Auto | ![Works](docs/images/status-works.svg) | Picture, sound, touch, rotary knob and steering-wheel buttons |
+| Bluetooth pairing and automatic Wi-Fi | ![Works](docs/images/status-works.svg) | The phone gets the Wi-Fi details from the box |
+| Factory reversing camera | ![Works](docs/images/status-works.svg) | |
+| Vehicle settings and equaliser | ![Works](docs/images/status-works.svg) | |
+| Starting from a USB stick | ![Works](docs/images/status-works.svg) | Used in the car with earlier versions. The microSD card has to stay in |
+| Falling back to stock after three failed starts in a row | ![Not confirmed](docs/images/status-not-confirmed.svg) | Written, but not yet tested on a box |
+| Aftermarket reversing camera | ![Not confirmed](docs/images/status-not-confirmed.svg) | The software is there, but it hasn't been shown to work on the Prado. The camera chip shares pins with the screen, so its picture can't be adjusted after startup |
+| CarPlay, wired or wireless | ![Not supported](docs/images/status-not-supported.svg) | The interface has a CarPlay option, but it can't connect a phone yet. The box has Apple's authentication chip, but only the vendor's closed `carplay` program is known to use it, and that isn't in the image. Never tested in this project |
+| Wired Android Auto | ![Not supported](docs/images/status-not-supported.svg) | Our Android Auto program only connects over Wi-Fi, so plugging a phone into USB won't start it |
+| Phone calls through the box | ![Not supported](docs/images/status-not-supported.svg) | Calls stay on the factory head unit's own Bluetooth, which already handles them. The steering-wheel call buttons are passed to Android Auto |
+| Factory (roof) microphone | ![Not supported](docs/images/status-not-supported.svg) | The Prado's microcontroller has no way to select it, so the switch in Settings does nothing. Use a microphone in the 3.5 mm jack |
+| Parking-sensor display | ![Not supported](docs/images/status-not-supported.svg) | The box receives the sensor data, but nothing draws it |
 
 For CarPlay or wired Android Auto, go back to the stock firmware by removing the microSD card.
 Technical background is in the [technical reference](docs/TECHNICAL.md).

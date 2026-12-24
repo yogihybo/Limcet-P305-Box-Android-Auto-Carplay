@@ -110,7 +110,7 @@ Phone calls don't come through here. They stay on the factory head unit's own Bl
 | Kernel, U-Boot, drivers | [`linux-arkmicro`](https://github.com/yogihybo/linux-arkmicro) | SD partition 1, `/lib/modules/` |
 | Base Linux system | Buildroot, in `linux-arkmicro` | the rest of partition 2 |
 | Boot logos, panel settings, stock fallback | `image/boot/` | SD partition 1 |
-| MCU firmware | `hardware/MCU/` | **not installed**: the factory firmware stays |
+| MCU firmware | [`hardware/MCU/`](../hardware/MCU/README.md) | **not installed**: the factory firmware stays |
 
 `make image` puts these together:
 

@@ -9,7 +9,7 @@ Standalone bare-metal C firmware codebase for the **STM32F105RBT6** companion MC
 ```
 hardware/MCU/source/
 ├── Makefile                     # Build system (generates .bin, .hex, .elf, .lst)
-├── stm32f105_app.ld             # Linker script (links at application base 0x08004000)
+├── stm32f105_app.ld             # Linker script (links at application base 0x08003000)
 ├── README.md                    # This documentation
 ├── include/
 │   ├── stm32f105.h              # Peripheral register maps (RCC, GPIO, AFIO, bxCAN, USART)

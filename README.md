@@ -185,6 +185,7 @@ Other boxes and cars may differ in panel, camera and CAN wiring.
 | Build an image or cut a release | [Building and releasing](docs/guide/RELEASING.md) |
 | Work on the interface | [`custom_ui/README.md`](custom_ui/README.md) |
 | Look up the hardware, protocols or research findings | [Technical reference](docs/TECHNICAL.md) |
+| Look into the microcontroller that talks to the car | [MCU firmware](hardware/MCU/README.md) |
 | Work with the stock firmware, or recover a box | [Device guide](docs/guide/DEVICE_GUIDE.md) |
 | Find anything else | [Documentation index](docs/README.md) |
 
@@ -285,14 +286,34 @@ how to record a new `linux-arkmicro` version.
 
 ## Layout
 
+The repository holds three separate things. Only the first is needed to build or use the image.
+
+**1. The main project: what runs on the box's main processor**
+
 | Path | Contents |
 |---|---|
-| **`custom_ui/`** | The interface, and Android Auto (`micro_aap/`) |
-| **`image/`** | What goes around it: startup scripts, settings, boot files and the image builder |
-| **`docs/`** | [How it works](docs/HOW_IT_WORKS.md), guides, [technical reference](docs/TECHNICAL.md) |
-| `tools/`, `build_tools/` | Diagnostics, microcontroller scripts, boot logo and U-Boot utilities |
-| `hardware/` | Board photos and notes, microcontroller firmware |
-| `stock/`, `firmware_source/`, `firmware_dumps/` | The *vendor* firmware and tools for it. Not needed for `custom_ui` |
+| `custom_ui/` | The interface, and Android Auto (`micro_aap/`) |
+| `image/` | What goes around it: startup scripts, settings, boot files and the image builder |
+| `docs/` | [How it works](docs/HOW_IT_WORKS.md), guides, [technical reference](docs/TECHNICAL.md) |
+| `tools/`, `build_tools/` | Diagnostics, boot screens and U-Boot utilities. `tools/` also holds the MCU scripts |
+
+**2. Microcontroller (MCU) research: a second chip, not part of the image**
+
+| Path | Contents |
+|---|---|
+| [`hardware/MCU/`](hardware/MCU/README.md) | Firmware for the chip that talks to the car: ours for bench boards, and copies of the factory's |
+| `docs/mcu/` | The research behind it |
+
+The box has two chips. The main processor runs Linux and `custom_ui`. The microcontroller reads the car's CAN
+bus, touch panel and buttons, and passes them on. **This project leaves the microcontroller's factory firmware
+in place.** Our own version isn't ready for a car.
+
+**3. Vendor material: for reference and repair**
+
+| Path | Contents |
+|---|---|
+| `stock/`, `firmware_source/`, `firmware_dumps/` | The stock firmware, and tools for working with it |
+| `hardware/` | Board photos and notes |
 
 > [!WARNING]
 > **Flashing can permanently disable the box.** This applies to the scripts in `stock/` that write

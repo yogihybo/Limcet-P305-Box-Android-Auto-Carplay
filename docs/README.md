@@ -44,6 +44,7 @@ The evidence behind the [technical reference](TECHNICAL.md), which has the concl
 
 ## Microcontroller (STM32F105)
 
+This is a separate project from the main image: see [MCU firmware](../hardware/MCU/README.md) for what's what.
 A normal `custom_ui` install doesn't touch the microcontroller. **Several of these describe the
 Volvo build, not the Prado's**; where they disagree, the "Prado MCU: ground truth" section of the
 command reference wins.

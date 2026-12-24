@@ -4,7 +4,8 @@ Part of [How it works](../HOW_IT_WORKS.md). Describes the system as it is now, o
 
 An STM32F105 microcontroller (MCU) connects to the car and keeps its factory firmware,
 `Limcet-V1.0-1302`. Linux only sees its messages on `/dev/ttyHS0` at 38400 baud. All of that is
-handled in `custom_ui/src/hal/mcu_input.cpp`.
+handled in `custom_ui/src/hal/mcu_input.cpp`. The MCU's own firmware is a separate project:
+[MCU firmware](../../hardware/MCU/README.md).
 
 ## From the car
 

@@ -40,6 +40,10 @@ turn the box off, put the old stick back in, and turn it on.
    Get it over SSH, or from the stick's third partition on a Linux computer. **It's the most useful thing to send back**,
    also if all went well.
 
+4. If all is well, run `flash-backup` over SSH. It copies the factory system from the internal flash to
+   `/data/flash-backup` and only reads the flash. Copy that folder to a computer and keep it private. There is no
+   complete backup of this box's flash yet, and nothing should ever be written to it before there is one.
+
 ## Stage 2
 
 Only after stage 1 works.

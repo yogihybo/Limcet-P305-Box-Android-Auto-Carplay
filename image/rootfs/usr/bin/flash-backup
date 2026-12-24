@@ -1,0 +1,53 @@
+#!/bin/sh
+# Copies the box's internal flash (the factory system) to files. It only reads the flash.
+#
+#   flash-backup [FOLDER]       default: /data/flash-backup, on the USB stick or SD card
+#
+# Needs Linux 6.18. For each partition:
+#   NAME.bin   the data, with errors corrected
+#   NAME.raw   as stored: 2048 bytes and 64 spare bytes per page, bad blocks filled with 0xFF
+# Copy the folder to a computer afterwards. It contains the factory system's own passwords and pairings.
+dir=${1:-/data/flash-backup}
+SYS=${SYS:-/sys/class/mtd}
+DEV=${DEV:-/dev}
+[ -r $SYS/mtd12/name ] || { echo "This kernel doesn't show the flash's partitions; use Linux 6.18."; exit 1; }
+for m in $SYS/mtd[0-9] $SYS/mtd[0-9][0-9]; do
+	[ $(($(cat $m/flags) & 0x400)) = 0 ] || { echo "$(cat $m/name) is unlocked. Start without ark_nand.unlock first."; exit 1; }
+done
+mkdir -p "$dir" || exit 1
+free=$(df -k "$dir" | awk 'END { print $(NF-2) }')
+[ "$free" -ge 290000 ] || { echo "Needs 290 MB in $dir, there is $((free / 1024)) MB."; exit 1; }
+
+result=0
+report=$dir/report.txt
+{ date; uname -r; } > "$report"
+say() { echo "$*"; echo "$*" >> "$report"; }
+for i in 0 1 2 3 4 5 6 7 8 9 10 11 12; do
+	m=$SYS/mtd$i
+	name=$(cat $m/name)
+	out="$dir/mtd$i-$name"
+	size=$(cat $m/size)
+	fixed=$(cat $m/corrected_bits)
+	bad=$(cat $m/ecc_failures)
+	note=
+	if nanddump --bb=padbad -f "$out.bin" $DEV/mtd$i && nanddump -n -o --bb=padbad -f "$out.raw" $DEV/mtd$i; then
+		fixed=$(($(cat $m/corrected_bits) - fixed))
+		bad=$(($(cat $m/ecc_failures) - bad))
+		[ "$(wc -c < "$out.bin")" -eq "$size" ] || note="$note, WRONG SIZE"
+		[ "$(wc -c < "$out.raw")" -eq $((size / 2048 * 2112)) ] || note="$note, WRONG RAW SIZE"
+		nanddump --bb=padbad $DEV/mtd$i | cmp -s - "$out.bin" || note="$note, SECOND READ DIFFERS"
+		if [ $bad -gt 0 ]; then
+			# The boot loader's partitions are written in another format.
+			if [ $i -lt 5 ] || [ $i = 12 ]; then note="$note (expected here: use the .raw file)"; else note="$note, DAMAGED"; fi
+		fi
+		say "mtd$i $name: $size bytes, $(cat $m/bad_blocks) bad blocks, $fixed bits corrected, $bad unreadable steps$note"
+	else
+		say "mtd$i $name: COULD NOT BE READ"
+		note=", failed"
+	fi
+	case $note in *,*) result=1 ;; esac
+done
+(cd "$dir" && sha256sum *.bin *.raw) > "$dir/sha256.txt"
+sync
+if [ $result = 0 ]; then say "Good. Now copy $dir to a computer."; else say "Not a good backup: see the words in capitals."; fi
+exit $result

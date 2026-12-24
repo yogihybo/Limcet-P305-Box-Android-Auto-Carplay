@@ -36,8 +36,14 @@ the file ending in `.img.xz` from the
 
 ### 2. Write it to the microSD card
 
-Open the file in [balenaEtcher](https://etcher.balena.io/), choose the card, and write it. You don't
-need to unpack it first. Copying the file onto the card doesn't work.
+Use either of these free programs, on Windows, macOS or Linux:
+
+- **[balenaEtcher](https://etcher.balena.io/):** choose **Flash from file**, pick the image, pick the
+  card, and flash.
+- **[Raspberry Pi Imager](https://www.raspberrypi.com/software/):** choose **Use custom** in the list of
+  systems, pick the image, pick the card, and write. If it offers to customise the settings, say no.
+
+You don't need to unpack the image first. Copying the file onto the card doesn't work.
 
 ### 3. Start the box
 

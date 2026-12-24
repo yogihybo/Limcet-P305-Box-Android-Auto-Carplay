@@ -14,7 +14,8 @@ Download `prado-custom-ui-VERSION.img.xz` and its `SHA256SUMS` file from the pro
 [build them yourself](RELEASING.md).
 
 **Windows or macOS:** open the `.img.xz` file in [balenaEtcher](https://etcher.balena.io/) or
-Raspberry Pi Imager and write it to the card.
+[Raspberry Pi Imager](https://www.raspberrypi.com/software/) (choose **Use custom**, and say no to
+customising the settings) and write it to the card.
 
 **Linux:** find the card's device name with `lsblk` first. `dd` erases whatever you point it at.
 

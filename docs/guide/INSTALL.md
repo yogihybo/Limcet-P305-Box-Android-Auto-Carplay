@@ -3,6 +3,10 @@
 You need a Limcet P305/P306 box, a microSD card of 2 GB or more, and a computer with a card reader.
 Nothing on the box's internal flash changes.
 
+The card slot is on the rear of the box, so you need access to it. A microSD extension ribbon cable
+makes later card changes much easier. If the box doesn't start with one fitted, try the card directly
+in the slot.
+
 ## 1. Write the card
 
 Download `prado-custom-ui-VERSION.img.xz` and its `SHA256SUMS` file from the project's

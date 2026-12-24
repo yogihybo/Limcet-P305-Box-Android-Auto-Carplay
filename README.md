@@ -20,6 +20,10 @@ Auto, running from a microSD card.
 **You need:** a Limcet P305 or P306 box, a microSD card of 2 GB or more, a computer with a card reader,
 and an Android phone. Nothing needs soldering.
 
+**You also need to reach the rear of the box,** where the card slot is. If the box is already fitted in
+the car, plan for that first. A microSD extension ribbon cable is handy: fit it once, and you can swap
+or remove the card later without getting behind the box again.
+
 > [!WARNING]
 > Writing the image erases everything on the card. Check that you've picked the card and not another
 > drive.
@@ -64,6 +68,7 @@ Turn the ignition off, take the card out, and turn the ignition on. Nothing in t
 |---|---|
 | The stock Limcet interface | The box didn't start from the card. Reseat it, or write it again |
 | Nothing at all | Take the card out and check that stock still starts. Then try another card |
+| It fails to start with an extension cable | Put the card straight into the box. If that works, try a shorter or better cable |
 | The phone can't find the box | Turn the ignition off and on, then search again |
 | It pairs, but Android Auto doesn't open | Check that Wi-Fi is on, then forget the box on the phone and pair again |
 

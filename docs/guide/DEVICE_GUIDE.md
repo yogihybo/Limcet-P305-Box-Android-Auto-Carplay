@@ -183,7 +183,15 @@ Two commands are especially useful — type `help` at the `ark#` prompt for the 
 
 The stock U-Boot has a custom boot loop, not a standard countdown — this is why interrupting boot requires holding the spacebar continuously from power-on rather than reacting to a countdown (see background link below for the disassembly).
 
-### Manual partition flash - DANGER HIGH RISK
+### Manual partition flash
+
+> [!WARNING]
+> **Flashing can permanently disable the box.** Installing `custom_ui` never needs this.
+>
+> - Never write to the S-Loader partition at `0x000000`. Damage there needs JTAG to repair.
+> - Check every offset and size before pressing Enter. There is no undo.
+> - `nand scrub` also erases the chip's record of its bad blocks, which can't be recovered.
+> - Don't let the power drop while it's writing.
 
 At the `ark#` prompt you can manually flash any partition — this example loads a kernel image from the SD card and writes it to the kernel partition (see [NAND Partition Layout](#90-nand-partition-layout) for the offsets of other partitions):
 
@@ -346,13 +354,16 @@ On power-on, U-Boot checks for a FAT32 SD card. If a file named `UpConfig` is pr
 
 **Quick start:** build `rootfs.img`/`userdata.img` (`stock/build_rootfs.sh`/`stock/build_userdata.sh`), use `stock/build_update.sh` (§11.0) to select partitions and generate the SD package, copy `firmware_source/sd_update_template/output/` to a FAT32 SD card (max 32 GB), then power-cycle the head unit with the card inserted and wait for the automatic reboot before removing it.
 
-**Safety:** never flash S-Loader (Nboot) via SD — corruption bricks the board and needs JTAG to recover. userdata flash erases all paired BT devices/call history/settings (recreated on first boot); rootfs flash replaces the entire filesystem (a known bad block is handled automatically).
+> [!WARNING]
+> Never flash S-Loader (Nboot) via SD — corruption bricks the board and needs JTAG to recover. userdata flash erases all paired BT devices/call history/settings (recreated on first boot); rootfs flash replaces the entire filesystem (a known bad block is handled automatically).
 
 **Background:** the `update` script's keyword list, why `uboot-env`/`unicode` aren't independently flashable, and full safety notes: [`docs/guide/UPDATE_MECHANISMS.md`](UPDATE_MECHANISMS.md).
 
 ## 11.0 Build & Flash Tool
 
-CAUTION: this update process will permanently alter the NAND contents. Use with caution!
+> [!WARNING]
+> This process permanently changes the box's internal flash.
+
 `stock/build_update.sh` is an interactive terminal tool that combines building firmware images and generating a NAND flash update package staged on an SD card into a single workflow. This flashes internal NAND — it is **not** the non-destructive SD-boot image described in [§6.0](#60-booting-stock-kernel-from-sd-card-or-usb-non-destructive) (that's `stock/build_bootable_sdcard.sh`). Run it under Linux or WSL:
 
 ```bash

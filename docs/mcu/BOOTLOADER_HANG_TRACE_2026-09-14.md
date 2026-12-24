@@ -1373,7 +1373,7 @@ afterward.
 Follow-up to section 28: asked to investigate whether the PB6 conflict
 explained a real-world report that the OEM microphone has never worked,
 even on genuinely stock (unmodified) units. Digging into the real
-firmware's own disassembly (`hardware/MCU/can_app.bin`, the actual
+firmware's own disassembly (`hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin`, the actual
 DCn32-VOLVO-V2.10-20240909 dump this project's own `kMcuVersion` string
 matches) revealed the clean-room's PB6 usage was never real at all:
 
@@ -1461,7 +1461,7 @@ Follow-up (2026-09-15): every MCU command-handler finding this project
 holds (`docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md`,
 `docs/mcu/MCU_COMMAND_REFERENCE.md`) was derived from the generic
 `DCn32-VOLVO-V2.10-20240909` reference build
-(`hardware/MCU/can_app.bin`), not this vehicle's real firmware. Now that
+(`hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin`), not this vehicle's real firmware. Now that
 a real, 100%-word-reconstructed dump of the actual Limcet firmware
 exists (section 24 above), it was disassembled directly and cross-
 checked. Full detail, evidence, and confidence levels:

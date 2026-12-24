@@ -4,7 +4,7 @@
 The Limcet bootloader starts the application at 0x08003000 and only checks its
 stack pointer before jumping (factory 0x08001844), so an image linked anywhere
 else is accepted, programmed, and then crashes. The DCn32-family reference
-images in hardware/MCU/reference_vendor_images/ and firmware_dumps/MCU/
+images in hardware/MCU/other_vehicles/ and firmware_dumps/MCU/
 (Volvo, Acura) are linked at 0x08004000 for a different product -- they are
 NOT this unit's stock firmware and must never be used to "restore" it. Restore
 with the reconstructed factory app instead:

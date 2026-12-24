@@ -36,7 +36,7 @@ project. [Car](../../docs/system/car.md) explains the messages in use.
 | **Whose** | The vendor's | This project's, GPL-3.0 |
 | **How complete** | About 95% was read directly. The rest was worked out and filled in | Covers the Prado's commands. Some camera-switching outputs still differ from the factory's |
 | **Tested in a car** | Never flashed | Never flashed |
-| **Tested on a bench board** | Runs | Runs. The changes of 17 November 2026 haven't been tested yet |
+| **Tested on a bench board** | Passed on 15 November 2026. Four corrections made on 17 November haven't been tested | Passed on 15 November 2026. Changes made on 17 November haven't been tested |
 | **Why not in a car** | Two CAN IDs in the filled-in part are guesses, so two functions don't run | Not yet equal to the factory firmware |
 | **Useful for** | Finding out how the factory firmware behaves, and repairing a chip one day | Replacing the factory firmware one day |
 
@@ -45,13 +45,32 @@ project. [Car](../../docs/system/car.md) explains the messages in use.
 - `live_dumps/vehicle_live_2026-09-14/*_raw.bin`: exactly what was read from the chip. Never change these.
 - `live_dumps/vehicle_live_2026-09-14/*_reconstructed.bin`: the same with the gaps filled in.
 - `live_dumps/combined_factory_boot_factory_app_64k.bin`: both reconstructed parts in one image.
-- `live_dumps/combined_cleanroom_boot_factory_app_64k.bin`: a **mix**, our bootloader with the stock application.
-- `live_dumps/superseded/`: old attempts. Don't use them.
 
-**A third firmware is only here for comparison.** `can_app.bin` and `auto_upgrade.txt` are an update for a
-**Volvo** version, not the Prado's. `reference_vendor_images/` has the same file under a clearer name, and
-[`MCU_FIRMWARE_REVIEW.md`](MCU_FIRMWARE_REVIEW.md) analyses it. Building the clean-room application also
-produces a file called `can_app.bin`, in `source/build/`. That one is ours.
+### Bench tests so far
+
+The bench board has the same STM32F105 chip. On 15 November 2026 the automated run
+(`tools/run_bench_end_to_end_test.py`) passed all five phases on it:
+
+1. Flashed the reconstructed stock firmware through a debug probe, and it ran.
+2. Updated it to the clean-room application over the serial line, the way the box itself would.
+3. Put the stock application back over the serial line.
+4. Read the flash back: it matched the image exactly.
+5. Entered the ignition-off state correctly.
+
+Both firmwares were changed on 17 November, so **this run needs repeating on the current versions.** None of
+this covers a real car: no CAN traffic, screen or relays were connected. Details:
+[verified findings](../../docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md), sections 37 to 51.
+
+## Everything else, kept apart
+
+| Folder | What it is |
+|---|---|
+| [`other_vehicles/`](other_vehicles/README.md) | Firmware for **other cars**, such as Volvo. For comparison only |
+| [`mixed_test_images/`](mixed_test_images/README.md) | Our bootloader combined with the stock application. Bench boards only |
+| [`live_dumps/superseded/`](live_dumps/superseded/README.md) | Early, less accurate dumps. Don't use them |
+
+Building the clean-room application produces `source/build/can_app.bin`. That's the vendor's usual name for this
+kind of file, so check the folder as well as the name.
 
 ## Related files elsewhere
 
@@ -67,6 +86,6 @@ the result.
 
 ## Before either could go in a car
 
-1. **Stock dump:** confirm the two guessed CAN IDs by reading the filter settings from a car's chip.
+1. **Stock dump:** repeat the bench run, then confirm the two guessed CAN IDs by reading the filter settings from a car's chip.
 2. **Clean-room build:** test the latest changes on the bench, and finish the camera outputs.
 3. **Both:** follow the [failsafe plan](../../docs/mcu/MCU_LIVE_UPDATE_FAILSAFE_PLAN.md) first.

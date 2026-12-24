@@ -11,11 +11,11 @@
 > RDP1-locked chip) has since obtained the actual application flash content and
 > reconstructed it to 100% word coverage, hardware-verified running on the spare
 > test board. See
-> [`live_dumps/vehicle_live_2026-09-14/README.md`](live_dumps/vehicle_live_2026-09-14/README.md)
+> [`live_dumps/vehicle_live_2026-09-14/README.md`](../live_dumps/vehicle_live_2026-09-14/README.md)
 > for the real dump (`live_factory_app_52k_reconstructed.bin`, confirmed via its
 > own embedded `Limcet-V1.0-1302` version string — a genuinely different build
 > from this file, not a relabeled copy) and
-> [`docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md`](../../docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md)
+> [`docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md`](../../../docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md)
 > for the full extraction/reconstruction trace. **This document (`can_app.bin`'s
 > own review) remains valid for what it is** — real analysis of a real,
 > confirmed-genuine DCn32-family reference firmware — but it is not, and was
@@ -39,15 +39,15 @@ The MCU is an **STM32F105RBT6** (ARM Cortex-M3, connectivity line, 128 KB flash 
 ACC-IGN signals, and drives the Feasycom BT module. It talks to the ARK1668 SoC
 over `/dev/ttyHS0`.
 
-Cross-references: [`../../docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md`](../../docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md)
+Cross-references: [`../../docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md`](../../../docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md)
 (this project's authoritative, continuously-updated MCU firmware findings
 doc -- check there for anything security-relevant or for the latest
 correction on a specific address/command; this doc's own content was
 cross-checked against it 2026-08-30 and found still accurate, including
 the 15-slot CAN RX ring size below, the `CMD 0xE1` bootloader-trigger
 mechanism, and the write-only/no-read-back update-flow conclusion),
-[../docs/archive/MCU_ADAPTERS.md](../../docs/archive/MCU_ADAPTERS.md),
-[../docs/reference/CANBUS.md](../../docs/reference/CANBUS.md), [../docs/reference/SECURITY_REVIEW.md](../../docs/reference/SECURITY_REVIEW.md),
+[../docs/archive/MCU_ADAPTERS.md](../../../docs/archive/MCU_ADAPTERS.md),
+[../docs/reference/CANBUS.md](../../../docs/reference/CANBUS.md), [../docs/reference/SECURITY_REVIEW.md](../../../docs/reference/SECURITY_REVIEW.md),
 `../Prado firmware dump/mtd6_rootfs/usr/lib/libMcuCenter.so` (SoC-side driver).
 
 ---
@@ -385,7 +385,7 @@ DCn32-VOLVO-V2.10-20240909
 is **VOLVO**, dated 2024-09-09. For a Toyota Prado this is the standout concern —
 SWC key codes, reverse/ACC-IGN triggers and illumination decoding are
 vehicle-specific. A Volvo profile will not correctly decode the Toyota bus
-(Prado SWC is CAN ID `0x3C4` at 500 kbit/s per [../docs/reference/CANBUS.md](../../docs/reference/CANBUS.md)),
+(Prado SWC is CAN ID `0x3C4` at 500 kbit/s per [../docs/reference/CANBUS.md](../../../docs/reference/CANBUS.md)),
 and — since the MCU also **transmits** on CAN1 (§3.1b) — it may put Volvo-profile
 frames onto the Toyota bus. **Verify this is the intended image before flashing it
 to a Prado.**
@@ -493,7 +493,7 @@ Config keys (from `MsnProductInfo.ini` / `FactoryConfig.ini`):
   documented way to read/dump MCU flash back over `/dev/ttyHS0`.
 - **Integrity only, no authenticity.** Transfer is protected by CRC16-YMODEM
   (corruption detection) — there is **no signature / authentication** of the
-  image (matches [../docs/reference/SECURITY_REVIEW.md](../../docs/reference/SECURITY_REVIEW.md): "no firmware
+  image (matches [../docs/reference/SECURITY_REVIEW.md](../../../docs/reference/SECURITY_REVIEW.md): "no firmware
   update signature/checksum verification"). Anyone with root on the SoC can drop
   a `McuAppUpdate.img` and trigger a flash of arbitrary MCU firmware.
 - The resident bootloader is required for this to work and is **not recoverable

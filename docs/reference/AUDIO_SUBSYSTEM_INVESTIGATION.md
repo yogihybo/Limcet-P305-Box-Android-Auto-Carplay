@@ -4472,7 +4472,7 @@ mutually-exclusive driver config.** From this doc and the hardware reference doc
 > microphone toggle sends the camera-type ID. That's why the factory microphone never worked
 > on the Prado. See `MCU_COMMAND_REFERENCE.md`'s "Prado MCU: ground truth".
 
-Through deep firmware disassembly of `libMcuCenter.so` (`MCUAdapter_ZhongHang::syncSettingDataToMcu` / `0x0009B220`) and the STM32 MCU firmware (`hardware/MCU/can_app.bin` at `0x080089E2` & `0x08005AA0`), the exact microphone hardware and switching mechanism has been resolved:
+Through deep firmware disassembly of `libMcuCenter.so` (`MCUAdapter_ZhongHang::syncSettingDataToMcu` / `0x0009B220`) and the STM32 MCU firmware (`hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin` at `0x080089E2` & `0x08005AA0`), the exact microphone hardware and switching mechanism has been resolved:
 
 1. **Onboard 2:1 Analog Multiplexer IC**:
    * The board contains an analog 2:1 multiplexer switch (e.g. SGM3157 / TS5A3159) gated by the **STM32 MCU's `GPIOB Pin 6`** (`0x08005AA0`).

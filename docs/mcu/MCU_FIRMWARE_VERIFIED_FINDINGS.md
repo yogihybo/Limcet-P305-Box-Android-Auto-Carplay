@@ -2,21 +2,21 @@
 
 **Date**: 2026-08-27
 **Method**: direct disassembly (`arm-linux-gnueabihf-objdump -b binary -m arm -M force-thumb`)
-of the real `hardware/MCU/can_app.bin` (31,996 bytes, SHA-256
+of the real `hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin` (31,996 bytes, SHA-256
 `1c21486a2a0bd969de9a9d98c902f1ca572206588d84a9faff377c56614b1c22`),
 cross-checked byte-for-byte against the file on disk, not assumed from
 prior docs.
 
 ## Important scope clarification (added 2026-08-30, applies retroactively to this whole doc)
 
-**`hardware/MCU/can_app.bin` is the generic `DCn32-VOLVO-V2.10-20240909`
+**`hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin` is the generic `DCn32-VOLVO-V2.10-20240909`
 firmware, not a dump of the real, Prado-specific firmware actually
 flashed on this project's physical unit.** Confirmed by direct
-byte-for-byte comparison: `hardware/MCU/can_app.bin` and
+byte-for-byte comparison: `hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin` and
 `firmware_dumps/MCU/DCn32-VOLVO-V2.10-20240909/can_app.bin` are
 byte-identical (same MD5, `bea19bfe...`) -- the same file, not two
 independent copies that happen to match. It's a USB update *payload*
-this project holds (`hardware/MCU/MCU_FIRMWARE_REVIEW.md` traces its
+this project holds (`hardware/MCU/other_vehicles/VOLVO_FIRMWARE_REVIEW.md` traces its
 real provenance and update mechanism in detail), not a live extraction
 from the running vehicle.
 
@@ -1486,7 +1486,7 @@ comment had none, the one command in the whole file without one. That
 was the first real tell.
 
 Located the real dispatch mechanism directly in this device's own
-`hardware/MCU/can_app.bin` (`arm-linux-gnueabihf-objdump -b binary -m arm
+`hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin` (`arm-linux-gnueabihf-objdump -b binary -m arm
 -M force-thumb --adjust-vma=0x08004000`, this project's own established
 convention): a tight bounded loop --
 
@@ -1508,7 +1508,7 @@ own bound -- no room for a hidden 10th command. `0x90` is not among them.
 
 | Firmware | md5 | Real dispatch table |
 |---|---|---|
-| `hardware/MCU/can_app.bin` (this device) | `bea19bfe...` | `81,82,A0,FF,E1,85,84,87,88` (9) |
+| `hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin` (this device) | `bea19bfe...` | `81,82,A0,FF,E1,85,84,87,88` (9) |
 | `DCn32-VOLVO-V2.10-20240909` | `bea19bfe...` (byte-identical to this device's own) | same |
 | `DCn32-VOLVO-V2.10-20240418` | `61222453...` | same 9 commands (different handler addresses, same set) |
 | `DCn32-VOLVO-V3.00-20240403` | `0c636852...` | same 9 commands |
@@ -1540,7 +1540,7 @@ in this project (`tools/mcu-probe`, `custom_ui`) ever referenced it.
 ## Broad security sweep (2026-08-30): every real entry point checked for overflows/backdoors, plus a real, previously-undocumented protocol found
 
 Following the `CMD 0x90` fabrication, did a full sweep of every real
-interrupt-driven entry point in `hardware/MCU/can_app.bin` for buffer
+interrupt-driven entry point in `hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin` for buffer
 overflows or other undocumented "backdoor" mechanisms, then fully
 decoded a previously-unexamined protocol found along the way.
 
@@ -1912,7 +1912,7 @@ pattern this real firmware is missing).
   wrap check, read directly from the ISR's own disassembly, is
   `cmp r0,#15; blt <skip-reset>`, i.e. head cycles through indices
   `0..14` and resets to `0` on reaching `15`: a genuine 15-slot ring.
-  This matches `hardware/MCU/MCU_FIRMWARE_REVIEW.md` and
+  This matches `hardware/MCU/other_vehicles/VOLVO_FIRMWARE_REVIEW.md` and
   `docs/archive/MCU_FIRMWARE_DECOMPILATION.md`'s independent "15-slot"
   finding -- this doc's own number was the one that was wrong, found via
   a cross-doc consistency check.)
@@ -2386,7 +2386,7 @@ raw bytes:**
 
 | Firmware | Key found? | Offset |
 |---|---|---|
-| `hardware/MCU/can_app.bin` (this device) | Yes | `0x7cac` |
+| `hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin` (this device) | Yes | `0x7cac` |
 | `DCn32-VOLVO-V2.10-20240418` | Yes | `0x7bec` |
 | `DCn32-VOLVO-V3.00-20240403` | Yes | `0x7c88` |
 | `DCn32-ACURA-V1.01-20250409` | Yes | `0x5ff8` |
@@ -2720,7 +2720,7 @@ anyone probes for a read-back capability afterward.
 
 **This project has no way to recover from that.** The "have a reflash
 ready" mitigation this doc and `mcu-probe`'s own commit originally
-suggested is not real insurance: `hardware/MCU/can_app.bin` is the
+suggested is not real insurance: `hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin` is the
 generic `DCn32-VOLVO-V2.10-20240909` reference build (confirmed
 byte-identical to one of the other 4 cross-vendor reference images
 this project holds -- see the "Important scope clarification" section
@@ -2771,7 +2771,7 @@ independently re-derived via fresh disassembly in the previous
 section. This isn't a new discovery colliding with an old one by
 chance -- it's confirmation that an earlier, unsummarized pass of this
 project already did this exact `CMD 0xE1` disassembly (also recorded,
-found while checking, in `hardware/MCU/MCU_FIRMWARE_REVIEW.md`,
+found while checking, in `hardware/MCU/other_vehicles/VOLVO_FIRMWARE_REVIEW.md`,
 `docs/archive/MCU_FIRMWARE_DECOMPILATION.md`, and
 `docs/archive/MCU_ADAPTERS.md` -- all three already had this same magic-
 cookie/watchdog-reset finding on record). This session's independent
@@ -3003,7 +3003,7 @@ Prompted by a real U0073 (Control Module Communication Bus Off) code
 logged during regular driving, with no `custom_ui`/reverse-gear/camera
 activity around it -- the user asked whether this project's MCU work
 could have caused CAN packet conflicts. Investigated by direct,
-from-scratch disassembly of `hardware/MCU/can_app.bin`, not assumption.
+from-scratch disassembly of `hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin`, not assumption.
 
 ### The transmit function itself, fully traced
 
@@ -3393,7 +3393,7 @@ this product's real config" conclusion already reached for `CMD 0x84`/`0x85`).
 
 ## Exhaustive Disassembly & Multi-Port Protocol Analysis (2026-09-05/2026-09-06)
 
-Following deeper investigation into companion MCU peripheral behavior, memory dumping capabilities, and auxiliary communication ports, direct disassembly of `hardware/MCU/can_app.bin` (base `0x08004000`) and cross-referencing against the STM32F105xx Connectivity Line reference manual (RM0008) resolved several open architectural questions.
+Following deeper investigation into companion MCU peripheral behavior, memory dumping capabilities, and auxiliary communication ports, direct disassembly of `hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin` (base `0x08004000`) and cross-referencing against the STM32F105xx Connectivity Line reference manual (RM0008) resolved several open architectural questions.
 
 ---
 
@@ -4413,8 +4413,8 @@ A full end-to-end dry-run simulation of an in-vehicle OTA/USB upgrade was conduc
 5. **Post-Upgrade Verification**:
    - Flash at `0x08003000` matched `hardware/MCU/source/build/can_app.bin` **bit-for-bit**.
    - Bootloader validated clean-room initial SP (`0x20005000`) and reset vector (`0x08003155`), relocated VTOR to `0x08003000`, asserted `0x20141003` handshake, and successfully jumped into the clean-room application.
-6. **Rollback Rehearsal**: Re-asserted `CMD 0xE1` on the clean-room application, re-entered IAP bootloader, flashed stock firmware (`hardware/MCU/can_app.bin`, 250 blocks), and verified that the stock application boots and runs cleanly. All phases passed with zero errors.
-   > **Correction (section 38.4):** `hardware/MCU/can_app.bin` is the DCn32-VOLVO reference image, linked at `0x08004000`, not this unit's stock firmware. On the real MCU it would have been accepted, programmed, and then crashed: the bootloader only checks the stack pointer. The rehearsal "passed" only because the simulator doesn't execute code. It now restores the reconstructed factory application, and the simulator faults on an image linked for another base.
+6. **Rollback Rehearsal**: Re-asserted `CMD 0xE1` on the clean-room application, re-entered IAP bootloader, flashed stock firmware (`hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin`, 250 blocks), and verified that the stock application boots and runs cleanly. All phases passed with zero errors.
+   > **Correction (section 38.4):** `hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin` is the DCn32-VOLVO reference image, linked at `0x08004000`, not this unit's stock firmware. On the real MCU it would have been accepted, programmed, and then crashed: the bootloader only checks the stack pointer. The rehearsal "passed" only because the simulator doesn't execute code. It now restores the reconstructed factory application, and the simulator faults on an image linked for another base.
 
 ### 37. Physical Silicon Milestone: End-to-End Over-the-Wire In-Place Upgrade from Authentic Factory Firmware (2026-11-14)
 
@@ -4501,7 +4501,7 @@ Fixed:
 
 #### 38.4 Restore image: the DCn32 reference is not this unit's firmware
 
-`hardware/MCU/can_app.bin`, now a link to `reference_vendor_images/can_app_volvo_dcn32.bin`, is linked at `0x08004000`. All five DCn32-family images, Volvo and Acura, have their reset vector at `0x08004239`.
+`hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin` (then `hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin`) is linked at `0x08004000`. All five DCn32-family images, Volvo and Acura, have their reset vector at `0x08004239`.
 
 The Limcet bootloader starts the app at `0x08003000` and only checks the SP. So such an image passes, is programmed, and crashes. Despite that, it was:
 - the packager's default input;

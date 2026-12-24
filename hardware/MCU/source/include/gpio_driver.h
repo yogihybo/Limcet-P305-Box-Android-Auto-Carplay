@@ -23,7 +23,7 @@
 #define GPIO_PIN_MIC_SENSE          0   /* GPIOC Pin 0: mic-mux (CMD 0xA0 id=0x09) sense input.
                                           * Real firmware's own apply chain for this setting
                                           * (0x08006B28 -> 0x080085F0 -> 0x0800598C, traced from
-                                          * hardware/MCU/can_app.bin) READS this pin -- it never
+                                          * hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin) READS this pin -- it never
                                           * writes a GPIO output to switch mic audio. This
                                           * corrects an earlier clean-room implementation that
                                           * wrongly drove GPIOB Pin 6 as an output here (which

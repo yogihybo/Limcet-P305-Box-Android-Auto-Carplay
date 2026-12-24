@@ -1,7 +1,7 @@
 # MCU UART Command Reference — canonical, cross-checked
 
 > ⚠️ **Read this first (updated 2026-11-17).** Most of the MCU-side detail further down
-> this doc was traced in `hardware/MCU/can_app.bin`, the generic `DCn32-VOLVO` reference
+> this doc was traced in `hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin`, the generic `DCn32-VOLVO` reference
 > build, **not** the Prado's own firmware. The Prado runs `Limcet-V1.0-1302`, which this
 > project now has as a verified reconstruction. The section directly below is the
 > **ground truth for the Prado**, traced in that firmware
@@ -58,7 +58,7 @@ and in multiple cases (below) they flatly disagree on what the same byte value m
 
 **Status legend**:
 - ✅ **CONFIRMED** — real disassembly/decompile of either the real STM32 firmware
-  (`hardware/MCU/can_app.bin`) or the real stock vendor app (`libMcuCenter.so`,
+  (`hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin`) or the real stock vendor app (`libMcuCenter.so`,
   `MCUAdapter_BoxP300`), with a cited real address.
 - 🟡 **LIVE-CAPTURE CONFIRMED** — not from static disassembly, but from an actual captured
   UART trace on real hardware. Strong evidence, different kind of evidence than disassembly.
@@ -386,7 +386,7 @@ decision, not a settled fix.
 
 ## `CMD 0x82` / `CMD 0x84` real MCU-side trace (2026-09-02) -- the shared-gate conflict is settled
 
-Fresh, direct disassembly of `hardware/MCU/can_app.bin` (Thumb-2, real STM32 firmware) this
+Fresh, direct disassembly of `hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin` (Thumb-2, real STM32 firmware) this
 time, not `libMcuCenter.so` -- these are SoC->MCU commands, so their real handlers live on the
 MCU side. **Real base-address correction needed first**: this binary's application code does
 not start at `0x08000000` -- that address range is the separate `bootloader.bin`. The real

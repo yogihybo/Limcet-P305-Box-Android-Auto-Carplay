@@ -7,7 +7,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 
-# No default input. hardware/MCU/can_app.bin is the DCn32-VOLVO reference image,
+# No default input. hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin is the DCn32-VOLVO reference image,
 # linked at 0x08004000 for a different product; it must never be packaged for this
 # unit. To restore the factory application use
 # hardware/MCU/live_dumps/vehicle_live_2026-09-14/live_factory_app_52k_reconstructed.bin

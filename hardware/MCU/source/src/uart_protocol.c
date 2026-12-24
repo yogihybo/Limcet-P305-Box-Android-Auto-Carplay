@@ -573,7 +573,7 @@ static void handle_sync_settings(const UartPacket *p) {
                     * drive GPIOB Pin 6 as an output directly here, which was
                     * never real -- direct disassembly of the real apply
                     * chain (0x08006B28 -> 0x080085F0 -> 0x0800598C, traced
-                    * from hardware/MCU/can_app.bin) shows it only ever
+                    * from hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin) shows it only ever
                     * READS GPIOC Pin 0 and, on a debounced change, forwards
                     * a notification -- it never writes a GPIO output. The
                     * real read+notify behavior now lives in
@@ -669,7 +669,7 @@ static void handle_system_reset(const UartPacket *p) {
 }
 
 /* Mic-mux sense polling. Mirrors the real firmware's own poll site
- * (0x08006B28, traced from hardware/MCU/can_app.bin): only samples
+ * (0x08006B28, traced from hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin): only samples
  * GPIOC Pin 0 while the mic-mux setting (CMD 0xA0 id=0x09) is enabled
  * (== 1), debounces the reading, and on a confirmed change notifies the
  * SoC. The real notify content (its own internal event-queue call,

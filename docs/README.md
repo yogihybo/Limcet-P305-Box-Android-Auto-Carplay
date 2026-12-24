@@ -54,7 +54,7 @@ command reference wins.
 | [MCU_COMMAND_REFERENCE](mcu/MCU_COMMAND_REFERENCE.md) | The SoC-to-MCU serial protocol. Start here |
 | [MCU_FIRMWARE_VERIFIED_FINDINGS](mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md) | Numbered log of everything verified |
 | [MCU_FIRMWARE_COMPLETE_FUNCTION_AUDIT](mcu/MCU_FIRMWARE_COMPLETE_FUNCTION_AUDIT.md) | Function-by-function breakdown of the factory firmware |
-| [Firmware review](../hardware/MCU/MCU_FIRMWARE_REVIEW.md), [clean-room app](../hardware/MCU/source/README.md), [bootloader](../hardware/MCU/bootloader/README.md) | This project's own firmware |
+| [Volvo firmware review](../hardware/MCU/other_vehicles/VOLVO_FIRMWARE_REVIEW.md), [clean-room app](../hardware/MCU/source/README.md), [bootloader](../hardware/MCU/bootloader/README.md) | This project's own firmware |
 | [SILICON_DUMP_AND_RECONSTRUCTION](mcu/SILICON_DUMP_AND_RECONSTRUCTION.md), [BOOTLOADER_HANG_TRACE](mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md), [SWD guide](mcu/MCU_SWD_DEBUGPROBE_AND_RDP_EXPLOIT_GUIDE.md) | How the factory firmware was read out and rebuilt |
 | [MCU_LIVE_UPDATE_FAILSAFE_PLAN](mcu/MCU_LIVE_UPDATE_FAILSAFE_PLAN.md), [LIVE_VEHICLE_FLASH_AND_RECOVERY_PROTOCOL](mcu/LIVE_VEHICLE_FLASH_AND_RECOVERY_PROTOCOL.md) | Read both before flashing a microcontroller in a car |
 | [SRAM](mcu/MCU_SRAM_TEST_EXECUTION_PLAN.md), [CAN sniffing](mcu/MCU_CAN_BUS_SWD_SNIFFING_PLAN.md) and [video relay](mcu/MCU_VIDEO_RELAY_SWD_TEST_PLAN.md) test plans | Written up, not yet run |

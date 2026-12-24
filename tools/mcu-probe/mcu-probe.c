@@ -397,7 +397,7 @@ void cmd_send_raw(int fd, int cmd, const unsigned char *payload, int len) {
  * following up with a real YMODEM transfer could be enough to WIPE the
  * application region outright, with nothing to restore it.
  *
- * hardware/MCU/can_app.bin is NOT that restore image -- it's the
+ * hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin is NOT that restore image -- it's the
  * generic DCn32-VOLVO reference build, confirmed byte-identical to one
  * of the 4 other cross-vendor reference images this project holds (see
  * docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md's scope-clarification section),
@@ -680,7 +680,7 @@ int main(int argc, char **argv) {
                 "    if the real vendor bootloader does the same (likely -- standard\n"
                 "    IAP design), sending CMD 0xE1 and never following up with a real\n"
                 "    YMODEM transfer could wipe the MCU's application firmware.\n"
-                "    hardware/MCU/can_app.bin is a generic DCn32-VOLVO reference build,\n"
+                "    hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin is a generic DCn32-VOLVO reference build,\n"
                 "    NOT a backup of this device's own firmware (confirmed a different\n"
                 "    build entirely, 2026-09-14). A real, hardware-verified dump of this\n"
                 "    exact vehicle's own firmware does now exist (live_dumps/vehicle_live_2026-09-14/)\n"

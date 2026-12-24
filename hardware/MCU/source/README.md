@@ -31,7 +31,7 @@ hardware/MCU/source/
 This source started as a plausible-looking clean-room reimplementation
 inherited from an earlier, largely unverified handoff document. As of
 2026-08-29 a long session of direct disassembly against the real,
-unprotected reference binary (`hardware/MCU/can_app.bin`, RDP-locked on
+unprotected reference binary (`hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin`, RDP-locked on
 the actual chip but freely readable as a file) replaced most of the
 guesswork with confirmed real behavior -- and found and fixed several
 real errors along the way (a wrong SoC-reset pin, fabricated CAN IDs, a

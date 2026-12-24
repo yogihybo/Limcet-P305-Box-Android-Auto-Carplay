@@ -18,7 +18,7 @@ Performs a full, realistic end-to-end rehearsal of an in-vehicle MCU firmware up
            relocates VTOR, and boots clean-room application.
   Phase 7: Rollback Rehearsal: Trigger CMD 0xE1 on clean-room application, enter IAP,
            flash the reconstructed factory app (live_factory_app_52k_reconstructed.bin -- not
-           hardware/MCU/can_app.bin, which is the DCn32-VOLVO reference image linked at
+           hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin, which is the DCn32-VOLVO reference image linked at
            0x08004000 for another product), and verify it boots cleanly.
 """
 
@@ -382,7 +382,7 @@ def run_dry_run():
     print(" PHASE E: In-Vehicle Rollback Rehearsal (Clean-Room -> Stock Firmware)")
     print("=" * 76)
     # Package the reconstructed factory application -- this unit's real stock
-    # firmware. (hardware/MCU/can_app.bin is the DCn32-VOLVO reference image,
+    # firmware. (hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin is the DCn32-VOLVO reference image,
     # linked at 0x08004000; the packager refuses it.)
     stock_bin = os.path.join(ROOT, "hardware/MCU/live_dumps/vehicle_live_2026-09-14/"
                                    "live_factory_app_52k_reconstructed.bin")

@@ -52,7 +52,7 @@ reconstructed factory application,
 ./tools/mcu_builder/build_mcu_update.sh -d -i hardware/MCU/live_dumps/vehicle_live_2026-09-14/live_factory_app_52k_reconstructed.bin
 ```
 
-**`hardware/MCU/can_app.bin` is not this unit's firmware** -- it is the DCn32-VOLVO
+**`hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin` is not this unit's firmware** -- it is the DCn32-VOLVO
 reference image, linked at `0x08004000` for a different product. The packager now has
 no default input and refuses any image not linked for the `0x08003000` application base
 (`tools/mcu_builder/check_app_image.py`), so it can't be packaged by accident.
@@ -74,10 +74,10 @@ To customize specific CAN IDs or map new vehicle signals, edit `can_config_templ
 
 ```bash
 # Decompile and inspect current binary
-python3 tools/mcu_builder/mcu_decompile.py hardware/MCU/can_app.bin --json-out mcu_report.json
+python3 tools/mcu_builder/mcu_decompile.py hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin --json-out mcu_report.json
 
 # Patch specific CAN ID (e.g. Mode 1, Index 7 -> 0x3C4)
-python3 tools/mcu_builder/mcu_rebuild.py hardware/MCU/can_app.bin -o output/can_app.bin --set-id 1 7 0x3c4
+python3 tools/mcu_builder/mcu_rebuild.py hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin -o output/can_app.bin --set-id 1 7 0x3c4
 
 # Build with custom JSON configuration
 ./tools/mcu_builder/build_mcu_update.sh --config path/to/custom_config.json

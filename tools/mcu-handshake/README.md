@@ -136,9 +136,9 @@ correlate frame content with the action to start decoding `arg1`/`arg2`/
 
 ### 2026-08-13 — the MCU's own command dispatch table, found and decoded
 Everything above was inferred from the SoC-side driver (`libMcuCenter.so`)
-only. Imported `hardware/MCU/can_app.bin` (the MCU's own firmware) into
+only. Imported `hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin` (the MCU's own firmware) into
 Ghidra/capstone and found its real 9-entry command dispatch table (full
-per-command breakdown in `hardware/MCU/MCU_FIRMWARE_REVIEW.md` §3.1c). Key
+per-command breakdown in `hardware/MCU/other_vehicles/VOLVO_FIRMWARE_REVIEW.md` §3.1c). Key
 results relevant to this tool:
 
 - **`cmd=0x81`, `0x82`, `0x84` are all confirmed real, registered commands**
@@ -190,4 +190,4 @@ results relevant to this tool:
   `docs/archive/MCU_ADAPTERS.md`'s existing Method A/B procedures while
   triggering each real-world event separately.
 - `cmd=0xa0`'s 18-case mode table and `cmd=0x88`'s two packed 32-bit
-  values aren't fully decoded — see `MCU_FIRMWARE_REVIEW.md` §3.1c.
+  values aren't fully decoded — see `VOLVO_FIRMWARE_REVIEW.md` §3.1c.

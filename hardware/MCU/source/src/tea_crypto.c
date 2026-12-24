@@ -11,7 +11,7 @@ const uint32_t tea_real_key[4] = { 0x0000006D, 0x0000007C, 0x000000A9, 0x000000C
 
 /* Structure matches the real firmware's decompiled decrypt loop
  * (0x080050C6-0x080050F8) instruction-for-instruction, confirmed via
- * disassembly of hardware/MCU/can_app.bin -- not a generic textbook TEA
+ * disassembly of hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin -- not a generic textbook TEA
  * pulled from memory. Key index usage (v1 uses key[2]/key[3], v0 uses
  * key[0]/key[1]) matches the real firmware's own key[] indexing exactly. */
 void tea_decrypt_block(uint32_t *v0, uint32_t *v1, const uint32_t key[4]) {

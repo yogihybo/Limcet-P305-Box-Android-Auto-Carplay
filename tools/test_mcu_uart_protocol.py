@@ -181,7 +181,7 @@ def main():
     # GPIOB Pin 6 directly here -- the real bug behind the PB6/I2C1-SCL
     # conflict this project found and reported. The real apply chain
     # (0x08006B28 -> 0x080085F0 -> 0x0800598C, traced from
-    # hardware/MCU/can_app.bin) only ever READS GPIOC Pin 0 and forwards a
+    # hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin) only ever READS GPIOC Pin 0 and forwards a
     # notification; it never drives a GPIO output. Now that
     # handle_sync_settings() case 0x09 matches (plain struct write, no
     # GPIO write), this just confirms the setting is processed cleanly with

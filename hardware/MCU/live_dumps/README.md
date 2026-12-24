@@ -25,7 +25,7 @@
   application, with full provenance and checksums.
 - **[`combined_factory_boot_factory_app_64k.bin`](combined_factory_boot_factory_app_64k.bin)**
   — the flagship, ready-to-flash (spare test board only) combined image.
-- **[`combined_cleanroom_boot_factory_app_64k.bin`](combined_cleanroom_boot_factory_app_64k.bin)**
+- **[`combined_cleanroom_boot_factory_app_64k.bin`](../mixed_test_images/combined_cleanroom_boot_factory_app_64k.bin)**
   — working alternative combo (this project's own clean-room bootloader +
   the reconstructed factory app).
 - **[`superseded/`](superseded/README.md)** — earlier-generation dumps and

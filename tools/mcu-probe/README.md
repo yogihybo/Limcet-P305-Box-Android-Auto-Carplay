@@ -124,7 +124,7 @@ plausibly does the same. That means simply sending `CMD 0xE1` and never
 following up with a real YMODEM transfer could be enough to **wipe the
 MCU's application firmware outright** -- and this project holds **no
 confirmed dump of what's actually flashed on a real physical unit** to
-restore it with. `hardware/MCU/can_app.bin` is the generic
+restore it with. `hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin` is the generic
 `DCn32-VOLVO` reference build (confirmed byte-identical to one of this
 project's other cross-vendor reference images -- see
 `docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md`'s scope-clarification

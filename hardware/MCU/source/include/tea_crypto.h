@@ -5,7 +5,7 @@
 
 /* Real, disassembly-verified 32-round TEA (Tiny Encryption Algorithm) decrypt,
  * matching the real firmware's CMD 0x88 handshake routine at 0x080050A0.
- * Confirmed via direct disassembly of hardware/MCU/can_app.bin this session:
+ * Confirmed via direct disassembly of hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin this session:
  *   - DELTA = 0x9E3779B9 (standard TEA constant)
  *   - sum_init = 0xC6EF3720 (== 32 * DELTA mod 2^32, the correct initial sum
  *     for a 32-round TEA *decrypt* -- confirmed by the real firmware's own

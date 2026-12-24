@@ -2,14 +2,18 @@
 
 Limcet boxes (sold under several brands) add Android Auto and CarPlay to a factory car screen. This
 project replaces the vendor's software with an open version: a new interface and wireless Android
-Auto, running from a microSD card.
+Auto, running from a microSD card or a USB stick.
 
-- **Easy to undo:** it never writes to the box's internal flash. Remove the card and the stock
-  firmware is back.
+- **Easy to undo:** it never writes to the box's internal flash. Remove the microSD card and the
+  stock firmware is back.
 - **No CarPlay:** use the stock firmware if you need it. See [Not supported](#not-supported).
 - **Tested on one car:** a Toyota Prado 150 with a Limcet P306. Other cars and boxes may not work.
+- **Not released yet:** the first release is being tested. Until then, you have to build the image.
 
 ![System Information screen on real hardware](docs/images/device_system_info.jpg)
+
+*The System Information page in an earlier version. Some of the details it shows were wrong and have since
+changed.*
 
 > [!WARNING]
 > This is unofficial software for a device wired into a car. You use it at your own risk. Don't
@@ -81,31 +85,16 @@ tap **Exit** in Android Auto's app drawer; a short press of **HOME** opens the d
 
 At later starts, the box reconnects to your phone by itself.
 
+> [!WARNING]
+> The box's Wi-Fi password is `88888888`, the same on every box, so anyone nearby could join its network.
+> You can only change it by building your own image. Remote access (SSH) is off unless you turn it on.
+
 ### 5. Check the reversing camera
 
 While parked, with your foot on the brake, select reverse and make sure the camera picture appears.
 The box is set up for the factory camera, so there's nothing to change.
 
-### Going back to stock
-
-Turn the ignition off, take the card out, and turn the ignition on. Nothing in the box has changed.
-
-### If something goes wrong
-
-| What you see | Try this |
-|---|---|
-| The stock Limcet interface, and never **Loaded U-Boot** | The box didn't read the card. Reseat it, or write it again |
-| **Loading NAND**, then the stock interface | The box read the card, but couldn't start the new system from it. Turn the ignition off and on. If it happens again, write the card again |
-| Nothing at all | Take the card out and check that stock still starts. Then try another card |
-| It fails to start with an extension cable | Put the card straight into the box. If that works, try a shorter or better cable |
-| The phone can't find the box | Turn the ignition off and on, then search again |
-| The menus stay on screen after the phone connects | Open the Android Auto page from the menu on the left. Check that **Auto-open Phone Projection** is on in Settings |
-| It pairs, but Android Auto doesn't open | Check that Wi-Fi is on, then forget the box on the phone and pair again |
-
-[Installation](docs/guide/INSTALL.md) covers the rest: writing the card from the Linux command line,
-updating, SSH and logs.
-
-### Using a USB stick as well
+### 6. Run it from a USB stick (optional)
 
 **Why:** the card slot is on the rear of the box, and the USB port is easier to reach. Fit a card once, then do
 updates and testing by swapping the stick.
@@ -113,10 +102,10 @@ updates and testing by swapping the stick.
 **Why the card has to stay in:** when it powers on, the box's factory loader looks only at the microSD
 slot. It can't start from USB. The card supplies U-Boot, and U-Boot can then read the stick.
 
-**You need** the microSD card from the steps above and a USB stick of 2 GB or more. Writing the image
+**You need** the working microSD card from the steps above and a USB stick of 2 GB or more. Writing the image
 erases the stick.
 
-1. **Get the card working first.** Follow steps 1 to 4 above, so you know the box starts from the card.
+1. **Get the card working first,** using the steps above, so you know the box starts from it.
 2. **Write the same image to the stick.** Use balenaEtcher or Raspberry Pi Imager as you did for the
    card, but pick the stick. If Windows then offers to format it, choose **Cancel**.
 3. **Turn the ignition off** and wait for the box to power down. Leave the card in its slot.
@@ -128,19 +117,42 @@ erases the stick.
 
 Leave the stick in while the box is on, because the system runs from it.
 
-**To update later:** turn the ignition off, take the stick out, write the new image to it, and put it
-back. The card can stay where it is, unless the release notes say U-Boot has changed. Updating erases
-the stick's settings and paired phones.
+**To update later,** you only need to rewrite the stick. The card can stay where it is, unless the release
+notes say U-Boot has changed.
 
 **To go back to the card:** turn the ignition off, remove the stick, and turn the ignition on.
 
 **If you see Loading SD instead of Loading USB,** the box didn't find a usable stick. Turn the ignition
-off, reseat the stick and try again, then write it again or try another one. A card written with an image
-older than 1.0.0-rc3 never tries USB, so write the card again too.
+off, reseat the stick and try again, then write it again or try another one.
 
 The box tries the stick first, then the card, then the stock firmware. With no card in the slot, it
 starts the stock firmware and ignores the stick.
 [Running from a USB stick](docs/guide/INSTALL.md#running-from-a-usb-stick) has the details.
+
+### Updating
+
+Write the new image over the old one, on the stick if you use one, otherwise on the card. This erases your
+settings and paired phones, so forget the box on the phone and pair again.
+
+### Going back to stock
+
+Turn the ignition off, take the microSD card out, and turn the ignition on. A USB stick can stay in: without
+the card, it's ignored. Nothing in the box has changed.
+
+### If something goes wrong
+
+| What you see | Try this |
+|---|---|
+| The stock Limcet interface, and never **Loaded U-Boot** | The box didn't read the card. Reseat it, or write it again |
+| **Loading NAND**, then the stock interface | The box read the card, but couldn't start the new system from it. Turn the ignition off and on. If it happens again, write the card again |
+| Nothing at all | Take the card out and check that stock still starts. Then try another card |
+| It fails to start with an extension cable | Put the card straight into the box. If that works, try a shorter or better cable |
+| The phone can't find the box | If another phone is already paired, turn on **Discoverable** in the box's Bluetooth settings. Otherwise, turn the ignition off and on, then search again |
+| The menus stay on screen after the phone connects | Open the Android Auto page from the menu on the left. Check that **Auto-open Phone Projection** is on in Settings |
+| It pairs, but Android Auto doesn't open | Check that Wi-Fi is on, then forget the box on the phone and pair again |
+
+[Installation](docs/guide/INSTALL.md) covers the rest: writing the card from the Linux command line,
+updating, SSH and logs.
 
 ## What works
 
@@ -149,20 +161,21 @@ starts the stock firmware and ignores the stick.
 | Wireless Android Auto (video, audio, touch, rotary knob, steering-wheel buttons) | Working |
 | Factory reversing camera, vehicle settings, equaliser | Working |
 | Bluetooth pairing and Wi-Fi access point for wireless projection | Working |
-| Boot-loop protection: three failed starts fall back to stock | Implemented |
+| Starting from a USB stick | Working in the car with earlier versions |
+| Falling back to stock after three failed starts in a row | Written, but not yet tested on a box |
 
 ## Not supported
 
 | Feature | Why |
 |---|---|
-| CarPlay, wired or wireless | The box has Apple's authentication chip, but only the vendor's closed `carplay` program is known to use it, and that isn't in the image. The CarPlay screen can't show a picture |
+| CarPlay, wired or wireless | The box has Apple's authentication chip, but only the vendor's closed `carplay` program is known to use it, and that isn't in the image. The interface has a CarPlay option, but it can't connect a phone yet. CarPlay has never been tested in this project |
 | Wired Android Auto | Not written. Our Android Auto program only connects over Wi-Fi, so plugging a phone into USB won't start it |
 | Phone calls through the box | Calls stay on the factory head unit's own Bluetooth, which already handles them. The steering-wheel call buttons are passed to Android Auto |
 | Factory (roof) microphone | The Prado's microcontroller has no way to select it, so the switch in Settings does nothing. Use a microphone in the 3.5 mm jack |
 | Aftermarket reversing camera | **Unconfirmed.** The software is there, but it hasn't been shown to work on the Prado. The camera chip shares pins with the screen, so its picture can't be adjusted after startup |
 | Parking-sensor display | The box receives the sensor data, but nothing draws it |
 
-To use CarPlay or wired Android Auto, remove the SD card and restart: the stock firmware comes back.
+For CarPlay or wired Android Auto, go back to the stock firmware by removing the microSD card.
 Technical background is in the [technical reference](docs/TECHNICAL.md).
 
 The box used for development has board `DC_LIMCET_MB_REV_003` and an ArkMicro ARK1668 processor.
@@ -182,7 +195,8 @@ Other boxes and cars may differ in panel, camera and CAN wiring.
 ## Building it
 
 The image is built from U-Boot 2018.07, Linux 4.19.192, a Buildroot root filesystem, and
-**`custom_ui`**, this project's own interface (written with LVGL) and Android Auto program.
+**`custom_ui`**, this project's own interface (written with LVGL) and Android Auto program. The box's video
+decoder still needs one closed vendor library, `libmfc.so`.
 
 ```sh
 git clone https://github.com/yogihybo/Limcet-P305-Box-Android-Auto-Carplay.git

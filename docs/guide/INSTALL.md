@@ -63,7 +63,7 @@ can then start the system from a stick, which is easier to reach and swap than t
 
 ### Set it up
 
-The README has [the steps](../../README.md#using-a-usb-stick-as-well): write the same image to a card
+The README has [the steps](../../README.md#6-run-it-from-a-usb-stick-optional): write the same image to a card
 and a stick, then plug in both with the ignition off.
 
 On Linux, write the stick with the same `dd` command as the card. Run `lsblk` again first, because the

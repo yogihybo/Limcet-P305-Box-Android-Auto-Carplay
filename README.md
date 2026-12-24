@@ -6,7 +6,7 @@ Auto, running from a microSD card or a USB stick.
 
 - **Easy to undo:** it never writes to the box's internal flash. Remove the microSD card and the
   stock firmware is back.
-- **No CarPlay:** use the stock firmware if you need it. See [Not supported](#not-supported).
+- **No CarPlay:** use the stock firmware if you need it. See [what works and what doesn't](#what-works-and-what-doesnt).
 - **Tested on one car:** a Toyota Prado 150 with a Limcet P306. Other cars and boxes may not work.
 - **Not released yet:** the first release is being tested. Until then, you have to build the image.
 
@@ -154,26 +154,24 @@ the card, it's ignored. Nothing in the box has changed.
 [Installation](docs/guide/INSTALL.md) covers the rest: writing the card from the Linux command line,
 updating, SSH and logs.
 
-## What works
+## What works and what doesn't
 
-| Feature | State |
-|---|---|
-| Wireless Android Auto (video, audio, touch, rotary knob, steering-wheel buttons) | Working |
-| Factory reversing camera, vehicle settings, equaliser | Working |
-| Bluetooth pairing and Wi-Fi access point for wireless projection | Working |
-| Starting from a USB stick | Working in the car with earlier versions |
-| Falling back to stock after three failed starts in a row | Written, but not yet tested on a box |
+🟢 Works in the car · 🟡 Not confirmed yet · 🔴 Not supported
 
-## Not supported
-
-| Feature | Why |
-|---|---|
-| CarPlay, wired or wireless | The box has Apple's authentication chip, but only the vendor's closed `carplay` program is known to use it, and that isn't in the image. The interface has a CarPlay option, but it can't connect a phone yet. CarPlay has never been tested in this project |
-| Wired Android Auto | Not written. Our Android Auto program only connects over Wi-Fi, so plugging a phone into USB won't start it |
-| Phone calls through the box | Calls stay on the factory head unit's own Bluetooth, which already handles them. The steering-wheel call buttons are passed to Android Auto |
-| Factory (roof) microphone | The Prado's microcontroller has no way to select it, so the switch in Settings does nothing. Use a microphone in the 3.5 mm jack |
-| Aftermarket reversing camera | **Unconfirmed.** The software is there, but it hasn't been shown to work on the Prado. The camera chip shares pins with the screen, so its picture can't be adjusted after startup |
-| Parking-sensor display | The box receives the sensor data, but nothing draws it |
+| Feature | Status | Notes |
+|---|---|---|
+| Wireless Android Auto | 🟢 Works | Picture, sound, touch, rotary knob and steering-wheel buttons |
+| Bluetooth pairing and automatic Wi-Fi | 🟢 Works | The phone gets the Wi-Fi details from the box |
+| Factory reversing camera | 🟢 Works | |
+| Vehicle settings and equaliser | 🟢 Works | |
+| Starting from a USB stick | 🟢 Works | Used in the car with earlier versions. The microSD card has to stay in |
+| Falling back to stock after three failed starts in a row | 🟡 Not confirmed | Written, but not yet tested on a box |
+| Aftermarket reversing camera | 🟡 Not confirmed | The software is there, but it hasn't been shown to work on the Prado. The camera chip shares pins with the screen, so its picture can't be adjusted after startup |
+| CarPlay, wired or wireless | 🔴 Not supported | The interface has a CarPlay option, but it can't connect a phone yet. The box has Apple's authentication chip, but only the vendor's closed `carplay` program is known to use it, and that isn't in the image. Never tested in this project |
+| Wired Android Auto | 🔴 Not supported | Our Android Auto program only connects over Wi-Fi, so plugging a phone into USB won't start it |
+| Phone calls through the box | 🔴 Not supported | Calls stay on the factory head unit's own Bluetooth, which already handles them. The steering-wheel call buttons are passed to Android Auto |
+| Factory (roof) microphone | 🔴 Not supported | The Prado's microcontroller has no way to select it, so the switch in Settings does nothing. Use a microphone in the 3.5 mm jack |
+| Parking-sensor display | 🔴 Not supported | The box receives the sensor data, but nothing draws it |
 
 For CarPlay or wired Android Auto, go back to the stock firmware by removing the microSD card.
 Technical background is in the [technical reference](docs/TECHNICAL.md).

@@ -11,8 +11,10 @@ make doctor     # lists anything missing and the command that fixes it
 make base       # kernel, GPU driver, U-Boot, root filesystem
 ```
 
-Tested on 64-bit Debian 12. No root is needed except to install packages. `make base` hasn't yet been run
-from start to finish on a fresh computer, so please report anything that's missing.
+Tested on 64-bit Debian 12. No root is needed except to install packages. On 24 December 2026
+every step was run on a clean download, and the image passed all its checks. With two processor cores it took
+about an hour. That computer already had most of the programs installed, so please report any the list in the
+README leaves out.
 
 The kernel compiler, Linaro GCC 7.3.1-2018.05, is no longer offered by Linaro. `make setup` gets it
 from the `toolchain` release of `linux-arkmicro` and checks it against the original checksum.

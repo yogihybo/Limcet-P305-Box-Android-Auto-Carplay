@@ -453,7 +453,10 @@ if ! $DRY_RUN; then
     {
         echo "VERSION=${RELEASE:-dev}"
         echo "FIRMWARE_COMMIT=$FIRMWARE_REV"
-        echo "KERNEL_COMMIT=$(git -C "$ARKMICRO_DIR" rev-parse --short=12 HEAD 2>/dev/null || echo unknown)"
+        echo "KERNEL_VERSION=$(strings "$KERNEL_DIR/vmlinux" | sed -n 's/^Linux version \([0-9][^ ]*\).*/\1/p' | head -n 1)"
+        # Another kernel (KERNEL_DIR) carries its commit in its version.
+        [[ "$KERNEL_DIR" != "$ARKMICRO_DIR/linux" ]] ||
+            echo "KERNEL_COMMIT=$(git -C "$ARKMICRO_DIR" rev-parse --short=12 HEAD 2>/dev/null || echo unknown)"
     } > "$MNT2/etc/prado-release"
 fi
 end_step

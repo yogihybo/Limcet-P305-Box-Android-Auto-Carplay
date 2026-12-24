@@ -73,9 +73,11 @@ ww="$(find "$R" -type f -perm /022 | sed "s|$R||")"
 if [[ -z "$ww" ]]; then ok "no group/world-writable files"; else bad "writable by others: $ww"; fi
 KVER="$(ls "$R/lib/modules")"
 kver_img="$(python3 -I - "$W/zImage" "$W/kernel" <<'P'
-import sys,re,zlib,lzma,gzip
+import sys,re,zlib,lzma,subprocess
+def lzop(b): # ends with an error, because more follows the packed kernel
+    return subprocess.run(['lzop','-dc'],input=b,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL).stdout
 d=open(sys.argv[1],'rb').read()
-for magic,fn in ((b'\x1f\x8b\x08',lambda b:zlib.decompressobj(31).decompress(b)),(b'\xfd7zXZ\0',lambda b:lzma.LZMADecompressor().decompress(b)),(b'\x5d\0\0',lambda b:lzma.LZMADecompressor(lzma.FORMAT_ALONE).decompress(b))):
+for magic,fn in ((b'\x89LZO\0\r\n\x1a\n',lzop),(b'\x1f\x8b\x08',lambda b:zlib.decompressobj(31).decompress(b)),(b'\xfd7zXZ\0',lambda b:lzma.LZMADecompressor().decompress(b)),(b'\x5d\0\0',lambda b:lzma.LZMADecompressor(lzma.FORMAT_ALONE).decompress(b))):
     i=d.find(magic)
     while i>=0:
         try:
@@ -86,7 +88,7 @@ for magic,fn in ((b'\x1f\x8b\x08',lambda b:zlib.decompressobj(31).decompress(b))
         i=d.find(magic,i+1)
 P
 )"
-if [[ -z "$kver_img" ]]; then echo "  --    zImage compression not supported here; the build itself checks modules against System.map"
+if [[ -z "$kver_img" ]]; then echo "  --    the kernel in zImage could not be unpacked (is lzop installed?); the build itself checks modules against System.map"
 elif [[ "$kver_img" == "$KVER" ]]; then ok "zImage and modules are both $KVER"
 else bad "zImage is $kver_img, modules are $KVER"; fi
 if [[ -s "$W/kernel" ]]; then

@@ -39,10 +39,10 @@ fi
 
 echo
 echo "--- 2. WiFi dongle (RTL8811CU) attached and driver bound ---"
-if lsmod 2>/dev/null | grep -qi rtl8811cu; then
-	pass "rtl8811cu module loaded"
+if lsmod 2>/dev/null | grep -qiE "rtl8811cu|rtw88_8821cu"; then
+	pass "Wi-Fi driver loaded"
 else
-	fail "rtl8811cu module not loaded (modprobe rtl8811cu in rc.d/rcS may not have run or failed)"
+	fail "Wi-Fi driver not loaded (modprobe in rc.d/rcS may not have run or failed)"
 fi
 if ip link show wlan0 >/dev/null 2>&1 || ifconfig wlan0 >/dev/null 2>&1; then
 	pass "wlan0 interface exists"

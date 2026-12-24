@@ -16,7 +16,8 @@ Linux 6.18 has never run on the box. Test it in two stages, so that a problem po
 - The kernel can't write to the box's internal flash: the driver refuses unless told otherwise at start-up. Leave it that way.
 
 If it doesn't start, wait. The watchdog restarts the box, and after three failed starts U-Boot starts the factory
-system from internal flash. That's expected. Turn the box off, put the old stick back in, and turn it on.
+system from internal flash. That's expected. It keeps starting the factory system until the power has been off, so
+turn the box off, put the old stick back in, and turn it on.
 
 ## Stage 1
 

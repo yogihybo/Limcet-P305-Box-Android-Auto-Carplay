@@ -313,11 +313,7 @@ else
     # ${bootargs_common}", so the read-only root is set here for both.
     # To skip USB, add this line to uEnv.txt on the card:
     #   uenvcmd=bootcheck && bootmmc
-    cat > "$UENV_OUT" <<EOF
-bootargs_common=console=ttyS0,115200n8 mem=180M earlyprintk=serial rootfstype=ext4 rootwait ro screen=0 user_debug=8
-mmcroot=/dev/mmcblk0p2
-usbroot=/dev/sda2
-EOF
+    cp "$SCRIPT_DIR/image/boot/uEnv.txt" "$UENV_OUT"
 fi
 success "U-Boot: $UBOOT_BIN, uEnv.txt: $UENV_OUT"
 end_step

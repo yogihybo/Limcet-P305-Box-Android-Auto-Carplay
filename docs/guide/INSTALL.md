@@ -63,12 +63,11 @@ can then start the system from a stick, which is easier to reach and swap than t
 
 ### Set it up
 
-1. Write the same image to the microSD card and to the USB stick.
-2. With the ignition off, put the card in the slot and the stick in the USB port.
-3. Turn the ignition on. You should see **Loaded U-Boot**, then **Loading USB**.
+The README has [the steps](../../README.md#using-a-usb-stick-as-well): write the same image to a card
+and a stick, then plug in both with the ignition off.
 
-To update, write a new image to the stick. The card can stay as it is, unless the release notes say
-U-Boot has changed.
+On Linux, write the stick with the same `dd` command as the card. Run `lsblk` again first, because the
+stick has a different device name.
 
 ### What U-Boot does
 
@@ -90,7 +89,7 @@ goes straight to the stock firmware. It doesn't try the card in that case.
   other one, you'll need to pair again.
 - **A stick with only music or files on it is fine.** The box tries it, then starts from the card.
 - **It uses the box's only USB port.** Wireless Android Auto doesn't need that port.
-- **Not yet tried with this image.** Earlier versions of the system started from a stick in testing.
+- **Not yet tried with this exact image.** Earlier versions have been run from a stick in a car.
 
 ## Going back to stock
 

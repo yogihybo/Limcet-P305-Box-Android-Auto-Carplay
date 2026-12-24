@@ -113,16 +113,33 @@ updates and testing by swapping the stick.
 **Why the card has to stay in:** when it powers on, the box's factory loader looks only at the microSD
 slot. It can't start from USB. The card supplies U-Boot, and U-Boot can then read the stick.
 
-**What the box tries, in order:** with the card in, U-Boot starts from the first of these that works:
+**You need** the microSD card from the steps above and a USB stick of 2 GB or more. Writing the image
+erases the stick.
 
-1. The USB stick, if one is plugged in
-2. The microSD card
-3. The stock firmware
+1. **Get the card working first.** Follow steps 1 to 4 above, so you know the box starts from the card.
+2. **Write the same image to the stick.** Use balenaEtcher or Raspberry Pi Imager as you did for the
+   card, but pick the stick. If Windows then offers to format it, choose **Cancel**.
+3. **Turn the ignition off** and wait for the box to power down. Leave the card in its slot.
+4. **Plug the stick into the box's USB port.**
+5. **Turn the ignition on.** You should see **Loaded U-Boot**, then **Loading USB**.
+6. **Pair your phone again.** The stick keeps its own settings and paired phones, so forget the box on
+   the phone first.
 
-With no card in the slot, the stock firmware starts and a stick is ignored.
+Leave the stick in while the box is on, because the system runs from it.
 
-So there's nothing to set up: write the same image to both and plug both in.
-[Running from a USB stick](docs/guide/INSTALL.md#running-from-a-usb-stick) has the details and limits.
+**To update later:** turn the ignition off, take the stick out, write the new image to it, and put it
+back. The card can stay where it is, unless the release notes say U-Boot has changed. Updating erases
+the stick's settings and paired phones.
+
+**To go back to the card:** turn the ignition off, remove the stick, and turn the ignition on.
+
+**If you see Loading SD instead of Loading USB,** the box didn't find a usable stick. Turn the ignition
+off, reseat the stick and try again, then write it again or try another one. A card written with an image
+older than 1.0.0-rc3 never tries USB, so write the card again too.
+
+The box tries the stick first, then the card, then the stock firmware. With no card in the slot, it
+starts the stock firmware and ignores the stick.
+[Running from a USB stick](docs/guide/INSTALL.md#running-from-a-usb-stick) has the details.
 
 ## What works
 

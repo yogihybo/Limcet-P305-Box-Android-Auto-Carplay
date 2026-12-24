@@ -41,8 +41,13 @@ reverse and check that the picture appears before you rely on it.
 
 ## 3. Connect a phone
 
-1. Pair the phone with **Prado CustomUI** over Bluetooth.
-2. Accept the Android Auto prompts on the phone. It moves to Wi-Fi by itself.
+Bluetooth starts by itself. Turn on Bluetooth and Wi-Fi on the phone, then:
+
+1. Choose **Prado CustomUI** in the phone's Bluetooth settings. The box accepts the pairing by itself.
+2. Accept any prompts on the phone. The box sends it the Wi-Fi details over Bluetooth, the phone joins,
+   and Android Auto opens.
+
+At later starts, the box reconnects to a paired phone by itself.
 
 The Wi-Fi network is `custom_ui_wifi`, password `88888888`. The password is the same on every box,
 so anyone in range can join it. Changing it means building your own image: it's set in

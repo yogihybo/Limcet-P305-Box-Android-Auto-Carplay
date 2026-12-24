@@ -66,8 +66,16 @@ between the factory screen and the box at any time.
 
 ### 4. Connect your phone
 
-1. On the phone, open the Bluetooth settings and pair with **Prado CustomUI**.
-2. Accept the Android Auto prompts. The phone moves to Wi-Fi by itself, and Android Auto opens.
+Bluetooth starts by itself, and the box is visible to phones until one is paired.
+
+1. On the phone, turn on Bluetooth and Wi-Fi, and choose **Prado CustomUI** in the Bluetooth settings.
+2. The box accepts the pairing automatically. If the phone asks you to confirm, accept.
+3. Accept any Android Auto prompts on the phone.
+
+The rest is automatic: over Bluetooth, the box gives the phone its Wi-Fi details, the phone joins, and
+Android Auto opens on the screen. You don't need to pick the Wi-Fi network yourself.
+
+At later starts, the box reconnects to your phone by itself.
 
 ### 5. Check the reversing camera
 

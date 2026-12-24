@@ -230,8 +230,17 @@ The kernel, U-Boot and base system are in a second repository,
 
 ## Licensing
 
-No licence has been chosen for this project's own code yet, so default copyright applies.
-Third-party components keep their own licences (Linux, U-Boot, BusyBox and BlueZ are GPL; LVGL is
-MIT). `firmware_dumps/`, `firmware_source/` and a few files in the image (GPU and video-decoder
-libraries, the stock boot fallbacks, boot logos) are vendor property, included for
-interoperability and repair.
+This project's own code and documentation are licensed under the
+[GNU General Public License, version 3](LICENSE). You can use, change and share them. If you share a
+version, changed or not, you must do it under the same licence and make its source code available.
+There's no warranty.
+
+**The licence doesn't cover other people's work in this repository:**
+
+- **Vendor files** belong to their owners and are included for interoperability and repair. They are
+  `firmware_dumps/`, `firmware_source/`, the vendor files in `stock/` and `hardware/`, and a few files in
+  the image: the graphics and video-decoder libraries, the stock boot files and the boot logos.
+- **Open-source components** keep their own licences. Linux, U-Boot, BusyBox and BlueZ are GPL, LVGL is
+  MIT and nanopb is zlib.
+
+The Android Auto message definitions come from the `aasdk` project, which is also GPL version 3.

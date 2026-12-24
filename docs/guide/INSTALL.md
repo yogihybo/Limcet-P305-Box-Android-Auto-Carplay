@@ -24,7 +24,8 @@ Use a microSD card. A USB stick doesn't work by itself; see [Running from a USB 
 ## 2. Start it
 
 1. Turn the ignition off and wait for the box to power down.
-2. Put the card in the box and turn the ignition on.
+2. Put the card in the microSD slot, on the rear of the box near the cable connectors, and turn the
+   ignition on.
 3. The interface appears after the boot logo.
 
 Hold the car's HOME button for about two seconds to switch between the factory screen and the box.

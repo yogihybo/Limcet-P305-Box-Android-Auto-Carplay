@@ -38,7 +38,7 @@ need to unpack it first. Copying the file onto the card doesn't work.
 ### 3. Start the box
 
 1. Turn the ignition off and wait for the box to power down.
-2. Put the card in the box's microSD slot.
+2. Put the card in the microSD slot. It's on the rear of the box, near the cable connectors.
 3. Turn the ignition on. You'll see a boot logo, then the new interface.
 
 If you see the factory screen instead, **hold the HOME button** for about two seconds. That switches

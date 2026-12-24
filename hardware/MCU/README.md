@@ -1,91 +1,113 @@
 # Microcontroller (MCU) firmware
 
-This is a **separate project from the rest of the repository.** It's research into the second chip on the
-board, and nothing here is part of the image or needed to build or use it.
+The box has a second chip, an STM32F105 microcontroller, that connects it to the car. This folder holds a copy
+of its factory firmware and a new version written by this project.
 
-**It's also the least finished part.** No new image has ever been flashed to the microcontroller in a car.
-Everything described as tested was tested on a separate bench board with the same chip, without a car
-attached.
+**Where it stands:** both versions run on a bench board, and one can be replaced by the other and back over the
+box's own update route. **Neither has ever been flashed in a car.** This is the least finished part of the
+project, and nothing here is part of the image or needed to use it.
 
 > [!CAUTION]
-> **Don't flash anything from this folder into a car.** Flashing erases the car's own firmware for good, and
-> a bad flash can leave the box unable to start. Neither firmware below is ready for a car.
+> **Don't flash anything from this folder into a car.** It erases the car's own firmware for good, and a bad
+> flash can leave the box unable to start.
 
-## Two chips, two sets of software
+## The two firmwares
+
+| | Stock dump | Clean-room build |
+|---|---|---|
+| **What it is** | The Prado's own firmware, `Limcet-V1.0-1302`, read from its chip | New firmware written by this project to do the same job |
+| **Form** | Binary files | C source code |
+| **Where** | [`live_dumps/`](live_dumps/README.md) | [`source/`](source/README.md) (application), [`bootloader/`](bootloader/README.md) |
+| **Whose** | The vendor's | This project's, GPL-3.0 |
+| **Complete?** | About 95% was read directly. The rest was worked out and filled in | It has the Prado's five commands, but not all of its camera outputs |
+| **Bench board** | Passed 15 November 2026 | Passed 15 November 2026 |
+| **Changed since that run** | Yes, four corrections on 17 November | Yes, camera, reverse and DIP-switch fixes on 17 November |
+| **In a car** | Never flashed | Never flashed |
+
+## What the bench tests showed
+
+The bench board has the same chip, with a Raspberry Pi Pico as debug probe and serial link.
+
+### The main run, 15 November 2026: all five phases passed
+
+| Phase | Result |
+|---|---|
+| 1. Flash the stock dump with the probe | Ran without faults and reported its version, `Limcet-V1.0-1302` |
+| 2. Update to the clean-room application over the serial line, as the box would | Took 7 seconds. The flash matched the file exactly, and it answered commands |
+| 3. Put the stock application back the same way | Took 21 seconds |
+| 4. Read the flash back | Matched the original image exactly |
+| 5. Switch the ignition signal off | Went into its low-power state after 5 seconds, like the factory firmware |
+
+To repeat it: `python3 tools/run_bench_end_to_end_test.py`. **It erases the connected chip. Bench board only.**
+
+### Other bench results
+
+| Tested | Result | Findings section |
+|---|---|---|
+| Interrupted update, stock bootloader | Asks for the missing data again after 20 seconds. If an update never starts, it gives up after 6 minutes and starts the application | 38 |
+| Interrupted update, clean-room bootloader | At first it could get stuck in update mode for good. Now fixed, and it does the same as the stock one | 38 |
+| Ignition off and on again | The clean-room build sleeps and wakes. While asleep, its pins are set exactly like the factory firmware's | 39, 41, 42 |
+| Reading a locked chip without writing to it, as planned for the car | Works, but the chip then stops until its power is cut | 49 |
+| Simulated drive: ignition, CAN messages, sleep and wake (September) | 23 of 23 checks passed, on an early clean-room version | [Hang trace](../../docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md), 27 |
+
+### Serious faults the bench caught
+
+These are why "it runs" isn't enough to put it in a car:
+
+- **Clean-room build:** it held the main processor in reset while running. In a car, the box would never have
+  started, and only a debug probe could have fixed it. Fixed on 15 November.
+- **Stock dump:** one wrongly filled-in instruction made it run about nine times too slowly. Fixed on 15 November.
+- **Stock dump:** a check of every filled-in part found 33 more errors, and then another four. All corrected, but
+  the last four haven't been run yet.
+
+## What the bench can't show
+
+- **Real CAN messages.** The simulated ones were written into the chip's memory with the probe.
+- **Touch, knob and steering-wheel buttons.** No panel or car was connected.
+- **The screen and sound relays, the power supplies and the audio chip.** The board doesn't have them.
+- **How much power it draws when parked.**
+
+No results were found for the two long soak tests, `tools/test_mcu_soak_live.py` and
+`tools/test_mcu_continuous_soak.py`.
+
+## Before either could go in a car
+
+1. **Repeat the bench run on the current versions.** Both changed after the last one.
+2. **Stock dump:** read the two missing CAN IDs from a car's chip. They're guesses now, so two functions don't
+   run.
+3. **Clean-room build:** finish the camera outputs and the wired reverse input, and confirm its CAN IDs. Some
+   came from the same guessed table.
+4. **Work through the [failsafe plan](../../docs/mcu/MCU_LIVE_UPDATE_FAILSAFE_PLAN.md),** with a tested way to
+   recover the chip.
+
+## How it fits with the main project
 
 | | Main processor | Microcontroller |
 |---|---|---|
 | **Chip** | ArkMicro ARK1668 | STM32F105RBT6 |
-| **Job** | Screens, Android Auto, Bluetooth, Wi-Fi, sound | Reads the car's CAN bus, touch panel and buttons; switches the picture and power |
-| **Runs** | Linux with `custom_ui` | Small firmware with no operating system |
-| **Stored on** | microSD card or USB stick | The chip's own internal flash |
-| **What this project does** | **Replaces the software** | **Keeps the factory firmware,** `Limcet-V1.0-1302` |
-| **To undo** | Take the card out | A debug probe and a good copy of the firmware |
+| **Job** | Screens, Android Auto, Bluetooth, Wi-Fi, sound | Reads the CAN bus, touch panel and buttons; switches the picture and power |
+| **What this project does** | Replaces the software, from a card or stick | Leaves the factory firmware in place |
 
-They talk over a serial line, `/dev/ttyHS0` at 38400 baud. Our end of it is
-[`custom_ui/src/hal/mcu_input.cpp`](../../custom_ui/src/hal/mcu_input.cpp), which is part of the main
-project. [Car](../../docs/system/car.md) explains the messages in use.
+They talk over a serial line, `/dev/ttyHS0` at 38400 baud. The main processor's side is
+[`custom_ui/src/hal/mcu_input.cpp`](../../custom_ui/src/hal/mcu_input.cpp), and [Car](../../docs/system/car.md)
+explains the messages.
 
-## The two firmwares here
+## Finding your way around
 
-| | Stock dump | Clean-room build |
-|---|---|---|
-| **What it is** | The Prado's own factory firmware, read from its chip | New firmware written by this project to do the same job |
-| **Form** | Binary files only | C source code you can read, change and build |
-| **Where** | [`live_dumps/`](live_dumps/README.md) | [`source/`](source/README.md) (application) and [`bootloader/`](bootloader/README.md) |
-| **Whose** | The vendor's | This project's, GPL-3.0 |
-| **How complete** | About 95% was read directly. The rest was worked out and filled in | Covers the Prado's commands. Some camera-switching outputs still differ from the factory's |
-| **Tested in a car** | Never flashed | Never flashed |
-| **Tested on a bench board** | Passed on 15 November 2026. Four corrections made on 17 November haven't been tested | Passed on 15 November 2026. Changes made on 17 November haven't been tested |
-| **Why not in a car** | Two CAN IDs in the filled-in part are guesses, so two functions don't run | Not yet equal to the factory firmware |
-| **Useful for** | Finding out how the factory firmware behaves, and repairing a chip one day | Replacing the factory firmware one day |
-
-**Stock dump, main files:**
-
-- `live_dumps/vehicle_live_2026-09-14/*_raw.bin`: exactly what was read from the chip. Never change these.
-- `live_dumps/vehicle_live_2026-09-14/*_reconstructed.bin`: the same with the gaps filled in.
-- `live_dumps/combined_factory_boot_factory_app_64k.bin`: both reconstructed parts in one image.
-
-### Bench tests so far
-
-The bench board has the same STM32F105 chip. On 15 November 2026 the automated run
-(`tools/run_bench_end_to_end_test.py`) passed all five phases on it:
-
-1. Flashed the reconstructed stock firmware through a debug probe, and it ran.
-2. Updated it to the clean-room application over the serial line, the way the box itself would.
-3. Put the stock application back over the serial line.
-4. Read the flash back: it matched the image exactly.
-5. Entered the ignition-off state correctly.
-
-Both firmwares were changed on 17 November, so **this run needs repeating on the current versions.** None of
-this covers a real car: no CAN traffic, screen or relays were connected. Details:
-[verified findings](../../docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md), sections 37 to 51.
-
-## Everything else, kept apart
-
-| Folder | What it is |
+| Path | What it is |
 |---|---|
-| [`other_vehicles/`](other_vehicles/README.md) | Firmware for **other cars**, such as Volvo. For comparison only |
-| [`mixed_test_images/`](mixed_test_images/README.md) | Our bootloader combined with the stock application. Bench boards only |
+| `live_dumps/vehicle_live_2026-09-14/*_raw.bin` | Exactly what was read from the chip. Never change these |
+| `live_dumps/vehicle_live_2026-09-14/*_reconstructed.bin` | The same, with the gaps filled in |
+| `live_dumps/combined_factory_boot_factory_app_64k.bin` | Both reconstructed parts in one image, as used on the bench |
+| `source/build/can_app.bin` | The clean-room application, after you build it |
+| `source/build_bench/can_app.bin` | The same for the bench, with the ignition treated as always on. **Never for a car** |
 | [`live_dumps/superseded/`](live_dumps/superseded/README.md) | Early, less accurate dumps. Don't use them |
+| [`mixed_test_images/`](mixed_test_images/README.md) | Our bootloader with the stock application. Bench only |
+| [`other_vehicles/`](other_vehicles/README.md) | Firmware for **other cars**, such as Volvo. For comparison only |
 
-Building the clean-room application produces `source/build/can_app.bin`. That's the vendor's usual name for this
-kind of file, so check the folder as well as the name.
+**To build the clean-room firmware,** run `make` in `source/` or `bootloader/`, or `make BENCH=1` in `source/` for
+the bench version. The main `Makefile` never builds it.
 
-## Related files elsewhere
-
-- **Documents:** [the MCU list](../../docs/README.md#microcontroller-stm32f105). Start with the
-  "ground truth" section of the [command reference](../../docs/mcu/MCU_COMMAND_REFERENCE.md).
-- **Scripts:** [the microcontroller section of `tools/`](../../tools/README.md#microcontroller-stm32f105).
-  Most are for a bench board. `flash_live_vehicle.sh` erases and rewrites the chip in a car.
-
-## Building the clean-room firmware
-
-`make` in `source/` or `bootloader/` builds it. The main `Makefile` never does, and `make image` doesn't use
-the result.
-
-## Before either could go in a car
-
-1. **Stock dump:** repeat the bench run, then confirm the two guessed CAN IDs by reading the filter settings from a car's chip.
-2. **Clean-room build:** test the latest changes on the bench, and finish the camera outputs.
-3. **Both:** follow the [failsafe plan](../../docs/mcu/MCU_LIVE_UPDATE_FAILSAFE_PLAN.md) first.
+**More detail:** [verified findings](../../docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md) (sections 37 to 51 cover the
+bench work) · [command reference](../../docs/mcu/MCU_COMMAND_REFERENCE.md) ·
+[scripts](../../tools/README.md#microcontroller-stm32f105) · [all documents](../../docs/README.md#microcontroller-stm32f105)

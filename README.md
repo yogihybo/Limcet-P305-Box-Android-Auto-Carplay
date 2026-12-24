@@ -86,8 +86,8 @@ tap **Exit** in Android Auto's app drawer; a short press of **HOME** opens the d
 At later starts, the box reconnects to your phone by itself.
 
 > [!WARNING]
-> The box's Wi-Fi password is `88888888`, the same on every box, so anyone nearby could join its network.
-> You can only change it by building your own image. Remote access (SSH) is off unless you turn it on.
+> The box makes its own random Wi-Fi password and sends it to your phone over Bluetooth, so you don't need to
+> type it. You can see or change it in **Settings**. Remote access (SSH) is off unless you turn it on.
 
 ### 5. Check the reversing camera
 

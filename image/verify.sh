@@ -52,10 +52,11 @@ sed 's/^/        /' "$R/etc/prado-release"
 for f in usr/bin/custom_ui usr/bin/androidauto-sidecar usr/bin/rtk_hciattach usr/bin/hci-updown usr/sbin/bluetoothd usr/sbin/sshd usr/bin/ssh-keygen usr/bin/e2fsck etc/rc.d/rcS etc/wifi_ap.sh; do
     if [[ -x "$R/$f" ]]; then ok "$f"; else bad "$f missing or not executable"; fi
 done
-for key in ssid wpa_passphrase; do
-    val="$(sed -n "s/^$key=//p" "$R/etc/hostapd/hostapd-custom_ui.conf")"
-    check "Android Auto program uses the access point's $key" sh -c 'test -n "$1" && strings -n 4 "$2" | grep -qxF "$1"' _ "$val" "$R/usr/bin/androidauto-sidecar"
-done
+val="$(sed -n "s/^ssid=//p" "$R/etc/hostapd/hostapd-custom_ui.conf")"
+check "Android Auto program uses the access point's name" sh -c 'test -n "$1" && strings -n 4 "$2" | grep -qxF "$1"' _ "$val" "$R/usr/bin/androidauto-sidecar"
+check "no Wi-Fi password in the access point's settings" sh -c '! grep -qE "^(wpa_passphrase|wpa_psk)=" "$1"' _ "$R/etc/hostapd/hostapd-custom_ui.conf"
+check "Android Auto program makes the Wi-Fi password" sh -c 'strings "$1" | grep -qxF -- "--wifi-password" && ! strings "$1" | grep -qxF 88888888' _ "$R/usr/bin/androidauto-sidecar"
+check "wifi_ap.sh parses" sh -n "$R/etc/wifi_ap.sh"
 check "Android Auto program uses OpenSSL 3, not 1.1" sh -c 'strings "$1" | grep -q "^OpenSSL 3\." && ! strings "$1" | grep -q "^OpenSSL 1\."' _ "$R/usr/bin/androidauto-sidecar"
 check "rcS parses" sh -n "$R/etc/rc.d/rcS"
 check "root has a password" grep -qE '^root:\$6\$' "$R/etc/shadow"

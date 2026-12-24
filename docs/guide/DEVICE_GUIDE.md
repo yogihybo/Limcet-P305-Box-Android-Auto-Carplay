@@ -69,7 +69,7 @@ What's on the board, how it's wired, and what the stock software consists of is 
 [technical reference](../TECHNICAL.md). For the jobs in this guide you need:
 
 - **Serial console:** the header near the SD slot ([section 2.0](#20-serial-console-recovery--monitoring)).
-- **SD card slot:** the box starts from the card if it finds a valid `UBOOT.BIN`.
+- **microSD card slot:** the box starts from the card if it finds a valid `UBOOT.BIN`.
 - **External USB port:** USB sticks, phones and wired networking.
 - **Internal flash:** 128 MB. Nothing here writes to it unless it says so.
 

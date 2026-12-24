@@ -1,6 +1,6 @@
 # Installing the `custom_ui` image
 
-You need a Limcet P305/P306 box, an SD card of 2 GB or more, and a computer with a card reader.
+You need a Limcet P305/P306 box, a microSD card of 2 GB or more, and a computer with a card reader.
 Nothing on the box's internal flash changes.
 
 ## 1. Write the card
@@ -19,7 +19,7 @@ sha256sum -c prado-custom-ui-VERSION.SHA256SUMS
 xzcat prado-custom-ui-VERSION.img.xz | sudo dd of=/dev/sdX bs=4M status=progress conv=fsync
 ```
 
-Use an SD card. A USB stick doesn't work by itself; see [Running from a USB stick](#running-from-a-usb-stick).
+Use a microSD card. A USB stick doesn't work by itself; see [Running from a USB stick](#running-from-a-usb-stick).
 
 ## 2. Start it
 
@@ -50,7 +50,7 @@ This is handy for development, because the stick is easier to swap than the card
 loader only reads the SD slot, so a card with the bootloader has to stay in.
 
 1. Write the image to the USB stick, the same way as to a card.
-2. Format an SD card as FAT32. Copy these files to it from the stick's first partition: `UBOOT.BIN`,
+2. Format a microSD card as FAT32. Copy these files to it from the stick's first partition: `UBOOT.BIN`,
    `arkdata.ini`, `reversingtrack.raw` and the `bootlogo*.raw` files.
 3. **Don't copy `uEnv.txt` or `zImage`.** The first tells the box to start from the card, and without
    the second it falls back to stock when the stick isn't plugged in.

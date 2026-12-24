@@ -386,6 +386,7 @@ These still appear in older documents. Don't start from them.
 | Question | Why it matters |
 |---|---|
 | The two guessed CAN IDs | Blocks putting our own MCU firmware in a car. Needs a read of the car's CAN filter registers |
+| What caused the one hang on the U-Boot loading screen? | Our U-Boot has run well in the car for months, with one random hang and no serial log (reported 2026-12-24). It isn't known whether that was the 7 September or the 13 November 2026 build. Electrical noise used to open the U-Boot console; the August 2026 fixes target that |
 | Do the start counter and watchdog handover work on the box? | The fallback to stock depends on them, and they've never been tested on hardware |
 | Does an aftermarket camera work? | See [section 7](#7-reversing-camera) |
 | What is on `/dev/ttyS2`? | Stock software talks to something there at 4800 baud |

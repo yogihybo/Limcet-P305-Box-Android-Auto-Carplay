@@ -71,7 +71,6 @@ public:
     const std::string & wifi_ap_script() const { return wifi_ap_script_; }
     const std::string & wifi_ap_address() const { return wifi_ap_address_; }
     const std::string & wifi_ap_ssid() const { return wifi_ap_ssid_; }
-    const std::string & wifi_ap_password() const { return wifi_ap_password_; }
     int wifi_ap_security_mode() const { return wifi_ap_security_mode_; }
     std::uint16_t wifi_session_port() const { return wifi_session_port_; }
 
@@ -88,7 +87,6 @@ private:
     std::string wifi_ap_script_ = "/etc/wifi_ap.sh";
     std::string wifi_ap_address_ = "192.168.43.1";
     std::string wifi_ap_ssid_ = "Limcet Auto";
-    std::string wifi_ap_password_ = "88888888";
     // 2026-08-20: was 8 (WPA2_ENTERPRISE per aap_protobuf's own
     // WifiSecurityMode enum) -- the raw value from an earlier captured
     // packet, passed through "to match known-good bytes rather than

@@ -18,6 +18,7 @@
 
 #include "aap_session.h"
 #include "aap_wifi_setup.h"
+#include "aap_wifi_password.h"
 #include "aap_protobuf/service/inputsource/message/PointerAction.pb.h"
 
 #define SIDECAR_SOCK_PATH "/tmp/androidauto-sidecar.sock"
@@ -232,8 +233,11 @@ static void *wifi_setup_thread(void *arg) {
     char bssid[32] = {0};
     aap_wifi_get_bssid(bssid, sizeof(bssid));
 
-    bool ok = aap_wifi_setup_handshake(fd, "192.168.43.1", AAP_TCP_PORT,
-                                       AAP_WIFI_AP_SSID, AAP_WIFI_AP_PASSWORD,
+    /* Read after the access point is up, so this is the password it's using. */
+    char password[AAP_WIFI_PASSWORD_MAX];
+    bool ok = aap_wifi_password_get(password) &&
+              aap_wifi_setup_handshake(fd, "192.168.43.1", AAP_TCP_PORT,
+                                       AAP_WIFI_AP_SSID, password,
                                        bssid, 5 /* WPA2_PERSONAL */);
     if (!ok) {
         fprintf(stderr, "[AA] WPP handshake failed\n");
@@ -373,8 +377,16 @@ static void process_single_command(aap_session_t *session, const char *cmd, int 
 }
 
 int main(int argc, char **argv) {
-    (void)argc;
-    (void)argv;
+    /* Used by wifi_ap.sh, rcS and Settings. Prints the password and exits. */
+    if (argc > 1) {
+        char password[AAP_WIFI_PASSWORD_MAX];
+        bool ok = false;
+        if (strcmp(argv[1], "--wifi-password") == 0) ok = aap_wifi_password_get(password);
+        else if (strcmp(argv[1], "--new-wifi-password") == 0) ok = aap_wifi_password_renew(password);
+        else fprintf(stderr, "usage: %s [--wifi-password | --new-wifi-password]\n", argv[0]);
+        if (ok) puts(password);
+        return ok ? 0 : 1;
+    }
 
     setvbuf(stdout, NULL, _IONBF, 0);
     setvbuf(stderr, NULL, _IONBF, 0);

@@ -1,11 +1,10 @@
 #ifndef AAP_WIFI_SETUP_H
 #define AAP_WIFI_SETUP_H
 
-/* The box's access point, as sent to the phone. Must match ssid= and
- * wpa_passphrase= in /etc/hostapd/hostapd-custom_ui.conf, or the phone
- * can't join. image/verify.sh checks this. */
+/* The box's access point, as sent to the phone. Must match ssid= in
+ * /etc/hostapd/hostapd-custom_ui.conf, or the phone can't join.
+ * image/verify.sh checks this. For the password, see aap_wifi_password.h. */
 #define AAP_WIFI_AP_SSID     "Limcet Auto"
-#define AAP_WIFI_AP_PASSWORD "88888888"
 
 /* Name shown to the phone and in Android Auto. */
 #define AAP_HEAD_UNIT_NAME   "Limcet Auto"

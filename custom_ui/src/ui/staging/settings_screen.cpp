@@ -10,6 +10,7 @@
 #include "hal/display_ctrl.h"
 #include "hal/mcu_input.h"
 #include "hal/ssh_access.h"
+#include "hal/wifi_password.h"
 #include "hal/bluetooth.h"
 #include "core/build_info.h"
 #include "core/log_timing.h"
@@ -471,6 +472,93 @@ lv_obj_t * create_toggle_row(lv_obj_t * parent, const lv_image_dsc_t * icon_dsc,
     return row;
 }
 
+// The access point's name and password, for joining it from a computer to use SSH.
+// (Phones are sent the password over Bluetooth.)
+void create_wifi_password_row(lv_obj_t * parent) {
+    lv_obj_t * row = lv_obj_create(parent);
+    lv_obj_remove_style_all(row);
+    lv_obj_set_width(row, LV_PCT(100));
+    lv_obj_set_height(row, 72);
+    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_hor(row, 16, 0);
+    lv_obj_clear_flag(row, LV_OBJ_FLAG_SCROLLABLE);
+
+    lv_obj_t * text_box = lv_obj_create(row);
+    lv_obj_remove_style_all(text_box);
+    lv_obj_set_size(text_box, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(text_box, LV_FLEX_FLOW_COLUMN);
+    lv_obj_clear_flag(text_box, LV_OBJ_FLAG_SCROLLABLE);
+
+    lv_obj_t * password = lv_label_create(text_box);
+    lv_obj_set_style_text_font(password, &lv_font_roboto_20, 0);
+    lv_obj_set_style_text_color(password, theme::text_primary(), 0);
+
+    lv_obj_t * hint = lv_label_create(text_box);
+    lv_label_set_text_fmt(hint, "Network: %s   |   ssh root@192.168.43.1", hal::wifi_name().c_str());
+    lv_obj_set_style_text_font(hint, &lv_font_roboto_14, 0);
+    lv_obj_set_style_text_color(hint, theme::text_secondary(), 0);
+
+    lv_obj_t * btn = lv_button_create(row);
+    lv_obj_remove_style_all(btn);
+    lv_obj_set_size(btn, 130, 38);
+    lv_obj_set_style_radius(btn, theme::kPillRadius, 0);
+    lv_obj_set_style_bg_color(btn, theme::accent_primary(), 0);
+    lv_obj_set_style_bg_opa(btn, LV_OPA_COVER, 0);
+    theme::style_focusable(btn);
+
+    lv_obj_t * btn_label = lv_label_create(btn);
+    lv_label_set_text(btn_label, "New password");
+    lv_obj_set_style_text_font(btn_label, &lv_font_roboto_14, 0);
+    lv_obj_set_style_text_color(btn_label, theme::text_on_accent(), 0);
+    lv_obj_center(btn_label);
+
+    // The password can appear or change while this is open, so look once a second.
+    struct Ctx {
+        lv_obj_t * password;
+        lv_obj_t * btn_label;
+        lv_timer_t * timer;
+        std::string shown;
+        int confirm_seconds;
+    };
+    auto * ctx = new Ctx{password, btn_label, nullptr, "-", 0};
+    auto refresh = [](lv_timer_t * t) {
+        auto * ctx = static_cast<Ctx *>(lv_timer_get_user_data(t));
+        std::string now = hal::wifi_password();
+        if (now != ctx->shown) {
+            ctx->shown = now;
+            lv_label_set_text_fmt(ctx->password, "Wi-Fi Password:  %s", now.empty() ? "being made..." : now.c_str());
+        }
+        if (ctx->confirm_seconds > 0 && --ctx->confirm_seconds == 0) {
+            lv_label_set_text(ctx->btn_label, "New password");
+        }
+    };
+    ctx->timer = lv_timer_create(refresh, 1000, ctx);
+    refresh(ctx->timer);
+    lv_obj_add_event_cb(row, [](lv_event_t * e) {
+        auto * ctx = static_cast<Ctx *>(lv_event_get_user_data(e));
+        lv_timer_delete(ctx->timer);
+        delete ctx;
+    }, LV_EVENT_DELETE, ctx);
+
+    // Two taps, because it disconnects whatever is using the Wi-Fi.
+    lv_obj_add_event_cb(btn, [](lv_event_t * e) {
+        auto * ctx = static_cast<Ctx *>(lv_event_get_user_data(e));
+        if (ctx->confirm_seconds == 0) {
+            ctx->confirm_seconds = 5;
+            lv_label_set_text(ctx->btn_label, "Tap to confirm");
+            return;
+        }
+        ctx->confirm_seconds = 0;
+        lv_label_set_text(ctx->btn_label, "New password");
+        core::SizedThread(core::kDefaultThreadStackSize, []() { hal::renew_wifi_password(); }).detach();
+    }, LV_EVENT_CLICKED, ctx);
+
+    if (core::navigation::focus_group()) {
+        lv_group_add_obj(core::navigation::focus_group(), btn);
+    }
+}
+
 } // namespace
 
 lv_obj_t * create_settings_screen() {
@@ -785,6 +873,7 @@ lv_obj_t * create_settings_screen() {
                                hal::set_ssh_enabled(enabled);
                            }).detach();
                        });
+    create_wifi_password_row(card);
     {
         lv_obj_t * row = lv_obj_create(card);
         lv_obj_remove_style_all(row);

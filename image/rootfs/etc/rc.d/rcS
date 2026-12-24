@@ -157,6 +157,10 @@ if [ ! -f /etc/ssh/ssh_host_rsa_key ] && [ ! -s /data/ssh/ssh_host_ed25519_key ]
 	) &
 fi
 
+# Make this unit's Wi-Fi password on first boot, so Settings can show it. In the
+# background for the same reason as above; wifi_ap.sh makes it if this hasn't yet.
+/usr/bin/androidauto-sidecar --wifi-password >/dev/null 2>&1 &
+
 # sshd itself is not started here unconditionally -- it's gated by the
 # "SSH Access" toggle in custom_ui's Settings screen (persisted,
 # applied at custom_ui startup, see main.cpp and hal/ssh_access.h).

@@ -69,7 +69,6 @@ void HalConfig::apply_line(const std::string & section, const std::string & key,
         if (key == "ApScript") wifi_ap_script_ = value;
         else if (key == "ApAddress") wifi_ap_address_ = value;
         else if (key == "ApSsid") wifi_ap_ssid_ = value;
-        else if (key == "ApPassword") wifi_ap_password_ = value;
         else if (key == "ApSecurityMode") wifi_ap_security_mode_ = std::atoi(value.c_str());
         else if (key == "SessionPort") {
             wifi_session_port_ = static_cast<std::uint16_t>(std::atoi(value.c_str()));

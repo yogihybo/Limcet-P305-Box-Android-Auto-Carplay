@@ -49,10 +49,10 @@ Bluetooth starts by itself. Turn on Bluetooth and Wi-Fi on the phone, then:
 
 At later starts, the box reconnects to a paired phone by itself.
 
-The Wi-Fi network is `Limcet Auto`, password `88888888`. The password is the same on every box,
-so anyone in range can join it. Changing it means building your own image: it's set in
-`image/rootfs/etc/hostapd/hostapd-custom_ui.conf` and again in
-`custom_ui/micro_aap/include/aap_wifi_setup.h`, and the two must match.
+The Wi-Fi network is `Limcet Auto`. Each box makes its own random password the first time it starts, and
+sends it to the phone over Bluetooth. To see it, go to **Settings → System & About → Wi-Fi Password**.
+**New password** there replaces it, which disconnects anything on the Wi-Fi. If a phone then won't connect,
+make it forget the box's Wi-Fi network and try again. Rewriting the card or stick also makes a new password.
 
 CarPlay isn't available in this interface. Remove the card to use it on the stock firmware.
 
@@ -104,14 +104,14 @@ Write the new image to the card. This erases the card, including settings and Bl
 
 ## SSH access
 
-SSH is off by default. Turn it on under **Settings → System & About → SSH Access**, join
-`Limcet Auto`, and connect:
+SSH is off by default. Turn it on under **Settings → System & About → SSH Access**. Join `Limcet Auto`
+from your computer, using the Wi-Fi password shown just below that switch, and connect:
 
 ```sh
 ssh root@192.168.43.1      # password: root
 ```
 
-The password is the same on every box, so turn SSH off again when you're done. Each box creates
+The SSH password is the same on every box, so turn SSH off again when you're done. Each box creates
 its own host key the first time it starts, so your computer will warn about a changed key after
 you rewrite the card.
 

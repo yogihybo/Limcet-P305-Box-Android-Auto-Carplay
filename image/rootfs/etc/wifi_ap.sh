@@ -13,7 +13,7 @@
 # file (hostapd-custom_ui.conf) and own SSID (Limcet Auto) now.
 # MsnCoreApp's own AP keeps working entirely on its own, untouched by
 # anything in this file.
-# SSID: Limcet Auto  Password: 88888888  IP: 192.168.43.1
+# SSID: Limcet Auto  Password: this box's own, see below  IP: 192.168.43.1
 
 # hostapd needs /dev/urandom for WPA key generation
 [ -e /dev/random.orig ] || mv /dev/random /dev/random.orig
@@ -86,4 +86,16 @@ mkdir -p /var/lib/misc
 touch /data/udhcpd.leases
 udhcpd /etc/udhcpd.conf &
 
-hostapd -B /etc/hostapd/hostapd-custom_ui.conf
+# The password is random for each box, so it isn't in the config file. Add it to a
+# private copy. Without one, don't start: an open network would be worse than none.
+CONF=/tmp/hostapd-custom_ui.conf
+PASSWORD=$(/usr/bin/androidauto-sidecar --wifi-password) && [ -n "$PASSWORD" ] || {
+    echo "wifi_ap: no Wi-Fi password, not starting the access point"
+    exit 1
+}
+(
+    umask 077
+    rm -f $CONF
+    { cat /etc/hostapd/hostapd-custom_ui.conf; echo; echo "wpa_passphrase=$PASSWORD"; } > $CONF
+)
+hostapd -B $CONF

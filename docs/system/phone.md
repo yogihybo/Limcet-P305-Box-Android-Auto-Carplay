@@ -47,8 +47,8 @@ Client: `custom_ui/src/hal/androidauto_client.cpp`. Server: `process_single_comm
 - **CarPlay doesn't work here.** The vendor's `carplay` program isn't in the image, and
   `custom_ui/carplay/` is an empty placeholder. See
   [What CarPlay would need](../TECHNICAL.md#what-carplay-would-need).
-- **The Wi-Fi password is the same on every box** and is set in two files. See
-  [Installation](../guide/INSTALL.md).
+- **A new Wi-Fi password disconnects the phone.** Each box makes its own, kept in `/data/wifi_password`.
+  `custom_ui/micro_aap/src/aap_wifi_password.c` creates it, and everything else gets it from there.
 - **`hal.conf` has no effect.** The file is installed, but nothing reads it.
 
 Background: [Bluetooth](../reference/BLUEZ_AND_KERNEL_BLUETOOTH.md) ·

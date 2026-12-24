@@ -301,12 +301,14 @@ The repository holds three separate things. Only the first is needed to build or
 
 | Path | Contents |
 |---|---|
-| [`hardware/MCU/`](hardware/MCU/README.md) | Firmware for the chip that talks to the car: ours for bench boards, and copies of the factory's |
+| [`hardware/MCU/live_dumps/`](hardware/MCU/live_dumps/README.md) | **Stock dump:** the factory firmware, read from the car's chip |
+| [`hardware/MCU/source/`](hardware/MCU/source/README.md), [`bootloader/`](hardware/MCU/bootloader/README.md) | **Clean-room build:** our own replacement, written from scratch in C |
 | `docs/mcu/` | The research behind it |
 
 The box has two chips. The main processor runs Linux and `custom_ui`. The microcontroller reads the car's CAN
 bus, touch panel and buttons, and passes them on. **This project leaves the microcontroller's factory firmware
-in place.** Our own version isn't ready for a car.
+in place.** Neither the dump nor our own version is ready to flash into a car.
+[MCU firmware](hardware/MCU/README.md) compares the two.
 
 **3. Vendor material: for reference and repair**
 

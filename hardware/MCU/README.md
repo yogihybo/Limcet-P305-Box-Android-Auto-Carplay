@@ -5,8 +5,7 @@ board, and nothing here is part of the image or needed to build or use it.
 
 > [!CAUTION]
 > **Don't flash anything from this folder into a car.** Flashing erases the car's own firmware for good, and
-> a bad flash can leave the box unable to start. This project's own firmware isn't ready for a car: two of
-> its CAN IDs are guesses.
+> a bad flash can leave the box unable to start. Neither firmware below is ready for a car.
 
 ## Two chips, two sets of software
 
@@ -23,16 +22,31 @@ They talk over a serial line, `/dev/ttyHS0` at 38400 baud. Our end of it is
 [`custom_ui/src/hal/mcu_input.cpp`](../../custom_ui/src/hal/mcu_input.cpp), which is part of the main
 project. [Car](../../docs/system/car.md) explains the messages in use.
 
-## What's in this folder
+## The two firmwares here
 
-| Path | What it is | Whose |
+| | Stock dump | Clean-room build |
 |---|---|---|
-| [`source/`](source/README.md) | A rewrite of the MCU application. Bench boards only | This project |
-| [`bootloader/`](bootloader/README.md) | A rewrite of the bootloader. Bench boards only | This project |
-| [`live_dumps/`](live_dumps/README.md) | The Prado's factory firmware, read from the chip and partly reconstructed | Vendor |
-| `can_app.bin`, `auto_upgrade.txt` | An update file for a **Volvo** version. **Not the Prado's firmware** | Vendor |
-| `reference_vendor_images/` | The same Volvo file under a clearer name | Vendor |
-| [`MCU_FIRMWARE_REVIEW.md`](MCU_FIRMWARE_REVIEW.md) | Analysis of that Volvo file | This project |
+| **What it is** | The Prado's own factory firmware, read from its chip | New firmware written by this project to do the same job |
+| **Form** | Binary files only | C source code you can read, change and build |
+| **Where** | [`live_dumps/`](live_dumps/README.md) | [`source/`](source/README.md) (application) and [`bootloader/`](bootloader/README.md) |
+| **Whose** | The vendor's | This project's, GPL-3.0 |
+| **How complete** | About 95% was read directly. The rest was worked out and filled in | Covers the Prado's commands. Some camera-switching outputs still differ from the factory's |
+| **Tested** | Runs on a bench board | Runs on a bench board. The changes of 17 November 2026 haven't been tested yet |
+| **Why not in a car** | Two CAN IDs in the filled-in part are guesses, so two functions don't run | Never tried in a car, and not yet equal to the factory firmware |
+| **Useful for** | Finding out how the factory firmware behaves, and repairing a chip one day | Replacing the factory firmware one day |
+
+**Stock dump, main files:**
+
+- `live_dumps/vehicle_live_2026-09-14/*_raw.bin`: exactly what was read from the chip. Never change these.
+- `live_dumps/vehicle_live_2026-09-14/*_reconstructed.bin`: the same with the gaps filled in.
+- `live_dumps/combined_factory_boot_factory_app_64k.bin`: both reconstructed parts in one image.
+- `live_dumps/combined_cleanroom_boot_factory_app_64k.bin`: a **mix**, our bootloader with the stock application.
+- `live_dumps/superseded/`: old attempts. Don't use them.
+
+**A third firmware is only here for comparison.** `can_app.bin` and `auto_upgrade.txt` are an update for a
+**Volvo** version, not the Prado's. `reference_vendor_images/` has the same file under a clearer name, and
+[`MCU_FIRMWARE_REVIEW.md`](MCU_FIRMWARE_REVIEW.md) analyses it. Building the clean-room application also
+produces a file called `can_app.bin`, in `source/build/`. That one is ours.
 
 ## Related files elsewhere
 
@@ -41,12 +55,13 @@ project. [Car](../../docs/system/car.md) explains the messages in use.
 - **Scripts:** [the microcontroller section of `tools/`](../../tools/README.md#microcontroller-stm32f105).
   Most are for a bench board. `flash_live_vehicle.sh` erases and rewrites the chip in a car.
 
-## Building it
+## Building the clean-room firmware
 
-`make` in `source/` or `bootloader/` builds the firmware. The main `Makefile` never does, and `make image`
-doesn't use the result.
+`make` in `source/` or `bootloader/` builds it. The main `Makefile` never does, and `make image` doesn't use
+the result.
 
-## Before it could go in a car
+## Before either could go in a car
 
-1. The two guessed CAN IDs have to be confirmed by reading the filter settings from a car's chip.
-2. The steps in the [failsafe plan](../../docs/mcu/MCU_LIVE_UPDATE_FAILSAFE_PLAN.md) have to be done first.
+1. **Stock dump:** confirm the two guessed CAN IDs by reading the filter settings from a car's chip.
+2. **Clean-room build:** test the latest changes on the bench, and finish the camera outputs.
+3. **Both:** follow the [failsafe plan](../../docs/mcu/MCU_LIVE_UPDATE_FAILSAFE_PLAN.md) first.

@@ -300,8 +300,9 @@ Everything else sent to it is ignored, including `0x84`, `0x85`, `0x87` and `0x8
 - **Flash layout:** bootloader at `0x08000000` (12 KB), application at `0x08003000`.
 - **The factory firmware was read from the car's own chip** despite its read protection, using
   CVE-2020-8004. About 95% was read directly; the rest was reconstructed.
-- **This project's own MCU firmware must not go into a car yet.** Two entries in the reconstructed
-  CAN table are guesses, so two functions don't run, and flashing erases the original for good.
+- **Neither MCU image here may go into a car yet,** and flashing erases the original for good. In the
+  reconstructed stock firmware, two CAN table entries are guesses, so two functions don't run. The
+  clean-room firmware has only run on a bench board. [Comparison](../hardware/MCU/README.md).
 
 Evidence: [command reference](mcu/MCU_COMMAND_REFERENCE.md) (its "ground truth" section is the
 authority) · [verified findings](mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md) ·

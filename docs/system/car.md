@@ -34,8 +34,8 @@ handled in `custom_ui/src/hal/mcu_input.cpp`. The MCU's own firmware is a separa
 - **Check facts against the ["Prado MCU: ground truth"](../mcu/MCU_COMMAND_REFERENCE.md) section.**
   Much of the older material describes the Volvo version of this firmware, which differs.
 - **You don't need to flash the MCU** for anything in this project, and a bad flash in a car is
-  hard to recover from. This project's own MCU firmware contains two CAN IDs that are guesses, so
-  it must not be put in a car yet.
+  hard to recover from. Neither the reconstructed stock firmware nor this project's clean-room
+  firmware is ready for a car.
 
 Background: [command reference](../mcu/MCU_COMMAND_REFERENCE.md) ·
 [CAN bus](../reference/CANBUS.md) · [MCU documents](../README.md#microcontroller-stm32f105)

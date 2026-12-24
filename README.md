@@ -190,27 +190,102 @@ Other boxes and cars may differ in panel, camera and CAN wiring.
 
 ## Building it
 
-The image is built from U-Boot 2018.07, Linux 4.19.192, a Buildroot root filesystem, and
-**`custom_ui`**, this project's own interface (written with LVGL) and Android Auto program. The box's video
-decoder still needs one closed vendor library, `libmfc.so`.
+You only need this to change something, or to make an image before the first release is out.
 
-```sh
-git clone https://github.com/yogihybo/Limcet-P305-Box-Android-Auto-Carplay.git
-cd Limcet-P305-Box-Android-Auto-Carplay
-make setup      # fetch the rest: linux-arkmicro, submodules, compilers
-make doctor     # says what's missing and how to get it
-make base       # kernel, U-Boot, root filesystem: once, and slow
-make image      # custom_ui and the SD card image
+### Two repositories, one image
+
+The source is split in two. You run every command from this repository; it finds and uses the other one.
+
+| | This repository | [`linux-arkmicro`](https://github.com/yogihybo/linux-arkmicro) |
+|---|---|---|
+| **What it is** | What you see and use | The Linux system underneath |
+| **Contains** | The interface and Android Auto (`custom_ui`), startup scripts, settings, and the image builder | The kernel and drivers, U-Boot, and the base system (Buildroot) |
+| **How often it changes** | Often | Rarely |
+| **Build it with** | `make image`, usually a minute or two | `make base`, slow, and normally only once |
+
+```mermaid
+flowchart LR
+    A["linux-arkmicro<br/>kernel, U-Boot, base system"] -- "make base" --> C["Built parts"]
+    C --> D["make image"]
+    B["This repository<br/>custom_ui, settings, scripts"] --> D
+    D --> E["dist/prado-custom-ui-dev.img"]
 ```
 
-`make` on its own lists everything else. See [Building and releasing](docs/guide/RELEASING.md).
+`make setup` downloads `linux-arkmicro` for you and puts it next to this repository:
+
+```
+your-folder/
+├── Limcet-P305-Box-Android-Auto-Carplay/    <- run make here
+└── linux-arkmicro/                          <- fetched by make setup
+```
+
+The two have to match, so [`image/linux-arkmicro.rev`](image/linux-arkmicro.rev) records which version of
+`linux-arkmicro` goes with this one, and `make setup` fetches exactly that.
+
+### Build it the first time
+
+**You need** a 64-bit Linux computer (tested on Debian 12) with about 15 GB free. On Windows or macOS, use
+a Linux virtual machine.
+
+1. Install the tools needed to start:
+
+   ```sh
+   sudo apt install git git-lfs make curl bzip2 xz-utils
+   ```
+
+2. Download this repository:
+
+   ```sh
+   git clone https://github.com/yogihybo/Limcet-P305-Box-Android-Auto-Carplay.git
+   cd Limcet-P305-Box-Android-Auto-Carplay
+   ```
+
+3. Fetch everything else: `linux-arkmicro`, the libraries and the two compilers.
+
+   ```sh
+   make setup
+   ```
+
+4. See what's missing. Install any programs it lists. The kernel, GPU driver, U-Boot and root filesystem will
+   also show as missing, because the next step builds them.
+
+   ```sh
+   make doctor
+   ```
+
+5. Build the kernel, U-Boot and base system. This is the slow one.
+
+   ```sh
+   make base
+   ```
+
+6. Build the image:
+
+   ```sh
+   make image
+   ```
+
+The result is `dist/prado-custom-ui-dev.img`. Write it to a card or stick as in
+[step 2 of the installation](#2-write-it-to-the-microsd-card).
+
+### After a change
+
+| You changed | Run |
+|---|---|
+| Anything in `custom_ui/` or `image/` | `make image` |
+| The kernel or a driver, in `linux-arkmicro` | `make kernel`, then `make image` |
+| U-Boot, in `linux-arkmicro` | `make uboot`, then `make image` |
+| The base system (Buildroot), in `linux-arkmicro` | `make rootfs`, then `make image` |
+
+`make` on its own lists every command. [Building and releasing](docs/guide/RELEASING.md) covers releases, and
+how to record a new `linux-arkmicro` version.
 
 ## Layout
 
 | Path | Contents |
 |---|---|
 | **`custom_ui/`** | The interface, and Android Auto (`micro_aap/`) |
-| **`image/`** | Everything that turns it into an SD card: builder, boot files, root filesystem |
+| **`image/`** | What goes around it: startup scripts, settings, boot files and the image builder |
 | **`docs/`** | [How it works](docs/HOW_IT_WORKS.md), guides, [technical reference](docs/TECHNICAL.md) |
 | `tools/`, `build_tools/` | Diagnostics, microcontroller scripts, boot logo and U-Boot utilities |
 | `hardware/` | Board photos and notes, microcontroller firmware |
@@ -220,9 +295,6 @@ make image      # custom_ui and the SD card image
 > **Flashing can permanently disable the box.** This applies to the scripts in `stock/` that write
 > internal flash, and to `tools/flash_live_vehicle.sh`, which writes the microcontroller. Installing or
 > building `custom_ui` never uses them.
-
-The kernel, U-Boot and base system are in a second repository,
-[`linux-arkmicro`](https://github.com/yogihybo/linux-arkmicro).
 
 ## Licensing
 

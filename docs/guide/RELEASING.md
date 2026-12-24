@@ -2,13 +2,17 @@
 
 ## First time
 
-Tested on 64-bit Debian 12. No root is needed except to install packages.
+The README has [the steps one by one](../../README.md#build-it-the-first-time) and explains
+[how the two repositories fit together](../../README.md#two-repositories-one-image). In short:
 
 ```sh
 make setup      # linux-arkmicro next to this repository, submodules, compilers
 make doctor     # lists anything missing and the command that fixes it
 make base       # kernel, GPU driver, U-Boot, root filesystem
 ```
+
+Tested on 64-bit Debian 12. No root is needed except to install packages. `make base` hasn't yet been run
+from start to finish on a fresh computer, so please report anything that's missing.
 
 The kernel compiler, Linaro GCC 7.3.1-2018.05, is no longer offered by Linaro. `make setup` gets it
 from the `toolchain` release of `linux-arkmicro` and checks it against the original checksum.

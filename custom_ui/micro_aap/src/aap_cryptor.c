@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <openssl/crypto.h>
 #include <openssl/ssl.h>
 #include <openssl/bio.h>
 #include <openssl/err.h>
@@ -73,6 +74,7 @@ aap_cryptor_t *aap_cryptor_create(void) {
     aap_cryptor_t *cryptor = (aap_cryptor_t *)calloc(1, sizeof(aap_cryptor_t));
     if (!cryptor) return NULL;
 
+    printf("[AA] encryption: %s\n", OpenSSL_version(OPENSSL_VERSION));
     const SSL_METHOD *method = TLS_client_method();
     cryptor->ctx = SSL_CTX_new(method);
     if (!cryptor->ctx) {

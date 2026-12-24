@@ -329,8 +329,8 @@ firmwares run on a bench board with the same chip, but neither has been flashed 
 This project's own code and documentation are licensed under the
 [GNU General Public License, version 3](LICENSE). You can use, change and share them. If you share a
 version, changed or not, you must do it under the same licence and make its source code available.
-There's no warranty. [Two exceptions](EXCEPTIONS.md) allow the code to be combined with OpenSSL and with the
-vendor's video-decoder library.
+There's no warranty. [One exception](EXCEPTIONS.md) allows the code to be combined with the vendor's
+video-decoder library.
 
 **The licence doesn't cover other people's work in this repository:**
 
@@ -338,6 +338,6 @@ vendor's video-decoder library.
   `firmware_dumps/`, `firmware_source/`, the vendor files in `stock/` and `hardware/`, and a few files in
   the image: the graphics and video-decoder libraries, and the stock boot files.
 - **Open-source components** keep their own licences. Linux, U-Boot, BusyBox and BlueZ are GPL, LVGL is
-  MIT and nanopb is zlib.
+  MIT, nanopb is zlib and OpenSSL 3.5 is Apache 2.0.
 
 The Android Auto message definitions come from the `aasdk` project, which is also GPL version 3.

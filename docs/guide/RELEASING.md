@@ -6,7 +6,7 @@ The README has [the steps one by one](../../README.md#build-it-the-first-time) a
 [how the two repositories fit together](../../README.md#two-repositories-one-image). In short:
 
 ```sh
-make setup      # linux-arkmicro next to this repository, submodules, compilers
+make setup      # linux-arkmicro next to this repository, submodules, compilers, source packages
 make doctor     # lists anything missing and the command that fixes it
 make base       # kernel, GPU driver, U-Boot, root filesystem
 ```

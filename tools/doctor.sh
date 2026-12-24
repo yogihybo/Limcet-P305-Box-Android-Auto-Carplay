@@ -36,6 +36,8 @@ have "submodules"      "make setup"  custom_ui/third_party/lvgl/lvgl.h custom_ui
 have "linux-arkmicro"  "make setup"  "$A/linux" "$A/u-boot"
 have "main compiler"   "make setup"  "$A/buildroot-external/toolchain/$TC_ROOTFS"
 have "kernel compiler" "make setup"  "$A/buildroot-external/toolchain/$TC_KERNEL"
+have "source packages" "make setup"  "$A"/buildroot-external/local-src/{openssl-1.1.1w,dbus-1.12.20,hostapd-2.10,wpa_supplicant-2.10,fakeroot-1.31} \
+                                     build/openssl-3.5.10
 have "kernel"          "make kernel" "$A/linux/arch/arm/boot/zImage" "$A/linux/System.map"
 have "GPU driver"      "make gpu"    "$A/compiled_modules/lib/modules/4.19.192/galcore.ko"
 have "U-Boot"          "make uboot"  "$A/u-boot/u-boot.bin"

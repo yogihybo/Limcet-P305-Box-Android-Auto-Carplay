@@ -56,6 +56,7 @@ for key in ssid wpa_passphrase; do
     val="$(sed -n "s/^$key=//p" "$R/etc/hostapd/hostapd-custom_ui.conf")"
     check "Android Auto program uses the access point's $key" sh -c 'test -n "$1" && strings -n 4 "$2" | grep -qxF "$1"' _ "$val" "$R/usr/bin/androidauto-sidecar"
 done
+check "Android Auto program uses OpenSSL 3, not 1.1" sh -c 'strings "$1" | grep -q "^OpenSSL 3\." && ! strings "$1" | grep -q "^OpenSSL 1\."' _ "$R/usr/bin/androidauto-sidecar"
 check "rcS parses" sh -n "$R/etc/rc.d/rcS"
 check "root has a password" grep -qE '^root:\$6\$' "$R/etc/shadow"
 own="$(debugfs -R 'stat /usr/bin/custom_ui' "$W/p2" 2>/dev/null | grep -oE 'User: +[0-9]+ +Group: +[0-9]+' | tr -s ' ')"

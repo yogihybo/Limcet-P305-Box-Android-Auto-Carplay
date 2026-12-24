@@ -58,6 +58,7 @@ setup:
 		mkdir -p build && curl -fL -o build/$(TC_KERNEL).tar.xz "$(TC_KERNEL_URL)" && \
 		echo "$(TC_KERNEL_SHA)  build/$(TC_KERNEL).tar.xz" | sha256sum -c - && \
 		tar -xJf build/$(TC_KERNEL).tar.xz -C "$(TC_DIR)"; fi
+	tools/fetch_sources.sh
 	@echo "Next: make doctor"
 
 doctor:

@@ -418,7 +418,7 @@ These still appear in older documents. Don't start from them.
 | What caused the one hang on the U-Boot loading screen? | Our U-Boot has run well in the car for months, with one random hang and no serial log (reported 2026-12-24). It isn't known whether that was the 7 September or the 13 November 2026 build. Electrical noise used to open the U-Boot console; the August 2026 fixes target that |
 | Do the start counter and watchdog handover work on the box? | The fallback to stock depends on them, and they've never been tested on hardware |
 | Does an aftermarket camera work? | See [section 7](#7-reversing-camera) |
-| Does Android Auto work with OpenSSL 3? | It uses 1.1.1w, which is no longer publicly supported and whose licence conflicts with the GPL. OpenSSL 3 fixes both. To do after the rc4 test |
+| Does Android Auto work with OpenSSL 3.5 on a real phone? | It replaced 1.1.1w, which is no longer publicly supported and whose licence conflicts with the GPL. Connections pass on a PC, but it hasn't been tried in the box. The program is about 600 KB bigger |
 | Can the stock `carplay` program run beside `custom_ui`? | It's the likeliest way to get CarPlay. See [section 13](#what-carplay-would-need) |
 | What is on `/dev/ttyS2`? | Stock software talks to something there at 4800 baud |
 | What corrupted the SD card in July 2026? | Until it's known, treat unidentified pins as unsafe |

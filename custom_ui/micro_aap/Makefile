@@ -6,6 +6,18 @@ BUILDROOT_OUTPUT_DIR ?= $(ARKMICRO_DIR)/buildroot/output
 BUILDROOT_STAGING    ?= $(BUILDROOT_OUTPUT_DIR)/staging
 CROSS_COMPILE        ?= $(BUILDROOT_OUTPUT_DIR)/host/bin/arm-buildroot-linux-gnueabihf-
 
+# This program has its own OpenSSL 3.5, linked in statically. Buildroot's 1.1.1w, which
+# SSH and Wi-Fi use, has a licence that conflicts with the GPL. `make setup` fetches it.
+OPENSSL_VERSION := 3.5.10
+OPENSSL_SRC     ?= $(abspath $(CURDIR)/../../build/openssl-$(OPENSSL_VERSION))
+OPENSSL_BUILD   := $(abspath $(CURDIR)/../../build/openssl-$(OPENSSL_VERSION)-arm)
+OPENSSL_LIBS    := $(OPENSSL_BUILD)/libssl.a $(OPENSSL_BUILD)/libcrypto.a
+# Only a TLS client is needed. Post-quantum key exchange is off to keep the first
+# message to the phone the same size as before.
+OPENSSL_OPTIONS := no-shared no-module no-tests no-apps no-docs no-legacy no-dtls no-quic \
+                   no-comp no-cmp no-cms no-ct no-ocsp no-ts no-srp no-psk no-ui-console \
+                   no-ml-kem no-ml-dsa no-slh-dsa no-autoload-config
+
 CC      := $(CROSS_COMPILE)gcc
 CFLAGS  := -std=gnu11 -Wall -Wextra -Os \
            -ffunction-sections -fdata-sections \
@@ -14,10 +26,11 @@ CFLAGS  := -std=gnu11 -Wall -Wextra -Os \
            -Iinclude \
            -Iproto_gen \
            -I../third_party/nanopb \
+           -I$(OPENSSL_BUILD)/include -I$(OPENSSL_SRC)/include \
            -I$(BUILDROOT_STAGING)/usr/include
 
 LDFLAGS := -s -Wl,--gc-sections -Wl,--as-needed -L$(BUILDROOT_STAGING)/usr/lib
-LIBS    := -lssl -lcrypto -lasound -lpthread -ldl -lrt -lm
+LIBS    := $(OPENSSL_LIBS) -lasound -lpthread -ldl -lrt -lm
 
 BUILD_DIR := build
 
@@ -35,12 +48,24 @@ TARGET := $(BUILD_DIR)/micro-androidauto-sidecar
 
 all: $(TARGET)
 
-$(TARGET): $(OBJS)
+$(TARGET): $(OBJS) $(OPENSSL_LIBS)
 	@mkdir -p $(dir $@)
-	$(CC) $(LDFLAGS) -o $@ $^ $(LIBS)
+	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(LIBS)
 	@echo "Built $(TARGET)"
 	@ls -lh $(TARGET)
 	@size $(TARGET)
+
+# Takes several minutes the first time, then is kept.
+$(OPENSSL_LIBS) &: $(OPENSSL_BUILD)/.done ;
+$(OPENSSL_BUILD)/.done:
+	@test -x $(OPENSSL_SRC)/Configure || { echo "OpenSSL $(OPENSSL_VERSION) not found: run make setup"; exit 1; }
+	@mkdir -p $(OPENSSL_BUILD)
+	cd $(OPENSSL_BUILD) && $(OPENSSL_SRC)/Configure linux-armv4 --cross-compile-prefix=$(CROSS_COMPILE) \
+		--prefix=/usr --openssldir=/etc/ssl $(OPENSSL_OPTIONS) -Os -ffunction-sections -fdata-sections
+	$(MAKE) -C $(OPENSSL_BUILD) build_libs
+	@touch $@
+
+$(BUILD_DIR)/src/aap_cryptor.o: $(OPENSSL_BUILD)/.done
 
 $(BUILD_DIR)/src/%.o: src/%.c
 	@mkdir -p $(dir $@)

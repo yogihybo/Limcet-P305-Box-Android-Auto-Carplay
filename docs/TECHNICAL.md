@@ -367,9 +367,9 @@ Evidence: [the three software stacks and `MsnCoreApp`](reference/MSN_APP_ARCHITE
 ### What CarPlay would need
 
 `custom_ui` has never had working CarPlay. Its CarPlay screen (added 2026-08-26) only watches for the file
-`/tmp/carplay`, and `carplay-sidecar` is an empty placeholder. The stock interface does have it, and in
-August 2026 wireless CarPlay/Android Auto was reported working in that interface on our kernel. No saved
-log shows an iPhone session, so it's unclear whether that covered CarPlay itself.
+`/tmp/carplay`, and `carplay-sidecar` is an empty placeholder. The plan was to bring the working parts
+across from stock. **CarPlay has never been tested in this project, in any interface,** because no iPhone
+was available. Older notes that say "CarPlay/Android Auto works" are only about Android Auto.
 
 What reading the stock files shows (2026-12-24):
 
@@ -383,6 +383,9 @@ What reading the stock files shows (2026-12-24):
   `requestWheelStatus`, `requestKnobStatus`, `requestSetPhoneBTAddr`, and the signal `onLinkStatusChange`.
 - **Our image lacks** the program, about 2.7 MB of its libraries, and also Qt 4 (Core, DBus, Network, Xml),
   `libpng15` and `libjpeg.so.9`. It already has `libmfc.so`, which decodes the video.
+
+Can be checked without an iPhone: whether the chip answers under our kernel (stock has a test program,
+`usr/lib/MFITest`), and whether `carplay` starts. A real session needs an iPhone.
 
 Unknown: whether it runs on our root filesystem, how it gets its Bluetooth link without `blueware`, and
 whether its video and sound can share the hardware with `custom_ui`. These are closed vendor files, so

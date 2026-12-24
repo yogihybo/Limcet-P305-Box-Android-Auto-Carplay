@@ -6,7 +6,7 @@ Evidence behind the [technical reference](../TECHNICAL.md), which has the conclu
 **Last Updated:** 2026-08-20
 
 **Current state, top to bottom:** WiFi (RTL8811CU, USB) and Bluetooth (RTL8761B / RTL8761BTV, HS-UART)
-are both hardware-confirmed working, including wireless CarPlay/Android Auto end to end across both
+are both hardware-confirmed working, including wireless Android Auto end to end across both
 the stock `blueware` stack (§4–§6) and native upstream Linux **BlueZ 5.66** (§8).
 Getting there took several fixed bugs, all hardware-confirmed: a dedicated second USB
 controller (`usb1`) for onboard WiFi that needed distinguishing from the external port
@@ -1342,8 +1342,8 @@ separate places, both needed the fix:
   `b0fa9d2`).
 
 **HARDWARE-CONFIRMED WORKING, 2026-08-04**: user applied the `rcS` fix
-live and confirmed CarPlay/Android Auto connects successfully
-end-to-end. Full technical trace (disassembly addresses, exact
+live and confirmed Android Auto connects successfully
+end-to-end (CarPlay was never tested: no iPhone was available). Full technical trace (disassembly addresses, exact
 before/after `dmesg` output): `project_wireless_carplay_aa_channel_plan`
 memory.
 

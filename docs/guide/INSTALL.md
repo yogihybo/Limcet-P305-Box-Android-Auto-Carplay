@@ -31,7 +31,8 @@ Use a microSD card. A USB stick doesn't work by itself; see [Running from a USB 
 1. Turn the ignition off and wait for the box to power down.
 2. Put the card in the microSD slot, on the rear of the box near the cable connectors, and turn the
    ignition on.
-3. The interface appears after the boot logo.
+3. A Toyota logo appears with **Loaded U-Boot**, then **Loading SD**, and then the interface. The README
+   [explains the messages](../../README.md#3-start-the-box).
 
 Hold the car's HOME button for about two seconds to switch between the factory screen and the box.
 
@@ -94,8 +95,9 @@ are lost at power-off. `/etc/prado-release` says which build is running.
 
 ## If it doesn't start
 
-- **The stock interface appears:** the box didn't boot from the card. Reseat it, or write it again
-  and check the checksum.
+- **The stock interface appears:** if you never saw **Loaded U-Boot**, the box didn't read the card.
+  Reseat it, or write it again and check the checksum. If you saw **Loading NAND**, the box read the
+  card but couldn't start the new system from it.
 - **Nothing appears:** remove the card and confirm stock still starts. Then write the card again, or
   try another one.
 - **The interface runs but something doesn't work:** turn on SSH and look at the logs above. Include

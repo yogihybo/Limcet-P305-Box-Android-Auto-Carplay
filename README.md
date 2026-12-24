@@ -49,7 +49,17 @@ You don't need to unpack the image first. Copying the file onto the card doesn't
 
 1. Turn the ignition off and wait for the box to power down.
 2. Put the card in the microSD slot. It's on the rear of the box, near the cable connectors.
-3. Turn the ignition on. You'll see a boot logo, then the new interface.
+3. Turn the ignition on.
+
+With the card in, the box starts this project's own boot program, U-Boot, instead of the stock one. You'll
+see a Toyota logo with a short message under it, then the new interface. This happens at every start:
+
+| Message | Meaning |
+|---|---|
+| **Loaded U-Boot** | The box has read the card, and the new boot program is running |
+| **Loading SD** | It's starting the new system from the microSD card. This is the normal one |
+| **Loading USB** | It's starting the new system from a USB stick |
+| **Loading NAND** | It's starting the **stock** firmware from the box's internal memory instead |
 
 If you see the factory screen instead, **hold the HOME button** for about two seconds. That switches
 between the factory screen and the box at any time.
@@ -72,7 +82,8 @@ Turn the ignition off, take the card out, and turn the ignition on. Nothing in t
 
 | What you see | Try this |
 |---|---|
-| The stock Limcet interface | The box didn't start from the card. Reseat it, or write it again |
+| The stock Limcet interface, and never **Loaded U-Boot** | The box didn't read the card. Reseat it, or write it again |
+| **Loading NAND**, then the stock interface | The box read the card, but couldn't start the new system from it. Turn the ignition off and on. If it happens again, write the card again |
 | Nothing at all | Take the card out and check that stock still starts. Then try another card |
 | It fails to start with an extension cable | Put the card straight into the box. If that works, try a shorter or better cable |
 | The phone can't find the box | Turn the ignition off and on, then search again |

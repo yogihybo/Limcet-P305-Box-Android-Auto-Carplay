@@ -10,9 +10,8 @@ make doctor     # lists anything missing and the command that fixes it
 make base       # kernel, GPU driver, U-Boot, root filesystem
 ```
 
-**The kernel compiler has to be supplied by hand.** Linaro no longer offers GCC 7.3.1-2018.05 for
-download. Unpack `gcc-linaro-7.3.1-2018.05-x86_64_arm-linux-gnueabihf` into
-`linux-arkmicro/buildroot-external/toolchain/`. The other compiler is fetched automatically.
+The kernel compiler, Linaro GCC 7.3.1-2018.05, is no longer offered by Linaro. `make setup` gets it
+from the `toolchain` release of `linux-arkmicro` and checks it against the original checksum.
 
 `image/linux-arkmicro.rev` names the `linux-arkmicro` commit that belongs with this version. After
 changing the kernel, commit there and update this file:

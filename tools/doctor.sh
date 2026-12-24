@@ -35,7 +35,7 @@ fi
 have "submodules"      "make setup"  custom_ui/third_party/lvgl/lvgl.h custom_ui/third_party/nanopb/pb.h
 have "linux-arkmicro"  "make setup"  "$A/linux" "$A/u-boot"
 have "main compiler"   "make setup"  "$A/buildroot-external/toolchain/$TC_ROOTFS"
-have "kernel compiler" "see docs/guide/RELEASING.md" "$A/buildroot-external/toolchain/$TC_KERNEL"
+have "kernel compiler" "make setup"  "$A/buildroot-external/toolchain/$TC_KERNEL"
 have "kernel"          "make kernel" "$A/linux/arch/arm/boot/zImage" "$A/linux/System.map"
 have "GPU driver"      "make gpu"    "$A/compiled_modules/lib/modules/4.19.192/galcore.ko"
 have "U-Boot"          "make uboot"  "$A/u-boot/u-boot.bin"

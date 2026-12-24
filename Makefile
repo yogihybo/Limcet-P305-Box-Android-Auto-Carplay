@@ -24,8 +24,9 @@ TC_DIR        := $(ARKMICRO_DIR)/buildroot-external/toolchain
 TC_ROOTFS     := armv7-eabihf--glibc--stable-2020.02-1
 TC_KERNEL     := gcc-linaro-7.3.1-2018.05-x86_64_arm-linux-gnueabihf
 TC_ROOTFS_URL := https://toolchains.bootlin.com/downloads/releases/toolchains/armv7-eabihf/tarballs/$(TC_ROOTFS).tar.bz2
-# Linaro has taken this one down; set TC_KERNEL_URL if you have a copy (.tar.xz).
-TC_KERNEL_URL ?=
+# Linaro has taken this one down, so it is attached to a linux-arkmicro release.
+TC_KERNEL_URL ?= https://github.com/yogihybo/linux-arkmicro/releases/download/toolchain/$(TC_KERNEL).tar.xz
+TC_KERNEL_SHA := 7248bf105d0d468887a9b8a7120bb281ac8ad0223d9cb3d00dc7c2d498485d91
 
 .DEFAULT_GOAL := help
 .PHONY: help setup doctor base kernel gpu uboot rootfs ui image release verify check clean
@@ -53,9 +54,10 @@ setup:
 	else git clone $(ARKMICRO_URL) "$(ARKMICRO_DIR)" && git -C "$(ARKMICRO_DIR)" checkout $(ARKMICRO_REV); fi
 	@mkdir -p "$(TC_DIR)"
 	@set -o pipefail; [ -d "$(TC_DIR)/$(TC_ROOTFS)" ] || curl -fL "$(TC_ROOTFS_URL)" | tar -xj -C "$(TC_DIR)"
-	@set -o pipefail; if [ -d "$(TC_DIR)/$(TC_KERNEL)" ]; then true; \
-	elif [ -n "$(TC_KERNEL_URL)" ]; then curl -fL "$(TC_KERNEL_URL)" | tar -xJ -C "$(TC_DIR)"; \
-	else echo "Kernel compiler: no public download any more. Unpack $(TC_KERNEL) into $(TC_DIR)"; fi
+	@if [ ! -d "$(TC_DIR)/$(TC_KERNEL)" ]; then \
+		mkdir -p build && curl -fL -o build/$(TC_KERNEL).tar.xz "$(TC_KERNEL_URL)" && \
+		echo "$(TC_KERNEL_SHA)  build/$(TC_KERNEL).tar.xz" | sha256sum -c - && \
+		tar -xJf build/$(TC_KERNEL).tar.xz -C "$(TC_DIR)"; fi
 	@echo "Next: make doctor"
 
 doctor:

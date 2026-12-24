@@ -684,7 +684,7 @@ void ark_display_init(int screen_id)
 | **LCD Master Control** | `rLCD_CONTROL = 0x03600181` | `rLCD_CONTROL = 0x03600181` | **Identical** |
 | **TV Encoder Output** | `TvoutType = 12` (`rLCD_TV_CONTROL = 0x0c`) | `TvoutType = 12` (`rLCD_TV_CONTROL = 0x0c`) | **Identical** |
 | **Pixel Clock Frequency** | 330 MHz (`CLKDIV1 = 11`) | 330 MHz (`CLKDIV1 = 11`) | **Identical** |
-| **NAND Sector / ECC Mode** | 1024-byte sector, 13-bit BCH (`switchecc 2`) | `switchecc 2` command implemented | **Identical** |
+| **NAND Sector / ECC Mode** | 1024-byte sector, 7-bit BCH (13 bytes of code) (`switchecc 2`) | `switchecc 2` command implemented | **Identical** |
 | **ARM Boot ATAGS Pointer** | Valid pointer at `bi_boot_params` | `#define CONFIG_SYS_BOOTPARAMS_LEN SZ_4K` set | **Identical** (Resolved vector table crash at `0x0`) |
 | **Scratch RAM Window** | Fixed physical addresses (`> 180 MB`) | Constrained to U-Boot SDRAM window (`< 64 MB`) | **Resolved** (Prevents RAM corruption) |
 | **ARK Header Injection** | 96-byte Stepldr header (`0x12345678`) | Injected via `build_tools/inject_ark_header.py` | **Identical** |

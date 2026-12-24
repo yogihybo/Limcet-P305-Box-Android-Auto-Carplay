@@ -85,7 +85,12 @@ P
 if [[ -z "$kver_img" ]]; then echo "  --    zImage compression not supported here; the build itself checks modules against System.map"
 elif [[ "$kver_img" == "$KVER" ]]; then ok "zImage and modules are both $KVER"
 else bad "zImage is $kver_img, modules are $KVER"; fi
-check "modules.dep lists galcore and Wi-Fi" sh -c "grep -q '^galcore.ko' '$R/lib/modules/$KVER/modules.dep' && grep -q 8811cu '$R/lib/modules/$KVER/modules.dep'"
+if [[ "$KVER" == 4.* ]]; then
+    check "modules.dep lists galcore and Wi-Fi" sh -c "grep -q '^galcore.ko' '$R/lib/modules/$KVER/modules.dep' && grep -q 8811cu '$R/lib/modules/$KVER/modules.dep'"
+else
+    check "modules.dep lists Wi-Fi" grep -q 'rtw88_8821cu.ko' "$R/lib/modules/$KVER/modules.dep"
+    check "Wi-Fi firmware is present" test -s "$R/lib/firmware/rtw88/rtw8821c_fw.bin"
+fi
 
 # Every NEEDED library of every ELF file must exist in the image.
 missing="$(python3 -I - "$R" <<'P'

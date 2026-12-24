@@ -40,7 +40,11 @@ echo 1048576 > /proc/sys/net/core/wmem_max
 # MsnCoreApp after boot) without repeating it here too, that reload
 # would silently lose the regulatory fix and break channel 36 again --
 # same failure class already root-caused once for the hostapd.sh path.
-if [ -f /tmp/wlan.ko ]; then
+if [ -d /lib/modules/$(uname -r)/kernel/drivers/net/wireless/realtek/rtw88 ]; then
+    # Linux 6.18 and its own driver, see rcS
+    modprobe cfg80211 ieee80211_regdom=US
+    modprobe rtw88_8821cu
+elif [ -f /tmp/wlan.ko ]; then
     insmod /tmp/wlan.ko rtw_country_code=US
 else
     # Try modprobe first -- uses modules.dep for 4.19.192

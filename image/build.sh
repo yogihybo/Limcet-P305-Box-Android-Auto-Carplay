@@ -152,13 +152,16 @@ if [[ "$KERNEL_REV" != "$WANT_REV" ]]; then
     [[ -n "$RELEASE" ]] && die "linux-arkmicro is at $KERNEL_REV, but image/linux-arkmicro.rev says $WANT_REV"
     warn "linux-arkmicro is at ${KERNEL_REV:0:12}, not the expected ${WANT_REV:0:12}"
 fi
-KERNEL_BIN="$ARKMICRO_DIR/linux/arch/arm/boot/zImage"
-DTB_BIN="$ARKMICRO_DIR/linux/arch/arm/boot/dts/ark1668_limcet_p305.dtb"
+# KERNEL_DIR and MODULES_DIR can point to another kernel's build, such as the 6.18 port's.
+KERNEL_DIR="${KERNEL_DIR:-$ARKMICRO_DIR/linux}"
+KERNEL_BIN="$KERNEL_DIR/arch/arm/boot/zImage"
+DTB_BIN="$KERNEL_DIR/arch/arm/boot/dts/ark1668_limcet_p305.dtb"
+[[ -f "$DTB_BIN" ]] || DTB_BIN="$KERNEL_DIR/arch/arm/boot/dts/arkmicro/ark1668_limcet_p305.dtb"
 UBOOT_SRC="$ARKMICRO_DIR/u-boot/u-boot.bin"
 UBOOT_BIN="$UBOOT_SRC"
 CUSTOM_UI_DIR="$SCRIPT_DIR/custom_ui"
-MODULES_DIR="$ARKMICRO_DIR/compiled_modules/lib/modules"
-SYSTEM_MAP="$ARKMICRO_DIR/linux/System.map"
+MODULES_DIR="${MODULES_DIR:-$ARKMICRO_DIR/compiled_modules/lib/modules}"
+SYSTEM_MAP="$KERNEL_DIR/System.map"
 
 # p1 boot-chain files that are genuinely load-bearing regardless of which
 # rootfs is on p2 -- confirmed via the real U-Boot source, not stock
@@ -468,7 +471,7 @@ else
     rm -rf "$MNT2/lib/modules"
     mkdir -p "$MNT2/lib/modules/$KVER"
     rsync -a --exclude=/build --exclude=/source "$MODULES_DIR/$KVER/" "$MNT2/lib/modules/$KVER/"
-    cp "$ARKMICRO_DIR/linux/modules.order" "$ARKMICRO_DIR/linux/modules.builtin" "$MNT2/lib/modules/$KVER/"
+    cp "$KERNEL_DIR/modules.order" "$KERNEL_DIR/modules.builtin" "$MNT2/lib/modules/$KVER/"
     chown -R 0:0 "$MNT2/lib/modules"
     unresolved="$(depmod -b "$MNT2" -e -F "$SYSTEM_MAP" "$KVER" 2>&1 | grep -i 'needs unknown symbol' || true)"
     if [[ -n "$unresolved" ]]; then
@@ -538,12 +541,12 @@ else
     name="prado-custom-ui-$RELEASE"
     {
         cat "$MNT2/etc/prado-release"
-        echo "KERNEL=$(strings "$ARKMICRO_DIR/linux/vmlinux" | grep -m1 '^Linux version 4')"
+        echo "KERNEL=$(strings "$KERNEL_DIR/vmlinux" | grep -m1 '^Linux version [0-9]')"
         echo "UBOOT=$(strings "$UBOOT_BIN" | grep -m1 '^U-Boot 2018')"
         echo
         echo "sha256 of the main components:"
         (cd "$MNT1" && sha256sum zImage ark1668_limcet_p305.dtb UBOOT.BIN)
-        (cd "$MNT2" && sha256sum usr/bin/custom_ui usr/bin/androidauto-sidecar usr/bin/video-decoder "lib/modules/$KVER/galcore.ko")
+        (cd "$MNT2" && sha256sum usr/bin/custom_ui usr/bin/androidauto-sidecar usr/bin/video-decoder $(find "lib/modules/$KVER" -name galcore.ko))
     } > "$DIST_DIR/$name.manifest.txt"
     rm -f "$IMAGE.xz"
     xz -T0 -6 -k "$IMAGE"

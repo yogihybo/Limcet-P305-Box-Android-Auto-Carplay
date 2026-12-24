@@ -171,7 +171,7 @@ Evidence: [U-Boot reverse engineering](reference/UBOOT_REVERSE_ENGINEERING.md) Â
 | 10 | Reversing guide lines (`RSTK` format, 100 steering positions) | `0x7920000` | 3 MB |
 | 11 | Unicode tables | `0x7C20000` | 256 KB |
 
-Error correction is 13-bit BCH over 1024-byte sectors. A wrong error-correction layout in the
+Error correction is 7-bit BCH over 1024-byte sectors, 13 bytes of code each. A wrong error-correction layout in the
 vendor's Linux driver made it report 417 good blocks as bad. That's fixed, and the driver no longer
 writes a bad-block table to flash by itself.
 

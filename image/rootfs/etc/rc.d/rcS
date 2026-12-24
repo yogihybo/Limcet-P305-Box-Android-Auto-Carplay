@@ -177,12 +177,19 @@ fi
 # the SAME kernel-4.19.192-paired build (linux-arkmicro/compiled_modules),
 # not the old stock 3.4.0 one -- see this overlay's own README if that
 # note gets lost.
-modprobe galcore registerMemBase=0xE0F00000 irqLine=32 contiguousSize=0x800000 physSize=0x80000000 powerManagement=0
+# Linux 6.18 doesn't have galcore; nothing we run needs it.
+[ -z "$(find /lib/modules/$(uname -r) -name 'galcore.ko')" ] || modprobe galcore registerMemBase=0xE0F00000 irqLine=32 contiguousSize=0x800000 physSize=0x80000000 powerManagement=0
 
 # WiFi driver -- same real regulatory fix (rtw_country_code=US) as
 # stock, see project_wireless_carplay_aa_channel_plan memory.
-modprobe cfg80211
-modprobe rtl8811cu rtw_drv_log_level=2 rtw_country_code=US
+# Linux 6.18 has its own driver, rtw88; there cfg80211 sets the country.
+if [ -d /lib/modules/$(uname -r)/kernel/drivers/net/wireless/realtek/rtw88 ]; then
+	modprobe cfg80211 ieee80211_regdom=US
+	modprobe rtw88_8821cu
+else
+	modprobe cfg80211
+	modprobe rtl8811cu rtw_drv_log_level=2 rtw_country_code=US
+fi
 
 # 2026-11-14: tell custom_ui that rcS owns the BlueZ bring-up (further
 # down) and it's in progress. Created before custom_ui starts, removed when

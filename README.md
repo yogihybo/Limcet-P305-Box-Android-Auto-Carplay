@@ -25,8 +25,13 @@ You need an SD card of 2 GB or more. Nothing needs soldering.
 
 To go back to stock, turn the ignition off and take the card out.
 
-[Installation](docs/guide/INSTALL.md) has the details, including SSH, logs, running from a USB stick,
-and what to do if it doesn't start.
+**Prefer a USB stick?** You still need an SD card in the box. The factory loader only reads the SD slot,
+so the card has to hold the bootloader (U-Boot, the file `UBOOT.BIN`), and the stick holds the rest.
+Without the card, the stock firmware starts. See
+[Running from a USB stick](docs/guide/INSTALL.md#running-from-a-usb-stick) for which files to copy.
+
+[Installation](docs/guide/INSTALL.md) has the details, including SSH, logs, and what to do if it
+doesn't start.
 
 ## What works
 

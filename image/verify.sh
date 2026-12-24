@@ -58,7 +58,9 @@ check "no Wi-Fi password in the access point's settings" sh -c '! grep -qE "^(wp
 check "Android Auto program makes the Wi-Fi password" sh -c 'strings "$1" | grep -qxF -- "--wifi-password" && ! strings "$1" | grep -qxF 88888888' _ "$R/usr/bin/androidauto-sidecar"
 check "wifi_ap.sh parses" sh -n "$R/etc/wifi_ap.sh"
 check "Android Auto program uses OpenSSL 3, not 1.1" sh -c 'strings "$1" | grep -q "^OpenSSL 3\." && ! strings "$1" | grep -q "^OpenSSL 1\."' _ "$R/usr/bin/androidauto-sidecar"
-check "only video-decoder uses libmfc.so" sh -c 'test "$(grep -rlF libmfc.so "$1/usr/bin" "$1/usr/sbin" "$1/usr/lib" --exclude=libmfc.so)" = "$1/usr/bin/video-decoder"' _ "$R"
+check "Android Auto program doesn't use the closed video library" sh -c '! grep -qF libmfc "$1"' _ "$R/usr/bin/androidauto-sidecar"
+# hx170-test and ark1668ft are hardware test tools.
+check "only the expected programs use libmfc.so" sh -c 'test "$(cd "$1/usr" && grep -rlF libmfc.so bin sbin lib libexec --exclude=libmfc.so | sort | xargs)" = "bin/ark1668ft bin/hx170-test bin/video-decoder"' _ "$R"
 check "no OpenSSL 1.1 in the image" sh -c '! grep -rlE "OpenSSL 1\.[01]\." "$1/usr" "$1/lib"' _ "$R"
 check "rcS parses" sh -n "$R/etc/rc.d/rcS"
 check "root has a password" grep -qE '^root:\$6\$' "$R/etc/shadow"

@@ -34,7 +34,7 @@ The box fits between the factory head unit and its screen, and taps the car's wi
 | Wi-Fi | Realtek RTL8811CU | On internal USB, not SDIO |
 | Camera decoder | RN6752 | Analogue camera to ITU-656 digital video |
 | Sound processor | Rohm BD37033FV | Controlled by the MCU only |
-| Video decoder | Hantro `hx170dec`, inside the SoC | Used through the vendor's `libmfc.so`, by `video-decoder` only |
+| Video decoder | Hantro `hx170dec`, inside the SoC | Used through the vendor's `libmfc.so`, by `video-decoder` and two test tools |
 | Graphics processor | Vivante, inside the SoC | Driver loads; `custom_ui` doesn't use it |
 | Panel | 800×480, 24-bit RGB, through adapter `DC_FUJITSU_CON96P_REV_002` | Belongs to the factory head unit |
 

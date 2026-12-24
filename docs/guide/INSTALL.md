@@ -88,7 +88,7 @@ goes straight to the stock firmware. It doesn't try the card in that case.
 - **Settings and paired phones are kept separately** on the stick and the card. If you start from the
   other one, you'll need to pair again.
 - **A stick with only music or files on it is fine.** The box tries it, then starts from the card.
-- **It uses the box's only USB port.** Wireless Android Auto doesn't need that port.
+- **It uses the box's only USB port,** on the end of the cable harness. Wireless Android Auto doesn't need that port.
 - **Not yet tried with this exact image.** Earlier versions have been run from a stick in a car.
 
 ## Going back to stock

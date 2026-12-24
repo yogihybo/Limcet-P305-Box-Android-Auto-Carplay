@@ -107,7 +107,7 @@ updating, SSH and logs.
 
 ### Using a USB stick as well
 
-**Why:** the card slot is behind the box, and the USB port is easier to reach. Fit a card once, then do
+**Why:** the card slot is on the rear of the box, and the USB port is easier to reach. Fit a card once, then do
 updates and testing by swapping the stick.
 
 **Why the card has to stay in:** when it powers on, the box's factory loader looks only at the microSD
@@ -120,7 +120,8 @@ erases the stick.
 2. **Write the same image to the stick.** Use balenaEtcher or Raspberry Pi Imager as you did for the
    card, but pick the stick. If Windows then offers to format it, choose **Cancel**.
 3. **Turn the ignition off** and wait for the box to power down. Leave the card in its slot.
-4. **Plug the stick into the box's USB port.**
+4. **Plug the stick into the box's USB port.** It's on the end of the cable harness, and you can usually
+   reach it without getting to the box itself.
 5. **Turn the ignition on.** You should see **Loaded U-Boot**, then **Loading USB**.
 6. **Pair your phone again.** The stick keeps its own settings and paired phones, so forget the box on
    the phone first.

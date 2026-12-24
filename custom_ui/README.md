@@ -1,7 +1,7 @@
 # custom_ui — open-source replacement head-unit UI
 
 Replacement for `MsnCoreApp` (the stock closed-source launcher/UI) for the
-Limcet ARK1668-based Prado head unit: CarPlay, Android Auto, settings, and
+Limcet ARK1668-based Prado head unit: Android Auto, settings, and
 reversing camera, with a fully open, customizable UI.
 
 ## Architecture
@@ -15,13 +15,9 @@ reversing camera, with a fully open, customizable UI.
   submodule chain) — see `micro_aap/README.md` for its own architecture.
   Built as a standalone binary (`androidauto-sidecar`) and staged into
   `build/` automatically by the `ui`/`all` Makefile targets.
-- **CarPlay**: a separate sidecar process, `carplay-sidecar` (`carplay/`),
-  talking to the vendor's `sink` binary over D-Bus as a black box — `sink`
-  owns the licensed Apple MFi authentication material and keeps running
-  exactly as the vendor built it. `carplay-sidecar` is the only part of this
-  project that links `libdbus` against `sink`'s `com.arkmicro.auto`
-  interface; it re-exposes a small local protocol over a Unix domain socket
-  for the main UI to consume.
+- **CarPlay**: not working. `carplay-sidecar` (`carplay/`) is an empty placeholder for a client of the
+  vendor's `carplay` program, which isn't in the image. See
+  [What CarPlay would need](../docs/TECHNICAL.md#what-carplay-would-need).
 
 See [How it works](../docs/HOW_IT_WORKS.md) for how this connects to the rest of the system.
 
@@ -37,8 +33,8 @@ custom_ui/
 │   └── hal/                      hardware abstraction: fb0/ark_display
 │                                 ioctls, ALSA, MCU serial, BlueZ D-Bus,
 │                                 Android Auto client socket
-├── carplay/                 carplay-sidecar: own libdbus dependency,
-│   └── main.cpp                talks to sink's com.arkmicro.auto directly
+├── carplay/                 carplay-sidecar: placeholder, does nothing yet
+│   └── main.cpp
 ├── micro_aap/                androidauto-sidecar: pure-C AAP protocol
 │                               implementation, own Makefile/README
 ├── third_party/               vendored deps (lvgl, nanopb, bluez_uapi)

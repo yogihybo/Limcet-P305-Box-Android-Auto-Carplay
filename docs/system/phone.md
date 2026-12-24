@@ -44,9 +44,9 @@ Client: `custom_ui/src/hal/androidauto_client.cpp`. Server: `process_single_comm
 
 ## Limits
 
-- **CarPlay doesn't work here.** The vendor program `sink` holds Apple's authentication material
-  and isn't in the image. `custom_ui/carplay/` is a client for it that can report a connection but
-  not show a picture.
+- **CarPlay doesn't work here.** The vendor's `carplay` program isn't in the image, and
+  `custom_ui/carplay/` is an empty placeholder. See
+  [What CarPlay would need](../TECHNICAL.md#what-carplay-would-need).
 - **The Wi-Fi password is the same on every box** and is set in two files. See
   [Installation](../guide/INSTALL.md).
 - **`hal.conf` has no effect.** The file is installed, but nothing reads it.

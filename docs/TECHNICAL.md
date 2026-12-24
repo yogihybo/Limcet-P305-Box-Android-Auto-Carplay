@@ -349,7 +349,8 @@ Linux 3.4.0 with a Qt 4.7.4 application, `MsnCoreApp`, and plugins:
 | Program or library | Job | Our replacement |
 |---|---|---|
 | `MsnCoreApp` and `lib*.so` plugins | Interface | `custom_ui` |
-| `sink` | Android Auto and CarPlay | `androidauto-sidecar` for Android Auto; none for CarPlay |
+| `sink` | Android Auto only | `androidauto-sidecar` |
+| `carplay` | CarPlay, wired and wireless | None. See below |
 | `libMcuCenter.so` | MCU messages (`McuType=6`) | `hal/mcu_input.cpp` |
 | `blueware` | Bluetooth | BlueZ 5.66 |
 | `libMsnSound.so` | Volume and sound processor | `hal/audio.cpp`, ALSA |
@@ -362,6 +363,30 @@ Evidence: [the three software stacks and `MsnCoreApp`](reference/MSN_APP_ARCHITE
 [interface analysis](reference/UI_AND_APP_ANALYSIS.md) ·
 [settings](reference/SETTINGS_REFERENCE.md) · [user data](reference/USERDATA_REVIEW.md) ·
 [security review](reference/SECURITY_REVIEW.md) · [where files came from](reference/SOURCES.md)
+
+### What CarPlay would need
+
+`custom_ui` has never had working CarPlay. Its CarPlay screen (added 2026-08-26) only watches for the file
+`/tmp/carplay`, and `carplay-sidecar` is an empty placeholder. The stock interface does have it, and in
+August 2026 wireless CarPlay/Android Auto was reported working in that interface on our kernel. No saved
+log shows an iPhone session, so it's unclear whether that covered CarPlay itself.
+
+What reading the stock files shows (2026-12-24):
+
+- **The program is `/usr/bin/carplay`,** D-Bus name `com.arkmicro.carplay`. `sink` is
+  `com.arkmicro.auto` and links `libAndroidAuto.so`, so it can't provide CarPlay.
+- **Apple's authentication is in a chip on the board,** not in the program: I2C bus 0, address `0x11`
+  (stock writes it as `CARPLAY_I2C_ADDR=0x22`). See
+  [the evidence](reference/HARDWARE_AND_SOC_REFERENCE.md#apple-authentication). Our kernel has
+  `/dev/i2c-N` support built in; reading the chip under it hasn't been tested.
+- **Its interface is D-Bus:** `requestLinkStatus`, `requestTouchStatus`, `requestKeyValue`,
+  `requestWheelStatus`, `requestKnobStatus`, `requestSetPhoneBTAddr`, and the signal `onLinkStatusChange`.
+- **Our image lacks** the program, about 2.7 MB of its libraries, and also Qt 4 (Core, DBus, Network, Xml),
+  `libpng15` and `libjpeg.so.9`. It already has `libmfc.so`, which decodes the video.
+
+Unknown: whether it runs on our root filesystem, how it gets its Bluetooth link without `blueware`, and
+whether its video and sound can share the hardware with `custom_ui`. These are closed vendor files, so
+including them in a public image is also a licensing question.
 
 ## 14. Disproved theories
 
@@ -389,6 +414,7 @@ These still appear in older documents. Don't start from them.
 | What caused the one hang on the U-Boot loading screen? | Our U-Boot has run well in the car for months, with one random hang and no serial log (reported 2026-12-24). It isn't known whether that was the 7 September or the 13 November 2026 build. Electrical noise used to open the U-Boot console; the August 2026 fixes target that |
 | Do the start counter and watchdog handover work on the box? | The fallback to stock depends on them, and they've never been tested on hardware |
 | Does an aftermarket camera work? | See [section 7](#7-reversing-camera) |
+| Can the stock `carplay` program run beside `custom_ui`? | It's the likeliest way to get CarPlay. See [section 13](#what-carplay-would-need) |
 | What is on `/dev/ttyS2`? | Stock software talks to something there at 4800 baud |
 | What corrupted the SD card in July 2026? | Until it's known, treat unidentified pins as unsafe |
 

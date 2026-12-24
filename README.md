@@ -155,7 +155,7 @@ starts the stock firmware and ignores the stick.
 
 | Feature | Why |
 |---|---|
-| CarPlay, wired or wireless | It needs Apple's authentication, which is only available through the vendor's closed program, `sink`. That isn't in the image. The CarPlay screen can't show a picture |
+| CarPlay, wired or wireless | The box has Apple's authentication chip, but only the vendor's closed `carplay` program is known to use it, and that isn't in the image. The CarPlay screen can't show a picture |
 | Wired Android Auto | Not written. Our Android Auto program only connects over Wi-Fi, so plugging a phone into USB won't start it |
 | Phone calls through the box | Calls stay on the factory head unit's own Bluetooth, which already handles them. The steering-wheel call buttons are passed to Android Auto |
 | Factory (roof) microphone | The Prado's microcontroller has no way to select it, so the switch in Settings does nothing. Use a microphone in the 3.5 mm jack |

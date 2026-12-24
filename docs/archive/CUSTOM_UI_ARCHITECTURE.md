@@ -66,6 +66,9 @@ behave:
 
 ## CarPlay — via `sink` (kept as a black box)
 
+> Correction, 2026-12-24: `sink` handles Android Auto only. CarPlay is the separate `carplay` program.
+> See [the technical doc](../TECHNICAL.md#what-carplay-would-need).
+
 `sink` (vendor binary, `firmware_dumps/Prado firmware dump/mtd6_rootfs/
 usr/bin/sink`) owns the licensed Apple MFi authentication chain
 (`Sink::getRootCert()`/`getClientCert()`/`getPrivateKey()` return

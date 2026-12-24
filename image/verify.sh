@@ -60,7 +60,10 @@ check "wifi_ap.sh parses" sh -n "$R/etc/wifi_ap.sh"
 check "Android Auto program uses OpenSSL 3, not 1.1" sh -c 'strings "$1" | grep -q "^OpenSSL 3\." && ! strings "$1" | grep -q "^OpenSSL 1\."' _ "$R/usr/bin/androidauto-sidecar"
 check "Android Auto program doesn't use the closed video library" sh -c '! grep -qF libmfc "$1"' _ "$R/usr/bin/androidauto-sidecar"
 # hx170-test and ark1668ft are hardware test tools.
-check "only the expected programs use libmfc.so" sh -c 'test "$(cd "$1/usr" && grep -rlF libmfc.so bin sbin lib libexec --exclude=libmfc.so | sort | xargs)" = "bin/ark1668ft bin/hx170-test bin/video-decoder"' _ "$R"
+# video-decoder does too, unless it was built for the open Hantro driver. The kernel must match.
+users="bin/ark1668ft bin/hx170-test"
+if grep -qF hantro-vpu "$R/usr/bin/video-decoder"; then open_video=1; else open_video=; users="$users bin/video-decoder"; fi
+check "only the expected programs use libmfc.so" sh -c 'test "$(cd "$1/usr" && grep -rlF libmfc.so bin sbin lib libexec --exclude=libmfc.so | sort | xargs)" = "$2"' _ "$R" "$users"
 check "no OpenSSL 1.1 in the image" sh -c '! grep -rlE "OpenSSL 1\.[01]\." "$1/usr" "$1/lib"' _ "$R"
 check "rcS parses" sh -n "$R/etc/rc.d/rcS"
 check "root has a password" grep -qE '^root:\$6\$' "$R/etc/shadow"
@@ -69,15 +72,16 @@ if [[ "$own" == "User: 0 Group: 0" ]]; then ok "files are owned by root"; else b
 ww="$(find "$R" -type f -perm /022 | sed "s|$R||")"
 if [[ -z "$ww" ]]; then ok "no group/world-writable files"; else bad "writable by others: $ww"; fi
 KVER="$(ls "$R/lib/modules")"
-kver_img="$(python3 -I - "$W/zImage" <<'P'
+kver_img="$(python3 -I - "$W/zImage" "$W/kernel" <<'P'
 import sys,re,zlib,lzma,gzip
 d=open(sys.argv[1],'rb').read()
 for magic,fn in ((b'\x1f\x8b\x08',lambda b:zlib.decompressobj(31).decompress(b)),(b'\xfd7zXZ\0',lambda b:lzma.LZMADecompressor().decompress(b)),(b'\x5d\0\0',lambda b:lzma.LZMADecompressor(lzma.FORMAT_ALONE).decompress(b))):
     i=d.find(magic)
     while i>=0:
         try:
-            m=re.search(rb'Linux version (\S+)',fn(d[i:]))
-            if m: print(m[1].decode()); sys.exit()
+            k=fn(d[i:])
+            m=re.search(rb'Linux version (\d\S+)',k)
+            if m: open(sys.argv[2],'wb').write(k); print(m[1].decode()); sys.exit()
         except Exception: pass
         i=d.find(magic,i+1)
 P
@@ -85,6 +89,13 @@ P
 if [[ -z "$kver_img" ]]; then echo "  --    zImage compression not supported here; the build itself checks modules against System.map"
 elif [[ "$kver_img" == "$KVER" ]]; then ok "zImage and modules are both $KVER"
 else bad "zImage is $kver_img, modules are $KVER"; fi
+if [[ -s "$W/kernel" ]]; then
+    if [[ -n "$open_video" ]]; then
+        check "the kernel has the open video driver, for this video-decoder" sh -c 'grep -qF hantro-vpu "$1" && ! grep -qF hx170dec "$1"' _ "$W/kernel"
+    else
+        check "the kernel has /dev/hx170dec, for libmfc.so" grep -qF hx170dec "$W/kernel"
+    fi
+fi
 if [[ "$KVER" == 4.* ]]; then
     check "modules.dep lists galcore and Wi-Fi" sh -c "grep -q '^galcore.ko' '$R/lib/modules/$KVER/modules.dep' && grep -q 8811cu '$R/lib/modules/$KVER/modules.dep'"
 else

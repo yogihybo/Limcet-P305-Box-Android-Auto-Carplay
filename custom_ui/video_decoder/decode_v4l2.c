@@ -14,6 +14,7 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
@@ -55,6 +56,11 @@ static struct {
 
     bool have_idr;
     bool warned;
+
+    /* With VIDEO_DECODER_CRC set, print each picture's checksum, for video-check. */
+    bool crc;
+    uint8_t *pixels[MAX_FRAMES];
+    size_t pixels_size[MAX_FRAMES];
 } dec = {.fb = -1, .video = -1, .media = -1, .request = -1};
 
 static struct h264 h264;
@@ -110,6 +116,7 @@ static int find_media(void) {
 
 bool decoder_open(int fb) {
     dec.fb = fb;
+    dec.crc = getenv("VIDEO_DECODER_CRC") != NULL;
     h264_init(&h264);
     if ((dec.video = find_video()) < 0) return fail("no Hantro video decoder found");
     if ((dec.media = find_media()) < 0) return fail("no media device for the decoder found");
@@ -142,6 +149,10 @@ static void stop_streaming(void) {
     xioctl(dec.video, VIDIOC_STREAMOFF, &type);
     if (dec.in) munmap(dec.in, dec.in_size);
     dec.in = NULL;
+    for (int i = 0; i < MAX_FRAMES; i++) {
+        if (dec.pixels[i]) munmap(dec.pixels[i], dec.pixels_size[i]);
+        dec.pixels[i] = NULL;
+    }
     request_buffers(IN, 0, NULL);
     request_buffers(OUT, 0, NULL);
     dec.streaming = false;
@@ -169,6 +180,50 @@ static bool frame_address(unsigned int i, uint32_t need, uint32_t *addr) {
     }
     *addr = b.addr;
     return true;
+}
+
+/* For checksums only: makes a picture readable for this program. */
+static bool map_frame(unsigned int i) {
+    struct v4l2_plane plane;
+    struct v4l2_buffer b;
+    memset(&plane, 0, sizeof(plane));
+    memset(&b, 0, sizeof(b));
+    b.type = OUT;
+    b.memory = V4L2_MEMORY_MMAP;
+    b.index = i;
+    b.m.planes = &plane;
+    b.length = 1;
+    if (xioctl(dec.video, VIDIOC_QUERYBUF, &b) < 0) return fail("VIDIOC_QUERYBUF");
+    void *p = mmap(NULL, plane.length, PROT_READ, MAP_SHARED, dec.video, plane.m.mem_offset);
+    if (p == MAP_FAILED) return fail("mmap");
+    dec.pixels[i] = p;
+    dec.pixels_size[i] = plane.length;
+    return true;
+}
+
+static uint32_t crc32_add(uint32_t crc, const uint8_t *d, size_t len) {
+    static uint32_t table[256];
+    if (!table[1]) {
+        for (uint32_t i = 0; i < 256; i++) {
+            uint32_t v = i;
+            for (int j = 0; j < 8; j++) v = v & 1 ? v >> 1 ^ 0xedb88320u : v >> 1;
+            table[i] = v;
+        }
+    }
+    while (len--) crc = table[(crc ^ *d++) & 0xff] ^ crc >> 8;
+    return crc;
+}
+
+/* The visible part: brightness, then colour. The same as zlib's crc32() of an NV12 file. */
+static void print_crc(int frame, const struct h264_sps *sps) {
+    const uint8_t *p = dec.pixels[frame];
+    uint32_t crc = 0xffffffff;
+    for (uint32_t y = 0; y < sps->height; y++)
+        crc = crc32_add(crc, p + (sps->crop_top + y) * dec.stride + sps->crop_left, sps->width);
+    p += dec.stride * dec.lines;
+    for (uint32_t y = 0; y < sps->height / 2; y++)
+        crc = crc32_add(crc, p + (sps->crop_top / 2 + y) * dec.stride + sps->crop_left, sps->width);
+    printf("[CRC] %08x\n", crc ^ 0xffffffff);
 }
 
 static bool set_control(uint32_t id, void *data, uint32_t size) {
@@ -245,6 +300,7 @@ static bool start_streaming(const struct h264_sps *sps) {
         dec.timestamp[i] = 0;
         if (dec.fb >= 0 && !frame_address(i, dec.stride * dec.lines * 3 / 2, &dec.addr[i]))
             return false;
+        if (dec.crc && !map_frame(i)) return false;
     }
     for (int i = 0; i < ON_SCREEN; i++) dec.on_screen[i] = H264_NO_FRAME;
 
@@ -362,6 +418,7 @@ static bool decode_picture(const struct h264_slice *first, size_t size) {
     bool broken = false;
     if (!run_request(&c, size, frame, &broken)) return false;
     h264_end_picture(&h264, frame);
+    if (dec.crc) print_crc(frame, sps);
     if (broken) {
         fprintf(stderr, "[VIDEO] picture with errors\n");
         return true; /* keep showing the last good one */

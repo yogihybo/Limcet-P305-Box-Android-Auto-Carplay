@@ -261,7 +261,7 @@ else
         cp -f "$CUSTOM_UI_DIR/build/androidauto-sidecar" "$DYN_OVERLAY_DIR/usr/bin/androidauto-sidecar"
     fi
     cp -f "$CUSTOM_UI_DIR/build/custom_ui" \
-          "$CUSTOM_UI_DIR/build/video-decoder" \
+          "$CUSTOM_UI_DIR/build/video-decoder" "$CUSTOM_UI_DIR/build/video-play" \
           "$CUSTOM_UI_DIR/build/hal.conf" "$CUSTOM_UI_DIR/build/default_settings.conf" \
           "$DYN_OVERLAY_DIR/usr/bin/"
     rsync -a "$CUSTOM_UI_DIR/build/alsa/" "$DYN_OVERLAY_DIR/usr/bin/alsa/"

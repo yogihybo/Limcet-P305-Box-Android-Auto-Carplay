@@ -64,7 +64,7 @@ all: ui carplay-sidecar androidauto-sidecar ladspa-eq
 
 ui: $(UI_TARGET) $(BUILD_DIR)/hal.conf $(BUILD_DIR)/default_settings.conf androidauto-sidecar
 carplay-sidecar: $(SIDECAR_TARGET)
-androidauto-sidecar: $(ANDROIDAUTO_SIDECAR_TARGET) $(VIDEO_DECODER_TARGET) $(BUILD_DIR)/hal.conf $(BUILD_DIR)/alsa/alsa.conf
+androidauto-sidecar: $(ANDROIDAUTO_SIDECAR_TARGET) $(VIDEO_DECODER_TARGET) $(BUILD_DIR)/video-play $(BUILD_DIR)/hal.conf $(BUILD_DIR)/alsa/alsa.conf
 
 # --- System-wide EQ/Loudness LADSPA plugin ---
 # Hosted via ALSA's own built-in "type ladspa" PCM plugin (confirmed
@@ -182,6 +182,10 @@ $(VIDEO_DECODER_TARGET): FORCE
 	$(CROSS_COMPILE)gcc -std=gnu11 -Wall -Wextra -Os -s -o $@ \
 		$(addprefix video_decoder/,$(VIDEO_DECODER_SRCS)) $(VIDEO_DECODER_FLAGS)
 	@echo "Built $@"
+
+$(BUILD_DIR)/video-play: video_decoder/video_play.c video_decoder/video_protocol.h
+	@mkdir -p $(dir $@)
+	$(CROSS_COMPILE)gcc -std=gnu11 -Wall -Wextra -Os -s -o $@ $<
 
 # --- CarPlay Sidecar Target ---
 $(SIDECAR_TARGET): $(SIDECAR_OBJS)

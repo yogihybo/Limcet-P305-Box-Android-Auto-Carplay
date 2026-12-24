@@ -1,0 +1,26 @@
+#!/bin/sh
+# Checks the video decoder without a phone: plays two short clips, then compares every picture's
+# checksum with the right one. Close Android Auto first.
+#
+# Only the open decoder (Linux 6.18, OPEN_VIDEO=1) prints checksums. With the closed one, watch the
+# screen: a test pattern with moving shapes, without blocks or smears.
+dir=/usr/share/video-check
+out=/tmp/video-check.$$
+result=0
+for clip in baseline high; do
+	echo "$clip:"
+	VIDEO_DECODER_CRC=1 video-play $dir/$clip.h264 "${1:-30}" > $out || result=1
+	grep '^\[CRC\]' $out | cut -d' ' -f2 > $out.crc
+	if [ ! -s $out.crc ]; then
+		echo "  no checksums from this decoder: judge by the screen"
+	elif cmp -s $out.crc $dir/$clip.crc; then
+		echo "  PASS: all $(wc -l < $dir/$clip.crc) pictures are exactly right"
+	else
+		result=1
+		echo "  FAIL: $(awk 'NR==FNR { want[NR] = $1; next } $1 == want[FNR] { n++ } END { print n + 0 }' \
+			$dir/$clip.crc $out.crc) of $(wc -l < $dir/$clip.crc) pictures are right; first wrong one:" \
+			"$(awk 'NR==FNR { want[NR] = $1; next } $1 != want[FNR] { print FNR; exit }' $dir/$clip.crc $out.crc)"
+	fi
+done
+rm -f $out $out.crc
+exit $result

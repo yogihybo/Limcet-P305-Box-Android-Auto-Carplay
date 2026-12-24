@@ -1,0 +1,42 @@
+#!/bin/sh
+# Writes down how the system started, to compare kernels: system-report [FILE]
+# It only reads. No passwords go in.
+out=${1:-/data/system-report.txt}
+section() { echo; echo "===== $* ====="; }
+run() { section "$*"; "$@" 2>&1; }
+{
+	echo "Report of $(date), $(cut -d' ' -f1 /proc/uptime) s after start"
+	run cat /etc/prado-release
+	run uname -a
+	run cat /proc/cmdline
+	section "Is it there?"
+	for d in /dev/fb0 /dev/fb4 /dev/ark_display /dev/hx170dec /dev/memalloc /dev/video0 /dev/media0 \
+		/dev/dvr /dev/watchdog /dev/ttyHS0 /dev/ttyHS1 /dev/snd/pcmC0D0p /dev/input/event0 \
+		/sys/class/net/wlan0 /sys/class/bluetooth/hci0 /sys/class/backlight/backlight /sys/class/rtc/rtc0; do
+		[ -e $d ] && echo "yes  $d" || echo "NO   $d"
+	done
+	run ps
+	run free
+	run df
+	run mount
+	run lsmod
+	run cat /proc/interrupts
+	run cat /proc/partitions
+	run cat /proc/asound/cards
+	run cat /proc/bus/input/devices
+	run ls -l /dev
+	section "Internal flash: 0x400 set in flags would mean writable"
+	for m in /sys/class/mtd/mtd[0-9]*; do
+		case $m in *ro) continue ;; esac
+		[ -e $m/name ] && echo "${m##*/} $(cat $m/name) flags $(cat $m/flags) bad blocks $(cat $m/bad_blocks) corrected $(cat $m/corrected_bits) failed $(cat $m/ecc_failures)"
+	done
+	run ifconfig -a
+	run hciconfig -a
+	section "USB"
+	for u in /sys/bus/usb/devices/[0-9]*; do
+		[ -e $u/idVendor ] && echo "${u##*/} $(cat $u/idVendor):$(cat $u/idProduct) speed $(cat $u/speed)"
+	done
+	run dmesg
+} > "$out"
+sync
+echo "Written to $out"

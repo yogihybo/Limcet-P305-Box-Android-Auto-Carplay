@@ -385,3 +385,9 @@ touch /tmp/bt_bringup.running
 		devmem 0x0EFFF000 32 0 && echo "rcS: boot confirmed (U-Boot bootcheck counter cleared)"
 	fi
 ) &
+
+# A new kernel's first starts are worth a record: /data/system-report.txt.
+case "$(uname -r)" in
+4.*) ;;
+*) (sleep 75; system-report) & ;;
+esac

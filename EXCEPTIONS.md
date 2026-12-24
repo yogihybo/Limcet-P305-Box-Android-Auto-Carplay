@@ -19,5 +19,5 @@ of such a combination need not include the source code for `libmfc.so`.
 If you change this project's code, you may remove this permission from your version.
 
 OpenSSL needs no exception: the Android Auto program uses version 3.5, whose Apache 2.0 licence is
-[compatible with GPL version 3](https://www.gnu.org/licenses/license-list.html#apache2). SSH and Wi-Fi use an
-older OpenSSL with a different licence, but they're separate programs with their own licences.
+[compatible with GPL version 3](https://www.gnu.org/licenses/license-list.html#apache2). SSH and
+`wpa_supplicant` use an older OpenSSL with a different licence, but they're separate programs with their own licences.

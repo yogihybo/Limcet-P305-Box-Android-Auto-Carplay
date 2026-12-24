@@ -7,7 +7,7 @@ BUILDROOT_STAGING    ?= $(BUILDROOT_OUTPUT_DIR)/staging
 CROSS_COMPILE        ?= $(BUILDROOT_OUTPUT_DIR)/host/bin/arm-buildroot-linux-gnueabihf-
 
 # This program has its own OpenSSL 3.5, linked in statically. Buildroot's 1.1.1w, which
-# SSH and Wi-Fi use, has a licence that conflicts with the GPL. `make setup` fetches it.
+# SSH and wpa_supplicant use, has a licence that conflicts with the GPL. `make setup` fetches it.
 OPENSSL_VERSION := 3.5.10
 OPENSSL_SRC     ?= $(abspath $(CURDIR)/../../build/openssl-$(OPENSSL_VERSION))
 OPENSSL_BUILD   := $(abspath $(CURDIR)/../../build/openssl-$(OPENSSL_VERSION)-arm)

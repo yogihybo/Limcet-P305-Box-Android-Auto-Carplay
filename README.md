@@ -215,8 +215,8 @@ flowchart LR
 
 ```
 your-folder/
-├── Limcet-P305-Box-Android-Auto-Carplay/    <- run make here
-└── linux-arkmicro/                          <- fetched by make setup
+├── prado-firmware-reconstruction/    <- this repository: run make here
+└── linux-arkmicro/                   <- fetched by make setup
 ```
 
 The two have to match, so [`image/linux-arkmicro.rev`](image/linux-arkmicro.rev) records which version of
@@ -230,15 +230,18 @@ a Linux virtual machine.
 1. Install the tools needed to start:
 
    ```sh
-   sudo apt install git git-lfs make curl bzip2 xz-utils
+   sudo apt install git git-lfs make curl bzip2 xz-utils build-essential \
+     cpio unzip wget file rsync libssl-dev libelf-dev lzop device-tree-compiler
    ```
 
 2. Download this repository:
 
    ```sh
-   git clone https://github.com/yogihybo/Limcet-P305-Box-Android-Auto-Carplay.git
-   cd Limcet-P305-Box-Android-Auto-Carplay
+   git clone https://github.com/yogihybo/Limcet-P305-Box-Android-Auto-Carplay.git prado-firmware-reconstruction
+   cd prado-firmware-reconstruction
    ```
+
+   Keep that folder name. `linux-arkmicro` looks for it when it builds the base system.
 
 3. Fetch everything else: `linux-arkmicro`, the libraries and the two compilers.
 

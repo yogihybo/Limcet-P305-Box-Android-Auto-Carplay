@@ -37,7 +37,7 @@ for n in 2 3; do
 done
 
 echo "Boot partition"
-for f in UBOOT.BIN zImage ark1668_limcet_p305.dtb uEnv.txt bootlogo.raw arkdata.ini uboot_stock.bin zImage_stock reversingtrack.raw; do
+for f in UBOOT.BIN zImage ark1668_limcet_p305.dtb uEnv.txt bootlogo.raw bootlogo_sd.raw bootlogo_usb.raw bootlogo_nand.raw arkdata.ini uboot_stock.bin zImage_stock reversingtrack.raw; do
     check "$f" env MTOOLS_SKIP_CHECK=1 mcopy -n -i "$W/p1" "::$f" "$W/$f"
 done
 check "UBOOT.BIN has the ARK header" python3 -I -c 'import struct,sys; sys.exit(struct.unpack_from("<I",open(sys.argv[1],"rb").read(64),60)[0]!=0x12345678)' "$W/UBOOT.BIN"

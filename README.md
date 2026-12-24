@@ -56,7 +56,7 @@ You don't need to unpack the image first. Copying the file onto the card doesn't
 3. Turn the ignition on.
 
 With the card in, the box starts this project's own boot program, U-Boot, instead of the stock one. You'll
-see a Toyota logo with a short message under it, then the new interface. This happens at every start:
+see **Limcet Auto** with a short message under it, then the new interface. This happens at every start:
 
 | Message | Meaning |
 |---|---|
@@ -240,7 +240,7 @@ vendor's video-decoder library.
 
 - **Vendor files** belong to their owners and are included for interoperability and repair. They are
   `firmware_dumps/`, `firmware_source/`, the vendor files in `stock/` and `hardware/`, and a few files in
-  the image: the graphics and video-decoder libraries, the stock boot files and the boot logos.
+  the image: the graphics and video-decoder libraries, and the stock boot files.
 - **Open-source components** keep their own licences. Linux, U-Boot, BusyBox and BlueZ are GPL, LVGL is
   MIT and nanopb is zlib.
 

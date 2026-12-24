@@ -17,9 +17,9 @@ Helper scripts and vendor utilities used by the top-level build scripts
 | Script | Purpose |
 |--------|---------|
 | `convert_bootlogo.py` | Converts a dumped bootlogo JPEG into a raw 32bpp OSD framebuffer U-Boot can `fatload` directly — works around the open-source U-Boot build having no JPEG decoder (the stock `jpeghw` hardware codec path has no released source). |
-| `make_touch2_bootlogo.py` | Generates the real Toyota Touch2-styled bootlogo (gradient, Toyota emblem, wordmark) that feeds into `convert_bootlogo.py`. |
+| `make_touch2_bootlogo.py` | Old Toyota-styled picture, no longer used: generates the bootlogo (gradient, Toyota emblem, wordmark) that feeds into `convert_bootlogo.py`. |
 | `make_test_bootlogo.py` | Generates a placeholder 800×480 "U-boot loading" test image, for exercising the bootlogo pipeline without needing a real logo asset. |
-| `generate_boot_status_logos.py` | Reuses the exact same composition pipeline as `make_touch2_bootlogo.py` + `convert_bootlogo.py` (confirmed byte-identical) to generate the four boot-progress-status bootlogo variants with only the status line text changed. |
+| `generate_boot_status_logos.py` | Draws the four startup pictures in `image/boot/` ("Limcet Auto" and a status message). Add `--preview FILE.png` to see them. |
 
 ## Rootfs tree repair (Windows checkout artifacts)
 

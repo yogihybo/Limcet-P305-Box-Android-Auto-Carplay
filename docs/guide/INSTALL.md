@@ -31,7 +31,7 @@ Use a microSD card. A USB stick doesn't work by itself; see [Running from a USB 
 1. Turn the ignition off and wait for the box to power down.
 2. Put the card in the microSD slot, on the rear of the box near the cable connectors, and turn the
    ignition on.
-3. A Toyota logo appears with **Loaded U-Boot**, then **Loading SD**, and then the interface. The README
+3. **Limcet Auto** appears with **Loaded U-Boot** under it, then **Loading SD**, and then the interface. The README
    [explains the messages](../../README.md#3-start-the-box).
 
 Hold the car's HOME button for about two seconds to switch between the factory screen and the box.

@@ -52,7 +52,11 @@ ANDROIDAUTO_SIDECAR_TARGET := $(BUILD_DIR)/androidauto-sidecar
 # ==============================================================================
 
 # --- Video decoder, a separate program: the only one that loads the closed libmfc.so ---
+# With OPEN_VIDEO=1 it uses the open Hantro driver instead, and nothing closed. That needs our
+# Linux 6.18 with ark1668/config/open-video.config.
 VIDEO_DECODER_TARGET := $(BUILD_DIR)/video-decoder
+VIDEO_DECODER_SRCS := video_decoder.c $(if $(OPEN_VIDEO),decode_v4l2.c h264.c,decode_libmfc.c)
+VIDEO_DECODER_FLAGS := $(if $(OPEN_VIDEO),-isystem video_decoder/kernel-headers,-ldl)
 
 .PHONY: all clean ui carplay-sidecar androidauto-sidecar ladspa-eq
 
@@ -172,9 +176,11 @@ $(ANDROIDAUTO_SIDECAR_TARGET): FORCE
 		echo "$@ already up to date"; \
 	fi
 
-$(VIDEO_DECODER_TARGET): video_decoder/video_decoder.c video_decoder/video_protocol.h
+# Always built: make can't see that OPEN_VIDEO changed.
+$(VIDEO_DECODER_TARGET): FORCE
 	@mkdir -p $(dir $@)
-	$(CROSS_COMPILE)gcc -std=gnu11 -Wall -Wextra -Os -s -o $@ $< -ldl
+	$(CROSS_COMPILE)gcc -std=gnu11 -Wall -Wextra -Os -s -o $@ \
+		$(addprefix video_decoder/,$(VIDEO_DECODER_SRCS)) $(VIDEO_DECODER_FLAGS)
 	@echo "Built $@"
 
 # --- CarPlay Sidecar Target ---

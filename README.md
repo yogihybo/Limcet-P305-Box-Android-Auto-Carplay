@@ -57,7 +57,7 @@ see a Toyota logo with a short message under it, then the new interface. This ha
 | Message | Meaning |
 |---|---|
 | **Loaded U-Boot** | The box has read the card, and the new boot program is running |
-| **Loading SD** | It's starting the new system from the microSD card. This is the normal one |
+| **Loading SD** | It's starting the new system from the microSD card. This is the normal one without a USB stick |
 | **Loading USB** | It's starting the new system from a USB stick |
 | **Loading NAND** | It's starting the **stock** firmware from the box's internal memory instead |
 
@@ -113,16 +113,16 @@ updates and testing by swapping the stick.
 **Why the card has to stay in:** when it powers on, the box's factory loader looks only at the microSD
 slot. It can't start from USB. The card supplies U-Boot, and U-Boot can then read the stick.
 
-**What the box tries, in order:**
+**What the box tries, in order:** with the card in, U-Boot starts from the first of these that works:
 
-| Card in the slot | Order |
-|---|---|
-| The image as written (normal install) | microSD. A stick is ignored unless the card's system fails to load |
-| The image with `uEnv.txt` deleted | USB, then microSD, then the stock firmware |
-| None | The stock firmware. A stick is ignored |
+1. The USB stick, if one is plugged in
+2. The microSD card
+3. The stock firmware
 
-So setting it up takes one extra step: write the image to both, and delete `uEnv.txt` from the card.
-[Running from a USB stick](docs/guide/INSTALL.md#running-from-a-usb-stick) has the steps and limits.
+With no card in the slot, the stock firmware starts and a stick is ignored.
+
+So there's nothing to set up: write the same image to both and plug both in.
+[Running from a USB stick](docs/guide/INSTALL.md#running-from-a-usb-stick) has the details and limits.
 
 ## What works
 

@@ -64,21 +64,21 @@ can then start the system from a stick, which is easier to reach and swap than t
 ### Set it up
 
 1. Write the same image to the microSD card and to the USB stick.
-2. Open the card's first partition on a computer and **delete `uEnv.txt`**. That file tells U-Boot to
-   start from the card. Leave it on the stick, where it has no effect.
-3. With the ignition off, put the card in the slot and the stick in the USB port.
-4. Turn the ignition on. You should see **Loaded U-Boot**, then **Loading USB**.
+2. With the ignition off, put the card in the slot and the stick in the USB port.
+3. Turn the ignition on. You should see **Loaded U-Boot**, then **Loading USB**.
 
 To update, write a new image to the stick. The card can stay as it is, unless the release notes say
 U-Boot has changed.
 
 ### What U-Boot does
 
-1. It reads `uEnv.txt` from the card, if it's there, and does what it says. The normal image's file says
-   to start from the card.
-2. Without that file, it looks for a USB stick and loads the system from it.
+1. It reads its settings from `uEnv.txt` on the card. The copy on the stick isn't used.
+2. It looks for a USB stick and loads the system from it.
 3. If there's no stick, or its files can't be loaded, it loads the system from the card.
 4. If that can't be loaded either, it starts the stock firmware.
+
+To make it skip USB, add this line to `uEnv.txt` on the card: `uenvcmd=bootcheck && bootmmc`. Cards
+written with an image older than 1.0.0-rc3 already have that line, so write them again.
 
 If the new system starts loading but doesn't finish, three times in a row without losing power, U-Boot
 goes straight to the stock firmware. It doesn't try the card in that case.
@@ -88,6 +88,7 @@ goes straight to the stock firmware. It doesn't try the card in that case.
 - **Plug the stick in before turning the ignition on, and leave it in.** The system runs from it.
 - **Settings and paired phones are kept separately** on the stick and the card. If you start from the
   other one, you'll need to pair again.
+- **A stick with only music or files on it is fine.** The box tries it, then starts from the card.
 - **It uses the box's only USB port.** Wireless Android Auto doesn't need that port.
 - **Not yet tried with this image.** Earlier versions of the system started from a stick in testing.
 

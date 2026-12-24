@@ -64,6 +64,10 @@ card.
 ### Hardware checklist
 
 - [ ] Boots to `custom_ui` from a cold start and from a quick off/on
+- [ ] Card only: shows **Loading SD**, and starts about as fast as before
+- [ ] Card and a stick with the image: shows **Loading USB**, and `/data` is on `/dev/sda3`
+- [ ] Card and a stick without the image: ends up starting from the card
+- [ ] Card and a phone in the USB port at power-on: starts from the card
 - [ ] Colours are right (no red tint)
 - [ ] `lsmod | grep galcore` lists the GPU driver, and `dmesg` has no "Unknown symbol" lines
 - [ ] Bluetooth pairs, and still connects after a power cycle

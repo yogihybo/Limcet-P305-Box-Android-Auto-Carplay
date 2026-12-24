@@ -141,7 +141,7 @@ flowchart LR
   |---|---|---|
   | Factory loader (Stepldr) | microSD, then internal flash | No |
   | Stock U-Boot | internal flash (`bootcmd=run nandboot`) | Has the commands, doesn't start from it by itself |
-  | Our U-Boot | USB, then microSD, then internal flash | Yes, unless `uEnv.txt` on the card says otherwise |
+  | Our U-Boot | USB, then microSD, then internal flash | Yes. A `uenvcmd=` line in `uEnv.txt` on the card overrides it |
 
 - **Stepldr contains a routine to load U-Boot from USB, but nothing calls it.** Its messages, such as
   `Launch UBOOT from usb...`, are in the file and have never appeared in a log.

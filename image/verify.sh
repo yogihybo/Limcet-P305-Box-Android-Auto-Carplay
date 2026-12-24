@@ -41,7 +41,9 @@ for f in UBOOT.BIN zImage ark1668_limcet_p305.dtb uEnv.txt bootlogo.raw arkdata.
     check "$f" env MTOOLS_SKIP_CHECK=1 mcopy -n -i "$W/p1" "::$f" "$W/$f"
 done
 check "UBOOT.BIN has the ARK header" python3 -I -c 'import struct,sys; sys.exit(struct.unpack_from("<I",open(sys.argv[1],"rb").read(64),60)[0]!=0x12345678)' "$W/UBOOT.BIN"
-check "uEnv.txt boots through bootcheck" grep -q '^uenvcmd=bootcheck && bootmmc' "$W/uEnv.txt"
+check "uEnv.txt keeps U-Boot's own start order" sh -c "! grep -qE '^(uenvcmd|bootcmd)=' '$W/uEnv.txt'"
+check "uEnv.txt starts with a read-only root" grep -qE '^bootargs_common=.* ro ' "$W/uEnv.txt"
+check "U-Boot tries USB, then SD, then stock" grep -aqF 'if bootcheck; then if bootusb; then true; elif bootmmc; then true; else run nandboot; fi;' "$W/UBOOT.BIN"
 
 echo "Root filesystem"
 mkdir "$W/r"; debugfs -R "rdump / $W/r" "$W/p2" >/dev/null 2>&1

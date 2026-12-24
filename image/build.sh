@@ -302,22 +302,17 @@ else
     # still mounted rw at runtime by rcS, that's the one partition
     # that's actually supposed to take writes.
     #
-    # 2026-11-13: boot through U-Boot's own `bootmmc` behind `bootcheck`
-    # instead of a raw fatload+bootz. The raw path bypassed bootcheck's
-    # boot-loop fallback entirely (the kernel started from uenvcmd, before
-    # CONFIG_BOOTCOMMAND ever reached bootcheck), kept the handoff
-    # watchdog from running into the kernel, and never loaded
-    # reversingtrack.raw (guideline overlay). bootmmc builds bootargs as
-    # "root=${mmcroot} ${bootargs_common}", so the read-only root lives in
-    # bootargs_common here. If bootcheck reports too many unconfirmed
-    # boots, uenvcmd does nothing and CONFIG_BOOTCOMMAND falls back to
-    # nandboot (stock). rcS clears the counter once the system is up
-    # (image/rootfs/etc/rc.d/rcS). Works with older U-Boot builds
-    # too (bootcheck/bootmmc both exist there).
+    # No uenvcmd: U-Boot's built-in order runs instead. Behind `bootcheck`
+    # that is bootusb, then bootmmc, then nandboot (stock). Too many
+    # unconfirmed starts go straight to nandboot; rcS clears the counter once
+    # the system is up. bootusb/bootmmc build bootargs as "root=<device>
+    # ${bootargs_common}", so the read-only root is set here for both.
+    # To skip USB, add this line to uEnv.txt on the card:
+    #   uenvcmd=bootcheck && bootmmc
     cat > "$UENV_OUT" <<EOF
 bootargs_common=console=ttyS0,115200n8 mem=180M earlyprintk=serial rootfstype=ext4 rootwait ro screen=0 user_debug=8
 mmcroot=/dev/mmcblk0p2
-uenvcmd=bootcheck && bootmmc
+usbroot=/dev/sda2
 EOF
 fi
 success "U-Boot: $UBOOT_BIN, uEnv.txt: $UENV_OUT"
@@ -570,7 +565,7 @@ echo ""
 echo -e "${BOLD}  Boot sequence:${RESET}"
 echo "    Stepldr  → loads UBOOT.BIN from BOOT partition"
 echo "    U-Boot   → runs UBOOT and displays loading screens"
-echo "    U-Boot   → runs uEnv.txt: bootcheck, then kernel + rootfs from SD"
+echo "    U-Boot   → bootcheck, then kernel + rootfs from USB if there is a stick, else SD"
 echo "    U-Boot   → falls back to stock on NAND after 3 unconfirmed boots"
 echo "    Kernel   → mounts p2 ext4 as the root filesystem"
 echo "    rcS      → mounts p3 ext4 as /data"

@@ -7,18 +7,18 @@ Part of [How it works](../HOW_IT_WORKS.md). Describes the system as it is now.
 | Step | Runs | Where it's defined |
 |---|---|---|
 | 1 | Factory loader (internal flash) finds `UBOOT.BIN` on the card. It needs the ARK header, which the image builder adds | closed source; [notes](../reference/UBOOT_REVERSE_ENGINEERING.md) |
-| 2 | U-Boot reads `uEnv.txt`, which says `bootcheck && bootmmc` | written by `image/build.sh` |
+| 2 | U-Boot reads its settings from `uEnv.txt` on the card, then follows its built-in order | `image/build.sh` writes the file; `CONFIG_BOOTCOMMAND` in linux-arkmicro has the order |
 | 3 | `bootcheck` counts starts. After 3 unconfirmed ones it goes to the stock firmware | `u-boot/board/arkmicro/ark1668_limcet_p305/ark1668_boot_cmds.c` in linux-arkmicro |
-| 4 | `bootmmc` loads the kernel and device tree, corrects the panel timing from `arkdata.ini`, and starts the kernel with a 20-second watchdog running | same file |
+| 4 | `bootusb`, or `bootmmc` if there's no usable stick, loads the kernel and device tree, corrects the panel timing from `arkdata.ini`, and starts the kernel with a 20-second watchdog running | same file |
 | 5 | `/etc/rc.d/rcS` prepares the system and starts `custom_ui` | `image/rootfs/etc/rc.d/rcS` |
 | 6 | 30 seconds later `rcS` clears the counter, if `custom_ui` is running | end of `rcS` |
 
 The counter is kept in memory at `0x0EFFF000`. It survives a restart but not a power cut, so
 switching the car off and on also resets it.
 
-Without `uEnv.txt` on the card, U-Boot tries USB, then the card, then the stock firmware. That's how a
-[USB stick](../guide/INSTALL.md#running-from-a-usb-stick) is used. The card is still needed, because the
-factory loader can't read USB.
+The order is USB, then the card, then the stock firmware. The card is needed even with a
+[USB stick](../guide/INSTALL.md#running-from-a-usb-stick), because the factory loader doesn't start from
+USB. A `uenvcmd=` line in `uEnv.txt` replaces this order.
 
 ## Storage
 

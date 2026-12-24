@@ -135,6 +135,16 @@ flowchart LR
 - **Stepldr** looks for `UBOOT.BIN` on the card's first FAT partition. It only accepts a file with
   a 96-byte ARK header (magic `0x12345678`), which `build_tools/inject_ark_header.py` adds. This is
   what makes a normal install possible without touching internal flash.
+- **Three programs choose what to start, each with its own order:**
+
+  | Program | Order | USB? |
+  |---|---|---|
+  | Factory loader (Stepldr) | microSD, then internal flash | No |
+  | Stock U-Boot | internal flash (`bootcmd=run nandboot`) | Has the commands, doesn't start from it by itself |
+  | Our U-Boot | USB, then microSD, then internal flash | Yes, unless `uEnv.txt` on the card says otherwise |
+
+- **Stepldr contains a routine to load U-Boot from USB, but nothing calls it.** Its messages, such as
+  `Launch UBOOT from usb...`, are in the file and have never appeared in a log.
 - **Our U-Boot** corrects the device tree's panel settings from `arkdata.ini` before starting Linux.
 - **ext4 must be made without `64bit` and `metadata_csum`.** Stock U-Boot and the stock kernel
   can't read it otherwise.

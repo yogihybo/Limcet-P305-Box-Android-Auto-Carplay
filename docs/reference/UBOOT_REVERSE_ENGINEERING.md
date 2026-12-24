@@ -8,6 +8,25 @@ Background doc for [Device Guide §4.0 Boot Sequence](../guide/DEVICE_GUIDE.md#4
 ## Overview
 Consolidated document containing: UBOOT_SDBOOT_INVESTIGATION.md, UBOOT_BOOTLOGO_AND_RE_PORTS.md
 
+## Can the factory loader start from USB? No (2026-12-24)
+
+`Stepldr.bin` exists in two versions here. The box runs the newer family (md5 `6f1f22c5…`, identical in
+six firmware packages): its messages `NandStepLoader...` and `Launch UBOOT from sd...` are in this
+project's boot logs, and aren't in the older file in `firmware_source/mtd0_sloader/`.
+
+Disassembly of the newer file (ARM, offsets from the start of the file):
+
+- The main function at `0x2290` calls the SD routine at `0x3500` (call at `0x22c4`). That loads
+  `Uboot.bin` to `0x30000` and jumps to it.
+- If the SD routine returns, main carries on to reading U-Boot from NAND.
+- A complete USB routine at `0x50cc` (`USB HOST Booter`, `1:Uboot.bin`, `Launch UBOOT from usb...`) has
+  **no caller**: no ARM or Thumb branch and no pointer to it anywhere in the file. The same search does
+  find the SD routine's caller.
+- All 13 loader starts in the logs that name a source say `from sd`.
+
+This was read from the update packages, not from the box's own chip, so a different loader version on
+another box can't be ruled out.
+
 ## Stock boot loop — disassembly findings
 
 The stock U-Boot has a custom boot loop, not a standard `bootdelay` countdown. Disassembly of the binary (`TEXT_BASE=0x00030000`, function at `0x0003cf3c`) confirms the mechanism:

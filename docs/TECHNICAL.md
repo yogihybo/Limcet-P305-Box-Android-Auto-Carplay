@@ -210,6 +210,17 @@ Evidence: [DISPLAY_SUBSYSTEM](reference/DISPLAY_SUBSYSTEM.md) ·
 [stock driver, decompiled](reference/ARK_DISP_STOCK_DECOMPILATION.md) · how it works now:
 [Screen](system/screen.md)
 
+### Decoding without the vendor's library
+
+The kernel's own Hantro driver (`verisilicon`, GPL) supports the G1 decoder, and our Linux 6.18 port adds this
+chip to it. That driver decodes one picture at a time and must be told everything about it, so
+`video-decoder` can be built to read the H.264 headers and track the reference pictures itself
+(`make OPEN_VIDEO=1`, see [`decoder.h`](../custom_ui/video_decoder/decoder.h)). It then needs nothing closed.
+
+**Not yet run on a box.** On a PC its header reading and reference tracking match FFmpeg's, and the program ran
+against a stand-in for the kernel ([tests](../custom_ui/video_decoder/test/Makefile)). The default is still `libmfc.so`.
+Pictures are shown in the order they arrive, which suits the Baseline video phones send but not B pictures.
+
 ## 7. Reversing camera
 
 There are two arrangements, chosen by MCU setting `0xA0` ID `0x00`:
@@ -364,6 +375,22 @@ Evidence: [the three software stacks and `MsnCoreApp`](reference/MSN_APP_ARCHITE
 [interface analysis](reference/UI_AND_APP_ANALYSIS.md) ·
 [settings](reference/SETTINGS_REFERENCE.md) · [user data](reference/USERDATA_REVIEW.md) ·
 [security review](reference/SECURITY_REVIEW.md) · [where files came from](reference/SOURCES.md)
+
+### The Android Auto certificate
+
+A phone only talks to a head unit that shows a certificate it accepts. Ours, with its private key, is in
+[`aap_cryptor.c`](../custom_ui/micro_aap/src/aap_cryptor.c). It is the stock firmware's own: the certificate starts
+with the same line, and all 26 lines of the key are the same, as in `/usr/bin/sink`, in both the Prado and the P306 firmware.
+
+| | |
+| --- | --- |
+| Subject | `C=US, ST=CA, L=Mountain View, O=Google-Android-Reference` |
+| Issuer | `O=Google Automotive Link` |
+| Serial number | `7653` (hexadecimal) |
+| Valid | 8 July 2014 to 7 July 2044 |
+
+So it isn't tied to one box, and we have no licence for it. If phones stop accepting it, Android Auto stops working
+on this box, with the stock software too.
 
 ### What CarPlay would need
 

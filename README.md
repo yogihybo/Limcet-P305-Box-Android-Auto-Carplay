@@ -14,12 +14,24 @@ the stock firmware back.
 
 | Feature | State |
 |---|---|
-| Android Auto (video, audio, touch, rotary knob, steering-wheel buttons) | Working |
+| Wireless Android Auto (video, audio, touch, rotary knob, steering-wheel buttons) | Working |
 | Factory reversing camera, vehicle settings, equaliser | Working |
 | Bluetooth pairing and Wi-Fi access point for wireless projection | Working |
 | Boot-loop protection: three failed starts fall back to stock | Implemented |
-| CarPlay | **Not working in `custom_ui`**: it can show that a phone is connected, not the picture. Use stock for CarPlay |
-| Phone-call audio | Stays with the factory head unit's own Bluetooth |
+
+## Not supported
+
+| Feature | Why |
+|---|---|
+| CarPlay, wired or wireless | It needs Apple's authentication, which is only available through the vendor's closed program, `sink`. That isn't in the image. The CarPlay screen can't show a picture |
+| Wired Android Auto | Not written. Our Android Auto program only connects over Wi-Fi, so plugging a phone into USB won't start it |
+| Phone calls through the box | Calls stay on the factory head unit's own Bluetooth, which already handles them. The steering-wheel call buttons are passed to Android Auto |
+| Factory (roof) microphone | The Prado's microcontroller has no way to select it, so the switch in Settings does nothing. Use a microphone in the 3.5 mm jack |
+| Aftermarket reversing camera | **Unconfirmed.** The software is there, but it hasn't been shown to work on the Prado. The camera chip shares pins with the screen, so its picture can't be adjusted after startup |
+| Parking-sensor display | The box receives the sensor data, but nothing draws it |
+
+To use CarPlay or wired Android Auto, remove the SD card and restart: the stock firmware comes back.
+Technical background is in the [technical reference](docs/TECHNICAL.md).
 
 Developed on one vehicle, a Toyota Prado 150 with a Limcet P306 (board `DC_LIMCET_MB_REV_003`,
 ArkMicro ARK1668). Other Limcet boards and cars may differ in panel, camera and CAN wiring.

@@ -20,6 +20,9 @@ changing the kernel, commit there and update this file:
 git -C ../linux-arkmicro rev-parse HEAD > image/linux-arkmicro.rev
 ```
 
+The 2.8 GB of vendor firmware in `firmware_dumps/` isn't downloaded, and you don't need it. To get it:
+`git lfs pull --include="firmware_dumps/**" --exclude=""`
+
 If only part of the base system changed, rebuild that part: `make kernel` (includes the GPU
 driver), `make uboot` or `make rootfs`.
 

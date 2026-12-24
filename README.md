@@ -11,6 +11,23 @@ Auto, running from an SD card.
 
 ![System Information screen on real hardware](docs/images/device_system_info.jpg)
 
+> **Warning:** this is unofficial software for a device wired into a car. You use it at your own
+> risk. Don't operate it while driving.
+
+## Install it
+
+You need an SD card of 2 GB or more. Nothing needs soldering.
+
+1. Get the image. The first release isn't out yet, so for now [build it](#building-it).
+2. Write it to the card with balenaEtcher or Raspberry Pi Imager.
+3. Turn the ignition off, put the card in the box, and turn the ignition on.
+4. Pair your phone with **Prado CustomUI** over Bluetooth.
+
+To go back to stock, turn the ignition off and take the card out.
+
+[Installation](docs/guide/INSTALL.md) has the details, including SSH, logs, running from a USB stick,
+and what to do if it doesn't start.
+
 ## What works
 
 | Feature | State |
@@ -37,22 +54,16 @@ Technical background is in the [technical reference](docs/TECHNICAL.md).
 The box used for development has board `DC_LIMCET_MB_REV_003` and an ArkMicro ARK1668 processor.
 Other boxes and cars may differ in panel, camera and CAN wiring.
 
-## Start here
+## Find your way around
 
 | I want to... | Go to |
 |---|---|
 | Understand how the parts fit together | [How it works](docs/HOW_IT_WORKS.md) |
-| Install it | [Installation](docs/guide/INSTALL.md) |
 | Build an image or cut a release | [Building and releasing](docs/guide/RELEASING.md) |
 | Work on the interface | [`custom_ui/README.md`](custom_ui/README.md) |
-| Recover a box, use the serial console, or work with stock firmware | [Device guide](docs/guide/DEVICE_GUIDE.md) |
 | Look up the hardware, protocols or research findings | [Technical reference](docs/TECHNICAL.md) |
+| Work with the stock firmware, or recover a box | [Device guide](docs/guide/DEVICE_GUIDE.md) |
 | Find anything else | [Documentation index](docs/README.md) |
-
-> **Warning:** this is unofficial software for a device wired into a car. You use it at your own
-> risk. Don't operate it while driving. The scripts that write NAND (in `stock/`) or the
-> companion microcontroller (`tools/flash_live_vehicle.sh`) can permanently disable the box; a
-> normal install needs neither.
 
 ## Building it
 
@@ -70,9 +81,6 @@ make image      # custom_ui and the SD card image
 
 `make` on its own lists everything else. See [Building and releasing](docs/guide/RELEASING.md).
 
-The 2.8 GB of vendor firmware in `firmware_dumps/` isn't downloaded, and you don't need it. To get
-it: `git lfs pull --include="firmware_dumps/**" --exclude=""`
-
 ## Layout
 
 | Path | Contents |
@@ -80,11 +88,12 @@ it: `git lfs pull --include="firmware_dumps/**" --exclude=""`
 | **`custom_ui/`** | The interface, and Android Auto (`micro_aap/`) |
 | **`image/`** | Everything that turns it into an SD card: builder, boot files, root filesystem |
 | **`docs/`** | [How it works](docs/HOW_IT_WORKS.md), guides, [technical reference](docs/TECHNICAL.md) |
-| `tools/` | Diagnostics that run on the box, and scripts for the microcontroller |
+| `tools/`, `build_tools/` | Diagnostics, microcontroller scripts, boot logo and U-Boot utilities |
 | `hardware/` | Board photos and notes, microcontroller firmware |
-| `build_tools/` | Boot logo and U-Boot utilities |
-| `stock/` | Building images of the *vendor* firmware. Not needed for `custom_ui` |
-| `firmware_source/`, `firmware_dumps/` | Vendor firmware: unpacked, and as found |
+| `stock/`, `firmware_source/`, `firmware_dumps/` | The *vendor* firmware and tools for it. Not needed for `custom_ui` |
+
+> **Careful:** the scripts in `stock/` that write internal flash, and `tools/flash_live_vehicle.sh`,
+> can permanently disable the box. Installing or building `custom_ui` never uses them.
 
 The kernel, U-Boot and base system are in a second repository,
 [`linux-arkmicro`](https://github.com/yogihybo/linux-arkmicro).

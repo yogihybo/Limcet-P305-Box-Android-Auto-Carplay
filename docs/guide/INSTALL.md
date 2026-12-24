@@ -19,7 +19,7 @@ sha256sum -c prado-custom-ui-VERSION.SHA256SUMS
 xzcat prado-custom-ui-VERSION.img.xz | sudo dd of=/dev/sdX bs=4M status=progress conv=fsync
 ```
 
-Use an SD card, not a USB stick: the box's first-stage loader only looks for the bootloader on SD.
+Use an SD card. A USB stick doesn't work by itself; see [Running from a USB stick](#running-from-a-usb-stick).
 
 ## 2. Start it
 
@@ -38,6 +38,21 @@ so anyone in range can join it. Changing it means building your own image: it's 
 `custom_ui/micro_aap/src/main.c`, and the two must match.
 
 CarPlay isn't available in this interface. Remove the card to use it on the stock firmware.
+
+## Running from a USB stick
+
+This is handy for development, because the stick is easier to swap than the card. The box's factory
+loader only reads the SD slot, so a card with the bootloader has to stay in.
+
+1. Write the image to the USB stick, the same way as to a card.
+2. Format an SD card as FAT32. Copy these files to it from the stick's first partition: `UBOOT.BIN`,
+   `arkdata.ini`, `reversingtrack.raw` and the `bootlogo*.raw` files.
+3. **Don't copy `uEnv.txt` or `zImage`.** The first tells the box to start from the card, and without
+   the second it falls back to stock when the stick isn't plugged in.
+4. Put in both and turn the ignition on.
+
+Settings are kept on the stick. Earlier versions of this system started this way in testing, but it
+hasn't been tried with this image. The stick takes up the box's only USB port.
 
 ## Going back to stock
 
@@ -70,6 +85,10 @@ are lost at power-off. `/etc/prado-release` says which build is running.
 
 - **The stock interface appears:** the box didn't boot from the card. Reseat it, or write it again
   and check the checksum.
-- **Nothing appears:** remove the card and confirm stock still starts. The
-  [serial console](DEVICE_GUIDE.md#20-serial-console-recovery--monitoring) (115200 8N1) shows what
-  happened; include its output when you report a problem.
+- **Nothing appears:** remove the card and confirm stock still starts. Then write the card again, or
+  try another one.
+- **The interface runs but something doesn't work:** turn on SSH and look at the logs above. Include
+  them when you report a problem.
+- **It still never starts:** as a last resort, the
+  [serial console](DEVICE_GUIDE.md#20-serial-console-recovery--monitoring) shows what happens before
+  the interface. It means opening the box and soldering.

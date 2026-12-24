@@ -75,6 +75,9 @@ What's on the board, how it's wired, and what the stock software consists of is 
 
 ## 2.0 Serial Console (recovery / monitoring)
 
+**You rarely need this.** To install or use `custom_ui`, see [INSTALL.md](INSTALL.md), and use SSH for
+logs. The console is for U-Boot and kernel work, or a box that won't start at all.
+
 Connect via the UART header near the SD card slot (see the photos in `hardware/`). Serial settings: **115200 8N1**.
 
 Colours of the attached wires and corresponding pin:

@@ -156,7 +156,7 @@ Most confusing faults come from changing one side of these and not the other.
 
 | Symptom | Start with |
 |---|---|
-| Stock firmware starts instead | Three failed starts, or the card wasn't read. Serial console, then [installation](guide/INSTALL.md) |
+| Stock firmware starts instead | Three failed starts, or the card wasn't read. See [installation](guide/INSTALL.md#if-it-doesnt-start) |
 | No touch or buttons | `[HAL:MCU]` lines in `/tmp/custom_ui.log` |
 | Phone won't pair | `/tmp/bluetoothd.log`, `hal/bluetooth.cpp` |
 | Pairs, but Android Auto never starts | `[AA]` lines in `/tmp/custom_ui.log`: did the Wi-Fi access point start, did the phone reach port 5277? |

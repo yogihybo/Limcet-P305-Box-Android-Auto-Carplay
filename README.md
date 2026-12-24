@@ -1,12 +1,13 @@
-# Open firmware for Limcet P305/P306 CarPlay & Android Auto boxes
+# Open firmware for Limcet P305/P306 Android Auto boxes
 
-Limcet modules (sold under several brands) are inexpensive boxes that add Android Auto and
-CarPlay to a factory head unit. This project replaces the vendor software with one built from
-source: U-Boot 2018.07, Linux 4.19.192, a Buildroot root filesystem, and **`custom_ui`**, an
-open LVGL interface with its own Android Auto implementation.
+Limcet boxes (sold under several brands) add Android Auto and CarPlay to a factory car screen. This
+project replaces the vendor's software with an open version: a new interface and wireless Android
+Auto, running from an SD card.
 
-It runs from an SD card. The box's internal flash is never written, so removing the card brings
-the stock firmware back.
+- **Easy to undo:** it never writes to the box's internal flash. Remove the card and the stock
+  firmware is back.
+- **No CarPlay:** use the stock firmware if you need it. See [Not supported](#not-supported).
+- **Tested on one car:** a Toyota Prado 150 with a Limcet P306. Other cars and boxes may not work.
 
 ![System Information screen on real hardware](docs/images/device_system_info.jpg)
 
@@ -33,8 +34,8 @@ the stock firmware back.
 To use CarPlay or wired Android Auto, remove the SD card and restart: the stock firmware comes back.
 Technical background is in the [technical reference](docs/TECHNICAL.md).
 
-Developed on one vehicle, a Toyota Prado 150 with a Limcet P306 (board `DC_LIMCET_MB_REV_003`,
-ArkMicro ARK1668). Other Limcet boards and cars may differ in panel, camera and CAN wiring.
+The box used for development has board `DC_LIMCET_MB_REV_003` and an ArkMicro ARK1668 processor.
+Other boxes and cars may differ in panel, camera and CAN wiring.
 
 ## Start here
 
@@ -54,6 +55,9 @@ ArkMicro ARK1668). Other Limcet boards and cars may differ in panel, camera and 
 > normal install needs neither.
 
 ## Building it
+
+The image is built from U-Boot 2018.07, Linux 4.19.192, a Buildroot root filesystem, and
+**`custom_ui`**, this project's own interface (written with LVGL) and Android Auto program.
 
 ```sh
 git clone https://github.com/yogihybo/Limcet-P305-Box-Android-Auto-Carplay.git

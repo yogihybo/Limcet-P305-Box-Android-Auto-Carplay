@@ -45,7 +45,7 @@ Bluetooth starts by itself. Turn on Bluetooth and Wi-Fi on the phone, then:
 
 1. Choose **Prado CustomUI** in the phone's Bluetooth settings. The box accepts the pairing by itself.
 2. Accept any prompts on the phone. The box sends it the Wi-Fi details over Bluetooth, the phone joins,
-   and Android Auto opens.
+   and Android Auto fills the screen, hiding the box's own menus.
 
 At later starts, the box reconnects to a paired phone by itself.
 

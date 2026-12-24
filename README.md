@@ -75,6 +75,10 @@ Bluetooth starts by itself, and the box is visible to phones until one is paired
 The rest is automatic: over Bluetooth, the box gives the phone its Wi-Fi details, the phone joins, and
 Android Auto opens on the screen. You don't need to pick the Wi-Fi network yourself.
 
+Android Auto then fills the whole screen, and the box's own menus are hidden. To get back to the menus,
+use the exit icon in Android Auto's app list; a short press of **HOME** opens that list. To return, tap
+**Resume** on the Android Auto page.
+
 At later starts, the box reconnects to your phone by itself.
 
 ### 5. Check the reversing camera
@@ -95,6 +99,7 @@ Turn the ignition off, take the card out, and turn the ignition on. Nothing in t
 | Nothing at all | Take the card out and check that stock still starts. Then try another card |
 | It fails to start with an extension cable | Put the card straight into the box. If that works, try a shorter or better cable |
 | The phone can't find the box | Turn the ignition off and on, then search again |
+| The menus stay on screen after the phone connects | Open the Android Auto page from the menu on the left. Check that **Auto-open Phone Projection** is on in Settings |
 | It pairs, but Android Auto doesn't open | Check that Wi-Fi is on, then forget the box on the phone and pair again |
 
 [Installation](docs/guide/INSTALL.md) covers the rest: writing the card from the Linux command line,

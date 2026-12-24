@@ -33,7 +33,7 @@ TC_KERNEL_SHA := 7248bf105d0d468887a9b8a7120bb281ac8ad0223d9cb3d00dc7c2d498485d9
 
 help:
 	@echo "First time:"
-	@echo "  make setup      Fetch linux-arkmicro, submodules and compilers"
+	@echo "  make setup      Fetch linux-arkmicro, submodules, compilers and sources"
 	@echo "  make base       Build the kernel, U-Boot and root filesystem (slow)"
 	@echo "  make doctor     Check that everything needed is in place"
 	@echo

@@ -245,7 +245,7 @@ a Linux virtual machine.
 
    Keep that folder name. `linux-arkmicro` looks for it when it builds the base system.
 
-3. Fetch everything else: `linux-arkmicro`, the libraries and the two compilers.
+3. Fetch everything else: `linux-arkmicro`, the libraries, the two compilers and some source packages.
 
    ```sh
    make setup

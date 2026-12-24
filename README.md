@@ -11,8 +11,9 @@ Auto, running from an SD card.
 
 ![System Information screen on real hardware](docs/images/device_system_info.jpg)
 
-> **Warning:** this is unofficial software for a device wired into a car. You use it at your own
-> risk. Don't operate it while driving.
+> [!WARNING]
+> This is unofficial software for a device wired into a car. You use it at your own risk. Don't
+> operate it while driving.
 
 ## Install it
 
@@ -97,8 +98,10 @@ make image      # custom_ui and the SD card image
 | `hardware/` | Board photos and notes, microcontroller firmware |
 | `stock/`, `firmware_source/`, `firmware_dumps/` | The *vendor* firmware and tools for it. Not needed for `custom_ui` |
 
-> **Careful:** the scripts in `stock/` that write internal flash, and `tools/flash_live_vehicle.sh`,
-> can permanently disable the box. Installing or building `custom_ui` never uses them.
+> [!WARNING]
+> **Flashing can permanently disable the box.** This applies to the scripts in `stock/` that write
+> internal flash, and to `tools/flash_live_vehicle.sh`, which writes the microcontroller. Installing or
+> building `custom_ui` never uses them.
 
 The kernel, U-Boot and base system are in a second repository,
 [`linux-arkmicro`](https://github.com/yogihybo/linux-arkmicro).

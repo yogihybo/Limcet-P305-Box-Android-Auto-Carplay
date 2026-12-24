@@ -51,13 +51,16 @@ ANDROIDAUTO_SIDECAR_TARGET := $(BUILD_DIR)/androidauto-sidecar
 # Rules & Targets
 # ==============================================================================
 
+# --- Video decoder, a separate program: the only one that loads the closed libmfc.so ---
+VIDEO_DECODER_TARGET := $(BUILD_DIR)/video-decoder
+
 .PHONY: all clean ui carplay-sidecar androidauto-sidecar ladspa-eq
 
 all: ui carplay-sidecar androidauto-sidecar ladspa-eq
 
 ui: $(UI_TARGET) $(BUILD_DIR)/hal.conf $(BUILD_DIR)/default_settings.conf androidauto-sidecar
 carplay-sidecar: $(SIDECAR_TARGET)
-androidauto-sidecar: $(ANDROIDAUTO_SIDECAR_TARGET) $(BUILD_DIR)/hal.conf $(BUILD_DIR)/alsa/alsa.conf
+androidauto-sidecar: $(ANDROIDAUTO_SIDECAR_TARGET) $(VIDEO_DECODER_TARGET) $(BUILD_DIR)/hal.conf $(BUILD_DIR)/alsa/alsa.conf
 
 # --- System-wide EQ/Loudness LADSPA plugin ---
 # Hosted via ALSA's own built-in "type ladspa" PCM plugin (confirmed
@@ -168,6 +171,11 @@ $(ANDROIDAUTO_SIDECAR_TARGET): FORCE
 	else \
 		echo "$@ already up to date"; \
 	fi
+
+$(VIDEO_DECODER_TARGET): video_decoder/video_decoder.c video_decoder/video_protocol.h
+	@mkdir -p $(dir $@)
+	$(CROSS_COMPILE)gcc -std=gnu11 -Wall -Wextra -Os -s -o $@ $< -ldl
+	@echo "Built $@"
 
 # --- CarPlay Sidecar Target ---
 $(SIDECAR_TARGET): $(SIDECAR_OBJS)

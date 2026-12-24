@@ -46,7 +46,8 @@ void set_ssh_enabled(bool enabled) {
     } else if (!enabled) {
         std::system("rm -f /tmp/ssh_enabled");
         if (running) {
-            std::system("killall sshd 2>/dev/null");
+            // Each login runs in its own sshd-session, which outlives sshd.
+            std::system("killall sshd sshd-session sshd-auth 2>/dev/null");
             std::printf("%s [HAL:SSH] SSH access disabled (sshd stopped)\n", core::log_timestamp().c_str());
         }
         // Note: hostapd is intentionally left running when disabling SSH so

@@ -34,7 +34,7 @@ The box fits between the factory head unit and its screen, and taps the car's wi
 | Wi-Fi | Realtek RTL8811CU | On internal USB, not SDIO |
 | Camera decoder | RN6752 | Analogue camera to ITU-656 digital video |
 | Sound processor | Rohm BD37033FV | Controlled by the MCU only |
-| Video decoder | Hantro `hx170dec`, inside the SoC | Used through the vendor's `libmfc.so` |
+| Video decoder | Hantro `hx170dec`, inside the SoC | Used through the vendor's `libmfc.so`, by `video-decoder` only |
 | Graphics processor | Vivante, inside the SoC | Driver loads; `custom_ui` doesn't use it |
 | Panel | 800×480, 24-bit RGB, through adapter `DC_FUJITSU_CON96P_REV_002` | Belongs to the factory head unit |
 
@@ -355,7 +355,7 @@ Linux 3.4.0 with a Qt 4.7.4 application, `MsnCoreApp`, and plugins:
 | `libMcuCenter.so` | MCU messages (`McuType=6`) | `hal/mcu_input.cpp` |
 | `blueware` | Bluetooth | BlueZ 5.66 |
 | `libMsnSound.so` | Volume and sound processor | `hal/audio.cpp`, ALSA |
-| `libmfc.so` | Video decoding | **Still used** |
+| `libmfc.so` | Video decoding | **Still used**, by `video-decoder` |
 
 **Security:** the stock root password is `123456`, and a second administrator account, `Admin`,
 is unexplained.
@@ -419,6 +419,8 @@ These still appear in older documents. Don't start from them.
 | Do the start counter and watchdog handover work on the box? | The fallback to stock depends on them, and they've never been tested on hardware |
 | Does an aftermarket camera work? | See [section 7](#7-reversing-camera) |
 | Does Android Auto work with OpenSSL 3.5 on a real phone? | It replaced 1.1.1w, which is no longer publicly supported and whose licence conflicts with the GPL. Connections pass on a PC, but it hasn't been tried in the box. The program is about 600 KB bigger |
+| Does video still work now that `video-decoder` is a separate program? | It keeps the closed `libmfc.so` away from the `aasdk` parts of the Android Auto program, whose licence doesn't allow the two to be combined. Tested on a PC with a stand-in library, not in the box |
+| Do hostapd 2.12.2 and OpenSSH 10.6p2 work in the box? | They replaced 2.10 and 7.9p1. This OpenSSH has no OpenSSL, so it accepts only Ed25519 keys and passwords. Logins pass on a PC, and hostapd accepts the box's settings there |
 | Can the stock `carplay` program run beside `custom_ui`? | It's the likeliest way to get CarPlay. See [section 13](#what-carplay-would-need) |
 | What is on `/dev/ttyS2`? | Stock software talks to something there at 4800 baud |
 | What corrupted the SD card in July 2026? | Until it's known, treat unidentified pins as unsafe |

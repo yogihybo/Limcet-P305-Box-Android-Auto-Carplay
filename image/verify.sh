@@ -49,7 +49,7 @@ echo "Root filesystem"
 mkdir "$W/r"; debugfs -R "rdump / $W/r" "$W/p2" >/dev/null 2>&1
 R="$W/r"
 sed 's/^/        /' "$R/etc/prado-release"
-for f in usr/bin/custom_ui usr/bin/androidauto-sidecar usr/bin/rtk_hciattach usr/bin/hci-updown usr/sbin/bluetoothd usr/sbin/sshd usr/bin/ssh-keygen usr/bin/e2fsck etc/rc.d/rcS etc/wifi_ap.sh; do
+for f in usr/bin/custom_ui usr/bin/androidauto-sidecar usr/bin/video-decoder usr/bin/rtk_hciattach usr/bin/hci-updown usr/sbin/bluetoothd usr/sbin/sshd usr/libexec/sshd-session usr/libexec/sshd-auth usr/bin/ssh-keygen usr/bin/e2fsck etc/rc.d/rcS etc/wifi_ap.sh; do
     if [[ -x "$R/$f" ]]; then ok "$f"; else bad "$f missing or not executable"; fi
 done
 val="$(sed -n "s/^ssid=//p" "$R/etc/hostapd/hostapd-custom_ui.conf")"
@@ -58,6 +58,8 @@ check "no Wi-Fi password in the access point's settings" sh -c '! grep -qE "^(wp
 check "Android Auto program makes the Wi-Fi password" sh -c 'strings "$1" | grep -qxF -- "--wifi-password" && ! strings "$1" | grep -qxF 88888888' _ "$R/usr/bin/androidauto-sidecar"
 check "wifi_ap.sh parses" sh -n "$R/etc/wifi_ap.sh"
 check "Android Auto program uses OpenSSL 3, not 1.1" sh -c 'strings "$1" | grep -q "^OpenSSL 3\." && ! strings "$1" | grep -q "^OpenSSL 1\."' _ "$R/usr/bin/androidauto-sidecar"
+check "only video-decoder uses libmfc.so" sh -c 'test "$(grep -rlF libmfc.so "$1/usr/bin" "$1/usr/sbin" "$1/usr/lib" --exclude=libmfc.so)" = "$1/usr/bin/video-decoder"' _ "$R"
+check "no OpenSSL 1.1 in the image" sh -c '! grep -rlE "OpenSSL 1\.[01]\." "$1/usr" "$1/lib"' _ "$R"
 check "rcS parses" sh -n "$R/etc/rc.d/rcS"
 check "root has a password" grep -qE '^root:\$6\$' "$R/etc/shadow"
 own="$(debugfs -R 'stat /usr/bin/custom_ui' "$W/p2" 2>/dev/null | grep -oE 'User: +[0-9]+ +Group: +[0-9]+' | tr -s ' ')"

@@ -11,7 +11,8 @@ as it is now.
 | `bluetoothd` (BlueZ 5.66) | Runs Bluetooth |
 | `bt-agent` | Accepts pairing requests. Started by `custom_ui` |
 | `custom_ui` | Offers the Android Auto Bluetooth service, manages paired phones, passes the connection on |
-| `androidauto-sidecar` | Wi-Fi, encryption, video, sound and input for the Android Auto session |
+| `androidauto-sidecar` | Wi-Fi, encryption, sound and input for the Android Auto session |
+| `video-decoder` | Decodes the phone's video and puts it on the screen. Started by the sidecar for each video stream |
 | `hostapd`, `udhcpd` | The access point and its addresses. Started by the sidecar through `/etc/wifi_ap.sh` |
 
 ## Life of a session

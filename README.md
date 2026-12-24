@@ -329,8 +329,8 @@ firmwares run on a bench board with the same chip, but neither has been flashed 
 This project's own code and documentation are licensed under the
 [GNU General Public License, version 3](LICENSE). You can use, change and share them. If you share a
 version, changed or not, you must do it under the same licence and make its source code available.
-There's no warranty. [One exception](EXCEPTIONS.md) allows the code to be combined with the vendor's
-video-decoder library.
+There's no warranty. [One exception](EXCEPTIONS.md) allows our `video-decoder` program to use the vendor's
+video library.
 
 **The licence doesn't cover other people's work in this repository:**
 

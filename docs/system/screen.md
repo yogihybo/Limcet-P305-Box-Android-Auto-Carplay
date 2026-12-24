@@ -8,7 +8,7 @@ to their own layer and never copy each other's pictures.
 | Layer | Device | Used by | Contents |
 |---|---|---|---|
 | OSD1 | `/dev/fb0` | `custom_ui` (LVGL, drawn by the CPU) | Menus. Made transparent to show what's beneath |
-| Video 2 | `/dev/fb4` | `androidauto-sidecar` | Android Auto, decoded by the Hantro hardware through `libmfc.so` |
+| Video 2 | `/dev/fb4` | `video-decoder` | Android Auto, decoded by the Hantro hardware through `libmfc.so` |
 | Video 2, the same layer | driven by the kernel | `/dev/dvr` | Aftermarket reversing camera, from the RN6752 decoder |
 
 Above all this, the **microcontroller** has a relay that switches the panel between our output and

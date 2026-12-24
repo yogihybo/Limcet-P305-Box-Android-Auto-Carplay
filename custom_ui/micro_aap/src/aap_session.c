@@ -1187,7 +1187,7 @@ aap_session_t *aap_session_create(int tcp_fd) {
     s->audio_media = aap_audio_sink_create("plug:softvol2", 48000, 2);
     s->audio_guidance = aap_audio_sink_create("plug:softvol1", 16000, 1);
     s->audio_system = aap_audio_sink_create("plug:softvol4", 16000, 1);
-    s->video_sink = aap_video_sink_create(800, 480);
+    s->video_sink = aap_video_sink_create();
     s->mic = aap_microphone_create("default");
 
     s->last_ping_time = monotonic_seconds();
@@ -1411,6 +1411,12 @@ static void flush_pending_key_up(aap_session_t *s) {
 
 void aap_session_tick(aap_session_t *s) {
     if (!s || (s->state != AAP_SESSION_STATE_RUNNING && s->state != AAP_SESSION_STATE_CHANNELS_OPENING)) return;
+
+    /* Without its decoder the session has no picture. End it, so the phone reconnects. */
+    if (aap_video_sink_failed(s->video_sink)) {
+        set_state(s, AAP_SESSION_STATE_ERROR, "Video decoder stopped");
+        return;
+    }
 
     if (s->pending_key_up && now_micros() >= s->pending_key_up_due_us) {
         flush_pending_key_up(s);

@@ -258,10 +258,11 @@ else
         cp -f "$CUSTOM_UI_DIR/build/androidauto-sidecar" "$DYN_OVERLAY_DIR/usr/bin/androidauto-sidecar"
     fi
     cp -f "$CUSTOM_UI_DIR/build/custom_ui" \
+          "$CUSTOM_UI_DIR/build/video-decoder" \
           "$CUSTOM_UI_DIR/build/hal.conf" "$CUSTOM_UI_DIR/build/default_settings.conf" \
           "$DYN_OVERLAY_DIR/usr/bin/"
     rsync -a "$CUSTOM_UI_DIR/build/alsa/" "$DYN_OVERLAY_DIR/usr/bin/alsa/"
-    chmod +x "$DYN_OVERLAY_DIR/usr/bin/custom_ui" "$DYN_OVERLAY_DIR/usr/bin/androidauto-sidecar"
+    chmod +x "$DYN_OVERLAY_DIR/usr/bin/custom_ui" "$DYN_OVERLAY_DIR/usr/bin/androidauto-sidecar" "$DYN_OVERLAY_DIR/usr/bin/video-decoder"
     end_step
 fi
 
@@ -542,7 +543,7 @@ else
         echo
         echo "sha256 of the main components:"
         (cd "$MNT1" && sha256sum zImage ark1668_limcet_p305.dtb UBOOT.BIN)
-        (cd "$MNT2" && sha256sum usr/bin/custom_ui usr/bin/androidauto-sidecar "lib/modules/$KVER/galcore.ko")
+        (cd "$MNT2" && sha256sum usr/bin/custom_ui usr/bin/androidauto-sidecar usr/bin/video-decoder "lib/modules/$KVER/galcore.ko")
     } > "$DIST_DIR/$name.manifest.txt"
     rm -f "$IMAGE.xz"
     xz -T0 -6 -k "$IMAGE"

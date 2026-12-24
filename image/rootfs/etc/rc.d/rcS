@@ -37,8 +37,7 @@ done
 # Hardware watchdog -- same real fix, same values (project_watchdog_implemented).
 watchdog -t 5 -T 15 /dev/watchdog
 
-# Vendor libs (libmfc.so, real Hantro H.264 decode used by
-# androidauto-sidecar) hardcode /tmp/dev/ device paths that don't match
+# libmfc.so (the vendor's H.264 decoder, used by video-decoder) hardcodes /tmp/dev/ device paths that don't match
 # where mdev actually creates them -- same compat shims as the stock
 # rootfs, still needed here, unrelated to the static/dynamic migration.
 mkdir -p /tmp/dev
@@ -145,8 +144,7 @@ mount -o remount,ro / && echo "rootfs: remounted read-only (protected from power
 # key ships in the image. Kept on /data because the rootfs is read-only.
 # Runs in the background (getrandom() can block early in boot) and writes to
 # a temporary name first, so a power cut can't leave a half-written key.
-# Skipped if the image was built with its own keys (image/rootfs.local/).
-if [ ! -f /etc/ssh/ssh_host_rsa_key ] && [ ! -s /data/ssh/ssh_host_ed25519_key ]; then
+if [ ! -s /data/ssh/ssh_host_ed25519_key ]; then
 	(
 		mkdir -p /data/ssh && chmod 700 /data/ssh
 		rm -f /data/ssh/new_key /data/ssh/new_key.pub

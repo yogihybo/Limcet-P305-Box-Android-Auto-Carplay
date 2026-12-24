@@ -6,8 +6,7 @@ BUILDROOT_OUTPUT_DIR ?= $(ARKMICRO_DIR)/buildroot/output
 BUILDROOT_STAGING    ?= $(BUILDROOT_OUTPUT_DIR)/staging
 CROSS_COMPILE        ?= $(BUILDROOT_OUTPUT_DIR)/host/bin/arm-buildroot-linux-gnueabihf-
 
-# This program has its own OpenSSL 3.5, linked in statically. Buildroot's 1.1.1w, which
-# SSH and wpa_supplicant use, has a licence that conflicts with the GPL. `make setup` fetches it.
+# OpenSSL is linked in statically. Nothing else in the image uses it. `make setup` fetches it.
 OPENSSL_VERSION := 3.5.10
 OPENSSL_SRC     ?= $(abspath $(CURDIR)/../../build/openssl-$(OPENSSL_VERSION))
 OPENSSL_BUILD   := $(abspath $(CURDIR)/../../build/openssl-$(OPENSSL_VERSION)-arm)
@@ -31,6 +30,8 @@ CFLAGS  := -std=gnu11 -Wall -Wextra -Os \
 
 LDFLAGS := -s -Wl,--gc-sections -Wl,--as-needed -L$(BUILDROOT_STAGING)/usr/lib
 LIBS    := $(OPENSSL_LIBS) -lasound -lpthread -ldl -lrt -lm
+
+# This program must never load libmfc.so, a closed library: ../video_decoder/ does that.
 
 BUILD_DIR := build
 
@@ -66,6 +67,7 @@ $(OPENSSL_BUILD)/.done:
 	@touch $@
 
 $(BUILD_DIR)/src/aap_cryptor.o: $(OPENSSL_BUILD)/.done
+$(BUILD_DIR)/src/aap_video.o: ../video_decoder/video_protocol.h include/aap_video.h
 
 $(BUILD_DIR)/src/%.o: src/%.c
 	@mkdir -p $(dir $@)

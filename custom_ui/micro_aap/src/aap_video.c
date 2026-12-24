@@ -1,120 +1,33 @@
+/* Sends the phone's video to video-decoder, a separate program. See ../video_decoder/. */
 #include "aap_video.h"
+#include "../../video_decoder/video_protocol.h"
 
+#include <errno.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <fcntl.h>
+#include <sys/socket.h>
+#include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
-#include <sys/ioctl.h>
-#include <sys/mman.h>
-#include <dlfcn.h>
 
-#define MEMALLOC_IOCXGETBUFFER  0xc0046b01
-#define MEMALLOC_IOCXFREEBUFFER 0x40046b02
-#define ARK_IO_INIT_FB_DISPLAY  0x403c4f27
-#define ARK_IO_SET_FB_ADDR      0x40104f2a
-#define ARK_DISPLAY_IOC_SHOW    0x8004a009
-#define ARK_DISPLAY_IOC_HIDE    0x8004a00a
-
-#define STREAM_BUF_SIZE (1024 * 1024)
-
-typedef struct {
-    uint32_t busAddress;
-    uint32_t size;
-} MemallocParams;
-
-typedef struct {
-    uint32_t pStream;
-    uint32_t streamBusAddress;
-    uint32_t dataLen;
-    uint32_t picId;
-} H264DecInput;
-
-typedef struct {
-    uint32_t pStrmCurrPos;
-    uint32_t strmCurrBusAddress;
-    uint32_t dataLeft;
-    uint8_t  pad[64];
-} H264DecOutput;
-
-typedef struct {
-    uint32_t picWidth;
-    uint32_t picHeight;
-    uint32_t cropLeftOffset;
-    uint32_t cropOutWidth;
-    uint32_t cropTopOffset;
-    uint32_t cropOutHeight;
-    const uint32_t *pOutputPicture;
-    uint32_t outputPictureBusAddress;
-    uint32_t picId;
-    uint32_t picCodingType;
-    uint32_t isIdrPicture;
-    uint32_t nbrOfErrMBs;
-    uint32_t interlaced;
-    uint32_t fieldPicture;
-    uint32_t topField;
-    uint32_t viewId;
-    uint32_t outputFormat; /* 0=raster scan, 1=8x4 tiled */
-} H264DecPicture;
-
-struct ark_disp_update_window {
-    uint32_t win_x;
-    uint32_t win_y;
-    uint32_t win_width;
-    uint32_t win_height;
-    uint32_t width;
-    uint32_t height;
-    uint32_t format;
-    uint32_t rgb_order;
-    uint32_t yuyv_order;
-    uint32_t out_x;
-    uint32_t out_y;
-    uint32_t out_width;
-    uint32_t out_height;
-    uint32_t interlace_out;
-    uint32_t show_tv;
-};
-
-struct ark_disp_addr {
-    uint32_t y;
-    uint32_t cb_cr;
-    uint32_t reserved0;
-    uint32_t reserved1;
-};
+#define DECODER_NAME       "video-decoder"
+#define DECODER_TIMEOUT_MS 3000
+#define DECODER_EXIT_MS    500
 
 struct aap_video_sink {
-    uint32_t width;
-    uint32_t height;
-    bool is_visible;
-    bool is_configured;
-
-    void *hantro_lib;
-    void *hantro_dec;
-    int (*h264_init)(void **dec_inst, uint32_t arg1, uint32_t arg2, uint32_t arg3);
-    int (*h264_decode)(void *dec_inst, const H264DecInput *input, H264DecOutput *output);
-    int (*h264_next_picture)(void *dec_inst, H264DecPicture *picture, uint32_t end_of_stream);
-    void (*h264_release)(void *dec_inst);
-
-    int memalloc_fd;
-    uint32_t stream_bus_addr;
-    uint8_t *stream_vir_addr;
-
-    int fb4_fd;
-    int ark_disp_fd;
-    uint32_t pic_id;
+    pid_t pid; /* 0 when the decoder isn't running */
+    int fd;
+    bool visible;
+    bool failed;
 };
 
-aap_video_sink_t *aap_video_sink_create(uint32_t width, uint32_t height) {
-    aap_video_sink_t *sink = (aap_video_sink_t *)calloc(1, sizeof(aap_video_sink_t));
+aap_video_sink_t *aap_video_sink_create(void) {
+    aap_video_sink_t *sink = calloc(1, sizeof(*sink));
     if (!sink) return NULL;
-
-    sink->width = width ? width : 800;
-    sink->height = height ? height : 480;
-    sink->memalloc_fd = -1;
-    sink->fb4_fd = -1;
-    sink->ark_disp_fd = -1;
-    sink->is_visible = true;
-
+    sink->fd = -1;
+    sink->visible = true;
     return sink;
 }
 
@@ -124,186 +37,125 @@ void aap_video_sink_destroy(aap_video_sink_t *sink) {
     free(sink);
 }
 
-bool aap_video_sink_open(aap_video_sink_t *sink) {
-    if (!sink) return false;
+/* Closing the socket tells the decoder to clean up and exit. It's killed only if it doesn't. */
+void aap_video_sink_close(aap_video_sink_t *sink) {
+    if (!sink || !sink->pid) return;
+    close(sink->fd);
+    sink->fd = -1;
 
-    sink->hantro_lib = dlopen("/usr/lib/libmfc.so", RTLD_NOW);
-    if (!sink->hantro_lib) {
-        fprintf(stderr, "[AA] dlopen(/usr/lib/libmfc.so) failed: %s\n", dlerror());
-        return false;
+    for (int waited = 0; ; waited += 10) {
+        pid_t r = waitpid(sink->pid, NULL, WNOHANG);
+        if (r == sink->pid || (r < 0 && errno != EINTR)) break;
+        if (waited == DECODER_EXIT_MS) {
+            printf("[AA] video-decoder didn't stop, killing it\n");
+            kill(sink->pid, SIGKILL);
+        }
+        /* A program stuck in the kernel can't be killed. Don't hang with it. */
+        if (waited >= 2 * DECODER_EXIT_MS) break;
+        nanosleep(&(struct timespec){.tv_nsec = 10 * 1000 * 1000}, NULL);
     }
+    sink->pid = 0;
+}
 
-    sink->h264_init = dlsym(sink->hantro_lib, "H264DecInit");
-    sink->h264_decode = dlsym(sink->hantro_lib, "H264DecDecode");
-    sink->h264_next_picture = dlsym(sink->hantro_lib, "H264DecNextPicture");
-    sink->h264_release = dlsym(sink->hantro_lib, "H264DecRelease");
+static bool fail(aap_video_sink_t *sink, const char *what) {
+    printf("[AA] video-decoder: %s\n", what);
+    aap_video_sink_close(sink);
+    sink->failed = true;
+    return false;
+}
 
-    if (!sink->h264_init || !sink->h264_decode || !sink->h264_next_picture || !sink->h264_release) {
-        fprintf(stderr, "[AA] dlsym failed for Hantro functions\n");
-        return false;
+static bool send_all(int fd, const void *buf, size_t len) {
+    const uint8_t *p = buf;
+    while (len > 0) {
+        ssize_t n = send(fd, p, len, MSG_NOSIGNAL);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) return false; /* closed, or SO_SNDTIMEO passed */
+        p += n;
+        len -= (size_t)n;
     }
-
-    /* Match original tested H264DecInit arguments (all zeros) to avoid dark overlay */
-    int ret = sink->h264_init(&sink->hantro_dec, 0, 0, 0);
-    if (ret != 0) {
-        fprintf(stderr, "[AA] H264DecInit failed with %d\n", ret);
-        return false;
-    }
-
-    /* Open memalloc with O_SYNC for cache coherency */
-    sink->memalloc_fd = open("/tmp/dev/memalloc", O_RDWR | O_SYNC);
-    if (sink->memalloc_fd < 0) {
-        sink->memalloc_fd = open("/dev/memalloc", O_RDWR | O_SYNC);
-    }
-    if (sink->memalloc_fd < 0) {
-        fprintf(stderr, "[AA] open memalloc failed\n");
-        return false;
-    }
-
-    MemallocParams params = {0, STREAM_BUF_SIZE};
-    if (ioctl(sink->memalloc_fd, MEMALLOC_IOCXGETBUFFER, &params) != 0) {
-        fprintf(stderr, "[AA] ioctl MEMALLOC_IOCXGETBUFFER failed\n");
-        return false;
-    }
-
-    sink->stream_bus_addr = params.busAddress;
-    sink->stream_vir_addr = (uint8_t *)mmap(NULL, STREAM_BUF_SIZE, PROT_READ | PROT_WRITE,
-                                            MAP_SHARED, sink->memalloc_fd, (off_t)params.busAddress);
-    if (sink->stream_vir_addr == MAP_FAILED) {
-        fprintf(stderr, "[AA] mmap stream buffer failed\n");
-        return false;
-    }
-
-    sink->fb4_fd = open("/dev/fb4", O_RDWR);
-    sink->ark_disp_fd = open("/dev/ark_display", O_RDWR);
-
-    printf("[AA] Hantro H.264 hardware decoder initialized (800x480)\n");
     return true;
 }
 
-#define ARKFB_SHOW_WINDOW_REAL 0x4f2b
-#define ARKFB_HIDE_WINDOW_REAL 0x4f2c
-
-void aap_video_sink_close(aap_video_sink_t *sink) {
-    if (!sink) return;
-
-    if (sink->stream_vir_addr && sink->stream_vir_addr != MAP_FAILED) {
-        munmap(sink->stream_vir_addr, STREAM_BUF_SIZE);
-        sink->stream_vir_addr = NULL;
-    }
-    if (sink->memalloc_fd >= 0) {
-        if (sink->stream_bus_addr) {
-            MemallocParams params = {sink->stream_bus_addr, STREAM_BUF_SIZE};
-            ioctl(sink->memalloc_fd, MEMALLOC_IOCXFREEBUFFER, &params);
-        }
-        close(sink->memalloc_fd);
-        sink->memalloc_fd = -1;
-    }
-
-    if (sink->hantro_dec && sink->h264_release) {
-        sink->h264_release(sink->hantro_dec);
-        sink->hantro_dec = NULL;
-    }
-    if (sink->hantro_lib) {
-        dlclose(sink->hantro_lib);
-        sink->hantro_lib = NULL;
-    }
-    if (sink->fb4_fd >= 0) {
-        ioctl(sink->fb4_fd, ARKFB_HIDE_WINDOW_REAL, 0);
-        close(sink->fb4_fd);
-        sink->fb4_fd = -1;
-    }
-    if (sink->ark_disp_fd >= 0) {
-        close(sink->ark_disp_fd);
-        sink->ark_disp_fd = -1;
-    }
+static bool send_msg(aap_video_sink_t *sink, uint32_t type, const void *data, size_t len) {
+    struct video_msg msg = {.type = type, .size = (uint32_t)len};
+    return send_all(sink->fd, &msg, sizeof(msg)) && (len == 0 || send_all(sink->fd, data, len));
 }
 
-static void configure_video_layer(aap_video_sink_t *sink, uint32_t width, uint32_t height) {
-    if (sink->fb4_fd < 0 || sink->is_configured) return;
-
-    struct ark_disp_update_window win;
-    memset(&win, 0, sizeof(win));
-    win.win_x = 0;
-    win.win_y = 0;
-    win.win_width = width;
-    win.win_height = height;
-    win.width = (width + 15) & ~15;
-    win.height = (height + 15) & ~15;
-    win.format = 0x11; /* YUV420 semi-planar */
-    win.rgb_order = 0;
-    win.yuyv_order = 0;
-    win.out_x = 0;
-    win.out_y = 0;
-    win.out_width = width;
-    win.out_height = height;
-    win.interlace_out = 0;
-    win.show_tv = 0;
-
-    ioctl(sink->fb4_fd, ARK_IO_INIT_FB_DISPLAY, &win);
-    ioctl(sink->fb4_fd, ARKFB_SHOW_WINDOW_REAL, 0);
-    sink->is_configured = true;
-    printf("[AA] fb4 configured and shown (%ux%u)\n", width, height);
+/* Returns the decoder's answer, or -1 if it stopped or took too long. */
+static int wait_reply(int fd) {
+    uint8_t result;
+    ssize_t n;
+    do n = recv(fd, &result, 1, 0); while (n < 0 && errno == EINTR); /* SO_RCVTIMEO applies */
+    return n == 1 ? result : -1;
 }
 
-bool aap_video_sink_decode(aap_video_sink_t *sink, const uint8_t *nalu_data, size_t nalu_len) {
-    if (!sink || !sink->hantro_dec || !nalu_data || nalu_len == 0) return false;
-    if (nalu_len > STREAM_BUF_SIZE) nalu_len = STREAM_BUF_SIZE;
+bool aap_video_sink_open(aap_video_sink_t *sink) {
+    if (!sink) return false;
+    /* The phone starts video again each time the user returns to Android Auto. */
+    aap_video_sink_close(sink);
+    sink->failed = false;
 
-    memcpy(sink->stream_vir_addr, nalu_data, nalu_len);
-    msync(sink->stream_vir_addr, nalu_len, MS_SYNC);
+    /* The decoder is installed next to this program. */
+    char path[256];
+    ssize_t n = readlink("/proc/self/exe", path, sizeof(path) - sizeof(DECODER_NAME));
+    if (n <= 0) return false;
+    path[n] = '\0';
+    char *slash = strrchr(path, '/');
+    if (!slash) return false;
+    strcpy(slash + 1, DECODER_NAME);
 
-    H264DecInput in;
-    H264DecOutput out;
-    memset(&in, 0, sizeof(in));
-    memset(&out, 0, sizeof(out));
+    int fds[2];
+    if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, fds) != 0) return false;
+    long max_fd = sysconf(_SC_OPEN_MAX);
+    if (max_fd < 0 || max_fd > 4096) max_fd = 4096;
 
-    in.pStream = (uint32_t)sink->stream_vir_addr;
-    in.streamBusAddress = sink->stream_bus_addr;
-    in.dataLen = (uint32_t)nalu_len;
-    in.picId = ++sink->pic_id;
-
-    int ret = sink->h264_decode(sink->hantro_dec, &in, &out);
-    while (ret >= 0 && out.dataLeft > 0) {
-        in.pStream = out.pStrmCurrPos;
-        in.streamBusAddress = out.strmCurrBusAddress;
-        in.dataLen = out.dataLeft;
-        ret = sink->h264_decode(sink->hantro_dec, &in, &out);
+    pid_t pid = fork();
+    if (pid == 0) {
+        dup2(fds[1], STDIN_FILENO);
+        /* Don't keep the phone's connection or the command socket open. */
+        for (int fd = STDERR_FILENO + 1; fd < max_fd; fd++) close(fd);
+        execl(path, DECODER_NAME, (char *)NULL);
+        _exit(127);
     }
-
-    if (ret < 0) {
+    close(fds[1]);
+    if (pid < 0) {
+        close(fds[0]);
         return false;
     }
+    sink->pid = pid;
+    sink->fd = fds[0];
 
-    H264DecPicture pic;
-    memset(&pic, 0, sizeof(pic));
-    bool rendered = false;
+    struct timeval timeout = {.tv_sec = DECODER_TIMEOUT_MS / 1000};
+    setsockopt(sink->fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+    setsockopt(sink->fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
 
-    while (sink->h264_next_picture(sink->hantro_dec, &pic, 0) == 2 /* kH264DecPicRdy */) {
-        if (!sink->is_configured || pic.picWidth != sink->width || pic.picHeight != sink->height) {
-            configure_video_layer(sink, pic.picWidth, pic.picHeight);
-            sink->width = pic.picWidth;
-            sink->height = pic.picHeight;
-        }
-
-        if (sink->fb4_fd >= 0 && sink->is_visible && pic.outputFormat == 0) {
-            struct ark_disp_addr addr;
-            addr.y = pic.outputPictureBusAddress;
-            addr.cb_cr = pic.outputPictureBusAddress + (pic.picWidth * pic.picHeight);
-            addr.reserved0 = 0;
-            addr.reserved1 = 0;
-            ioctl(sink->fb4_fd, ARK_IO_SET_FB_ADDR, &addr);
-            rendered = true;
-        }
+    if (wait_reply(sink->fd) != VIDEO_OK) {
+        printf("[AA] video-decoder couldn't start: there will be no picture\n");
+        aap_video_sink_close(sink);
+        return false;
     }
+    if (!sink->visible && !send_msg(sink, VIDEO_MSG_HIDE, NULL, 0)) return fail(sink, "stopped");
+    return true;
+}
 
-    return rendered;
+bool aap_video_sink_decode(aap_video_sink_t *sink, const uint8_t *data, size_t len) {
+    if (!sink || !sink->pid || !data || len == 0) return false;
+    if (len > VIDEO_MAX_CHUNK) len = VIDEO_MAX_CHUNK;
+
+    /* Wait for each piece, so the phone never gets ahead of the decoder. */
+    int result = send_msg(sink, VIDEO_MSG_H264, data, len) ? wait_reply(sink->fd) : -1;
+    if (result < 0) return fail(sink, "stopped or took too long");
+    return result == VIDEO_SHOWN;
 }
 
 void aap_video_sink_set_visible(aap_video_sink_t *sink, bool visible) {
     if (!sink) return;
-    sink->is_visible = visible;
-    if (sink->fb4_fd >= 0) {
-        ioctl(sink->fb4_fd, visible ? ARKFB_SHOW_WINDOW_REAL : ARKFB_HIDE_WINDOW_REAL, 0);
+    sink->visible = visible;
+    if (sink->pid && !send_msg(sink, visible ? VIDEO_MSG_SHOW : VIDEO_MSG_HIDE, NULL, 0)) {
+        fail(sink, "stopped");
     }
+}
+
+bool aap_video_sink_failed(const aap_video_sink_t *sink) {
+    return sink && sink->failed;
 }

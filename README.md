@@ -17,22 +17,65 @@ Auto, running from an SD card.
 
 ## Install it
 
-You need an SD card of 2 GB or more. Nothing needs soldering.
+**You need:** a Limcet P305 or P306 box, an SD card of 2 GB or more, a computer with a card reader, and
+an Android phone. Nothing needs soldering.
 
-1. Get the image. The first release isn't out yet, so for now [build it](#building-it).
-2. Write it to the card with balenaEtcher or Raspberry Pi Imager.
-3. Turn the ignition off, put the card in the box, and turn the ignition on.
-4. Pair your phone with **Prado CustomUI** over Bluetooth.
+> [!WARNING]
+> Writing the image erases everything on the card. Check that you've picked the card and not another
+> drive.
 
-To go back to stock, turn the ignition off and take the card out.
+### 1. Get the image
 
-**Prefer a USB stick?** You still need an SD card in the box. The factory loader only reads the SD slot,
-so the card has to hold the bootloader (U-Boot, the file `UBOOT.BIN`), and the stick holds the rest.
-Without the card, the stock firmware starts. See
-[Running from a USB stick](docs/guide/INSTALL.md#running-from-a-usb-stick) for which files to copy.
+The first release isn't out yet, so for now [build it yourself](#building-it). Once it's out, download
+the file ending in `.img.xz` from the
+[Releases page](https://github.com/yogihybo/Limcet-P305-Box-Android-Auto-Carplay/releases).
 
-[Installation](docs/guide/INSTALL.md) has the details, including SSH, logs, and what to do if it
-doesn't start.
+### 2. Write it to the SD card
+
+Open the file in [balenaEtcher](https://etcher.balena.io/), choose the card, and write it. You don't
+need to unpack it first. Copying the file onto the card doesn't work.
+
+### 3. Start the box
+
+1. Turn the ignition off and wait for the box to power down.
+2. Put the card in the box's SD slot.
+3. Turn the ignition on. You'll see a boot logo, then the new interface.
+
+If you see the factory screen instead, **hold the HOME button** for about two seconds. That switches
+between the factory screen and the box at any time.
+
+### 4. Connect your phone
+
+1. On the phone, open the Bluetooth settings and pair with **Prado CustomUI**.
+2. Accept the Android Auto prompts. The phone moves to Wi-Fi by itself, and Android Auto opens.
+
+### 5. Check the reversing camera
+
+While parked, with your foot on the brake, select reverse and make sure the camera picture appears.
+The box is set up for the factory camera, so there's nothing to change.
+
+### Going back to stock
+
+Turn the ignition off, take the card out, and turn the ignition on. Nothing in the box has changed.
+
+### If something goes wrong
+
+| What you see | Try this |
+|---|---|
+| The stock Limcet interface | The box didn't start from the card. Reseat it, or write it again |
+| Nothing at all | Take the card out and check that stock still starts. Then try another card |
+| The phone can't find the box | Turn the ignition off and on, then search again |
+| It pairs, but Android Auto doesn't open | Check that Wi-Fi is on, then forget the box on the phone and pair again |
+
+[Installation](docs/guide/INSTALL.md) covers the rest: writing the card from the Linux command line,
+updating, SSH and logs.
+
+### Using a USB stick instead
+
+You still need an SD card in the box. The factory loader only reads the SD slot, so the card has to
+hold the bootloader (U-Boot, the file `UBOOT.BIN`), and the stick holds the rest. Without the card, the
+stock firmware starts. See [Running from a USB stick](docs/guide/INSTALL.md#running-from-a-usb-stick)
+for which files to copy.
 
 ## What works
 

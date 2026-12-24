@@ -27,6 +27,11 @@ Use an SD card. A USB stick doesn't work by itself; see [Running from a USB stic
 2. Put the card in the box and turn the ignition on.
 3. The interface appears after the boot logo.
 
+Hold the car's HOME button for about two seconds to switch between the factory screen and the box.
+
+The box is set up for the factory reversing camera. While parked, with your foot on the brake, select
+reverse and check that the picture appears before you rely on it.
+
 ## 3. Connect a phone
 
 1. Pair the phone with **Prado CustomUI** over Bluetooth.

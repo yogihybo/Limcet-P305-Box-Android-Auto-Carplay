@@ -43,16 +43,16 @@ reverse and check that the picture appears before you rely on it.
 
 Bluetooth starts by itself. Turn on Bluetooth and Wi-Fi on the phone, then:
 
-1. Choose **Prado CustomUI** in the phone's Bluetooth settings. The box accepts the pairing by itself.
+1. Choose **Limcet Auto** in the phone's Bluetooth settings. The box accepts the pairing by itself.
 2. Accept any prompts on the phone. The box sends it the Wi-Fi details over Bluetooth, the phone joins,
    and Android Auto fills the screen, hiding the box's own menus.
 
 At later starts, the box reconnects to a paired phone by itself.
 
-The Wi-Fi network is `custom_ui_wifi`, password `88888888`. The password is the same on every box,
+The Wi-Fi network is `Limcet Auto`, password `88888888`. The password is the same on every box,
 so anyone in range can join it. Changing it means building your own image: it's set in
 `image/rootfs/etc/hostapd/hostapd-custom_ui.conf` and again in
-`custom_ui/micro_aap/src/main.c`, and the two must match.
+`custom_ui/micro_aap/include/aap_wifi_setup.h`, and the two must match.
 
 CarPlay isn't available in this interface. Remove the card to use it on the stock firmware.
 
@@ -106,7 +106,7 @@ Write the new image to the card. This erases the card, including settings and Bl
 ## SSH access
 
 SSH is off by default. Turn it on under **Settings → System & About → SSH Access**, join
-`custom_ui_wifi`, and connect:
+`Limcet Auto`, and connect:
 
 ```sh
 ssh root@192.168.43.1      # password: root

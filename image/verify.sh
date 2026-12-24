@@ -52,6 +52,10 @@ sed 's/^/        /' "$R/etc/prado-release"
 for f in usr/bin/custom_ui usr/bin/androidauto-sidecar usr/bin/rtk_hciattach usr/bin/hci-updown usr/sbin/bluetoothd usr/sbin/sshd usr/bin/ssh-keygen usr/bin/e2fsck etc/rc.d/rcS etc/wifi_ap.sh; do
     if [[ -x "$R/$f" ]]; then ok "$f"; else bad "$f missing or not executable"; fi
 done
+for key in ssid wpa_passphrase; do
+    val="$(sed -n "s/^$key=//p" "$R/etc/hostapd/hostapd-custom_ui.conf")"
+    check "Android Auto program uses the access point's $key" sh -c 'test -n "$1" && strings -n 4 "$2" | grep -qxF "$1"' _ "$val" "$R/usr/bin/androidauto-sidecar"
+done
 check "rcS parses" sh -n "$R/etc/rc.d/rcS"
 check "root has a password" grep -qE '^root:\$6\$' "$R/etc/shadow"
 own="$(debugfs -R 'stat /usr/bin/custom_ui' "$W/p2" 2>/dev/null | grep -oE 'User: +[0-9]+ +Group: +[0-9]+' | tr -s ' ')"

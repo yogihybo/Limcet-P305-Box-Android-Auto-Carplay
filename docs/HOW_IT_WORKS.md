@@ -134,7 +134,7 @@ Most confusing faults come from changing one side of these and not the other.
 
 | What | Defined in | Must match |
 |---|---|---|
-| Wi-Fi name and password | `/etc/hostapd/hostapd-custom_ui.conf` | the values written into `micro_aap/src/main.c`. The copies in `hal.conf` are **not used** |
+| Wi-Fi name and password | `/etc/hostapd/hostapd-custom_ui.conf` | `AAP_WIFI_AP_*` in `micro_aap/include/aap_wifi_setup.h`. The copies in `hal.conf` are **not used** |
 | Box address `192.168.43.1`, port `5277` | `etc/wifi_ap.sh`, `micro_aap/src/main.c` | each other |
 | Sidecar commands | `hal/androidauto_client.cpp` | `process_single_command()` in `micro_aap/src/main.c` |
 | MCU messages | the car's MCU firmware | `hal/mcu_input.cpp`; see the [command reference](mcu/MCU_COMMAND_REFERENCE.md) |

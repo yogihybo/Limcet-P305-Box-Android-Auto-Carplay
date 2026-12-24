@@ -10,10 +10,10 @@
 # explicit request, deliberately separated so the two never share
 # state or risk phone-side cached-credential mixups between two
 # different real APs advertising identical SSID/password: own config
-# file (hostapd-custom_ui.conf) and own SSID (custom_ui_wifi) now.
+# file (hostapd-custom_ui.conf) and own SSID (Limcet Auto) now.
 # MsnCoreApp's own AP keeps working entirely on its own, untouched by
 # anything in this file.
-# SSID: custom_ui_wifi  Password: 88888888  IP: 192.168.43.1
+# SSID: Limcet Auto  Password: 88888888  IP: 192.168.43.1
 
 # hostapd needs /dev/urandom for WPA key generation
 [ -e /dev/random.orig ] || mv /dev/random /dev/random.orig

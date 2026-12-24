@@ -1,4 +1,5 @@
 #include "aap_session.h"
+#include "aap_wifi_setup.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -396,7 +397,7 @@ static void handle_control_message(aap_session_t *s, uint16_t msg_id, const uint
                 aap_protobuf_service_control_message_ServiceDiscoveryResponse_init_default;
 
             resp.has_make = true;
-            strncpy(resp.make, "custom_ui", sizeof(resp.make) - 1);
+            strncpy(resp.make, AAP_HEAD_UNIT_NAME, sizeof(resp.make) - 1);
             resp.has_model = true;
             strncpy(resp.model, "prado-firmware-reconstruction", sizeof(resp.model) - 1);
             resp.has_year = true;
@@ -404,7 +405,7 @@ static void handle_control_message(aap_session_t *s, uint16_t msg_id, const uint
             resp.has_vehicle_id = true;
             strncpy(resp.vehicle_id, "prado-custom-ui-001", sizeof(resp.vehicle_id) - 1);
             resp.has_head_unit_make = true;
-            strncpy(resp.head_unit_make, "custom_ui", sizeof(resp.head_unit_make) - 1);
+            strncpy(resp.head_unit_make, AAP_HEAD_UNIT_NAME, sizeof(resp.head_unit_make) - 1);
             resp.has_head_unit_model = true;
             strncpy(resp.head_unit_model, "prado-firmware-reconstruction", sizeof(resp.head_unit_model) - 1);
             resp.has_head_unit_software_build = true;
@@ -413,7 +414,7 @@ static void handle_control_message(aap_session_t *s, uint16_t msg_id, const uint
             strncpy(resp.head_unit_software_version, "1.0", sizeof(resp.head_unit_software_version) - 1);
 
             resp.has_display_name = true;
-            strncpy(resp.display_name, "custom_ui", sizeof(resp.display_name) - 1);
+            strncpy(resp.display_name, AAP_HEAD_UNIT_NAME, sizeof(resp.display_name) - 1);
             resp.has_driver_position = true;
             resp.driver_position = aap_protobuf_service_control_message_DriverPosition_DRIVER_POSITION_LEFT;
             resp.has_probe_for_support = true;
@@ -421,11 +422,11 @@ static void handle_control_message(aap_session_t *s, uint16_t msg_id, const uint
 
             resp.has_headunit_info = true;
             resp.headunit_info.has_make = true;
-            strncpy(resp.headunit_info.make, "custom_ui", sizeof(resp.headunit_info.make) - 1);
+            strncpy(resp.headunit_info.make, AAP_HEAD_UNIT_NAME, sizeof(resp.headunit_info.make) - 1);
             resp.headunit_info.has_model = true;
             strncpy(resp.headunit_info.model, "prado-firmware-reconstruction", sizeof(resp.headunit_info.model) - 1);
             resp.headunit_info.has_head_unit_make = true;
-            strncpy(resp.headunit_info.head_unit_make, "custom_ui", sizeof(resp.headunit_info.head_unit_make) - 1);
+            strncpy(resp.headunit_info.head_unit_make, AAP_HEAD_UNIT_NAME, sizeof(resp.headunit_info.head_unit_make) - 1);
             resp.headunit_info.has_head_unit_model = true;
             strncpy(resp.headunit_info.head_unit_model, "prado-firmware-reconstruction", sizeof(resp.headunit_info.head_unit_model) - 1);
 

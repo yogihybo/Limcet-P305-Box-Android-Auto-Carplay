@@ -92,7 +92,7 @@ static void replace_active_rfcomm_fd(int new_fd) {
  * session that ends (phone hangs up, backgrounds badly, a transient
  * WiFi/BT glitch, etc.) used to leave the WiFi AP itself running
  * indefinitely. The phone's own WiFi client then stays associated to
- * custom_ui_wifi with nothing on the other end -- from the phone's own
+ * Limcet Auto with nothing on the other end -- from the phone's own
  * point of view it's still "connected" to a network, so pressing
  * Connect again on the head unit has nothing to actually force a retry
  * against (Android Auto's wireless flow doesn't automatically retry a
@@ -233,7 +233,7 @@ static void *wifi_setup_thread(void *arg) {
     aap_wifi_get_bssid(bssid, sizeof(bssid));
 
     bool ok = aap_wifi_setup_handshake(fd, "192.168.43.1", AAP_TCP_PORT,
-                                       "custom_ui_wifi", "88888888",
+                                       AAP_WIFI_AP_SSID, AAP_WIFI_AP_PASSWORD,
                                        bssid, 5 /* WPA2_PERSONAL */);
     if (!ok) {
         fprintf(stderr, "[AA] WPP handshake failed\n");

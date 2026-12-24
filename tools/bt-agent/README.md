@@ -6,7 +6,7 @@ Dedicated, standalone, fully statically-linked BlueZ 5.66 Agent daemon with `NoI
 
 Automotive head units require seamless Secure Simple Pairing (SSP) with phones without interactive PIN/passkey entry prompts. 
 
-When a phone discovers and pairs with `Prado CustomUI`:
+When a phone discovers and pairs with `Limcet Auto`:
 1. `bluetoothd` calls `RequestConfirmation` / `RequestAuthorization` / `AuthorizeService` on the registered D-Bus Agent.
 2. `bt-agent` receives the D-Bus method call on `/org/bluez/agent` and **immediately auto-approves** the pairing handshake.
 3. The phone's Bluetooth pairing dialog completes instantaneously with 100% success (no "incorrect PIN or passkey" error).

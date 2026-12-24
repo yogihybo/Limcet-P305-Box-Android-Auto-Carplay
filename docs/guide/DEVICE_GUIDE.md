@@ -431,7 +431,7 @@ ssh root@192.168.7.1
 ### SSH Access (`custom_ui` image)
 
 Covered in [INSTALL.md](INSTALL.md#ssh-access). It differs from the above: SSH is
-off by default, and the network is `custom_ui_wifi`.
+off by default, and the network is `Limcet Auto`.
 
 ### USB Networking
 

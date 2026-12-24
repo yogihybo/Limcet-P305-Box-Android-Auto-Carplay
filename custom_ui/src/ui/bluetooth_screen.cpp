@@ -472,7 +472,7 @@ lv_obj_t * create_bluetooth_screen() {
     lv_obj_set_style_text_font(name_lbl, &lv_font_roboto_14, 0);
     lv_obj_set_style_text_color(name_lbl, staging_ui::theme::text_secondary(), 0);
 
-    std::string current_name = core::default_store().get_string("DeviceName", "Prado CustomUI", "BlueTooth");
+    std::string current_name = core::default_store().get_string("DeviceName", "Limcet Auto", "BlueTooth");
     lv_obj_t * name_val = lv_label_create(name_box);
     lv_label_set_text(name_val, current_name.c_str());
     lv_obj_set_style_text_font(name_val, &lv_font_roboto_20, 0);

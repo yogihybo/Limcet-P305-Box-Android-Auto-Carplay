@@ -68,7 +68,7 @@ between the factory screen and the box at any time.
 
 Bluetooth starts by itself, and the box is visible to phones until one is paired.
 
-1. On the phone, turn on Bluetooth and Wi-Fi, and choose **Prado CustomUI** in the Bluetooth settings.
+1. On the phone, turn on Bluetooth and Wi-Fi, and choose **Limcet Auto** in the Bluetooth settings.
 2. The box accepts the pairing automatically. If the phone asks you to confirm, accept.
 3. Accept any Android Auto prompts on the phone.
 

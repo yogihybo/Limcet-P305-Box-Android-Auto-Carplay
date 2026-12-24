@@ -214,8 +214,8 @@ bool aap_wifi_setup_handshake(int rfcomm_fd, const char *ap_ip, uint16_t ap_port
         } else if (type == WPP_MSG_INFO_REQUEST) {
             printf("aap_wifi_setup: got WIFI_INFO_REQUEST (type 2), sending WIFI_INFO_RESPONSE (type 3)\n");
             aap_protobuf_aaw_WifiInfoResponse info_resp = aap_protobuf_aaw_WifiInfoResponse_init_default;
-            strncpy(info_resp.ssid, ssid ? ssid : "custom_ui_wifi", sizeof(info_resp.ssid) - 1);
-            strncpy(info_resp.password, password ? password : "88888888", sizeof(info_resp.password) - 1);
+            strncpy(info_resp.ssid, ssid ? ssid : AAP_WIFI_AP_SSID, sizeof(info_resp.ssid) - 1);
+            strncpy(info_resp.password, password ? password : AAP_WIFI_AP_PASSWORD, sizeof(info_resp.password) - 1);
             strncpy(info_resp.bssid, bssid ? bssid : "", sizeof(info_resp.bssid) - 1);
             info_resp.security_mode = (aap_protobuf_service_wifiprojection_message_WifiSecurityMode)security_mode;
 

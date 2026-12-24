@@ -58,18 +58,38 @@ CarPlay isn't available in this interface. Remove the card to use it on the stoc
 
 ## Running from a USB stick
 
-This is handy for development, because the stick is easier to swap than the card. The box's factory
-loader only reads the SD slot, so a card with the bootloader has to stay in.
+The box's factory loader reads only the microSD slot, so a card has to stay in to supply U-Boot. U-Boot
+can then start the system from a stick, which is easier to reach and swap than the card.
 
-1. Write the image to the USB stick, the same way as to a card.
-2. Format a microSD card as FAT32. Copy these files to it from the stick's first partition: `UBOOT.BIN`,
-   `arkdata.ini`, `reversingtrack.raw` and the `bootlogo*.raw` files.
-3. **Don't copy `uEnv.txt` or `zImage`.** The first tells the box to start from the card, and without
-   the second it falls back to stock when the stick isn't plugged in.
-4. Put in both and turn the ignition on.
+### Set it up
 
-Settings are kept on the stick. Earlier versions of this system started this way in testing, but it
-hasn't been tried with this image. The stick takes up the box's only USB port.
+1. Write the same image to the microSD card and to the USB stick.
+2. Open the card's first partition on a computer and **delete `uEnv.txt`**. That file tells U-Boot to
+   start from the card. Leave it on the stick, where it has no effect.
+3. With the ignition off, put the card in the slot and the stick in the USB port.
+4. Turn the ignition on. You should see **Loaded U-Boot**, then **Loading USB**.
+
+To update, write a new image to the stick. The card can stay as it is, unless the release notes say
+U-Boot has changed.
+
+### What U-Boot does
+
+1. It reads `uEnv.txt` from the card, if it's there, and does what it says. The normal image's file says
+   to start from the card.
+2. Without that file, it looks for a USB stick and loads the system from it.
+3. If there's no stick, or its files can't be loaded, it loads the system from the card.
+4. If that can't be loaded either, it starts the stock firmware.
+
+If the new system starts loading but doesn't finish, three times in a row without losing power, U-Boot
+goes straight to the stock firmware. It doesn't try the card in that case.
+
+### Good to know
+
+- **Plug the stick in before turning the ignition on, and leave it in.** The system runs from it.
+- **Settings and paired phones are kept separately** on the stick and the card. If you start from the
+  other one, you'll need to pair again.
+- **It uses the box's only USB port.** Wireless Android Auto doesn't need that port.
+- **Not yet tried with this image.** Earlier versions of the system started from a stick in testing.
 
 ## Going back to stock
 

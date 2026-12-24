@@ -76,7 +76,7 @@ The rest is automatic: over Bluetooth, the box gives the phone its Wi-Fi details
 Android Auto opens on the screen. You don't need to pick the Wi-Fi network yourself.
 
 Android Auto then fills the whole screen, and the box's own menus are hidden. To get back to the menus,
-use the exit icon in Android Auto's app list; a short press of **HOME** opens that list. To return, tap
+tap **Exit** in Android Auto's app drawer; a short press of **HOME** opens the drawer. To return, tap
 **Resume** on the Android Auto page.
 
 At later starts, the box reconnects to your phone by itself.
@@ -105,12 +105,24 @@ Turn the ignition off, take the card out, and turn the ignition on. Nothing in t
 [Installation](docs/guide/INSTALL.md) covers the rest: writing the card from the Linux command line,
 updating, SSH and logs.
 
-### Using a USB stick instead
+### Using a USB stick as well
 
-You still need a microSD card in the box. The factory loader only reads that slot, so the card has to
-hold the bootloader (U-Boot, the file `UBOOT.BIN`), and the stick holds the rest. Without the card, the
-stock firmware starts. See [Running from a USB stick](docs/guide/INSTALL.md#running-from-a-usb-stick)
-for which files to copy.
+**Why:** the card slot is behind the box, and the USB port is easier to reach. Fit a card once, then do
+updates and testing by swapping the stick.
+
+**Why the card has to stay in:** when it powers on, the box's factory loader looks only at the microSD
+slot. It can't start from USB. The card supplies U-Boot, and U-Boot can then read the stick.
+
+**What the box tries, in order:**
+
+| Card in the slot | Order |
+|---|---|
+| The image as written (normal install) | microSD. A stick is ignored unless the card's system fails to load |
+| The image with `uEnv.txt` deleted | USB, then microSD, then the stock firmware |
+| None | The stock firmware. A stick is ignored |
+
+So setting it up takes one extra step: write the image to both, and delete `uEnv.txt` from the card.
+[Running from a USB stick](docs/guide/INSTALL.md#running-from-a-usb-stick) has the steps and limits.
 
 ## What works
 

@@ -16,6 +16,10 @@ Part of [How it works](../HOW_IT_WORKS.md). Describes the system as it is now.
 The counter is kept in memory at `0x0EFFF000`. It survives a restart but not a power cut, so
 switching the car off and on also resets it.
 
+Without `uEnv.txt` on the card, U-Boot tries USB, then the card, then the stock firmware. That's how a
+[USB stick](../guide/INSTALL.md#running-from-a-usb-stick) is used. The card is still needed, because the
+factory loader can't read USB.
+
 ## Storage
 
 | Partition | Mounted | Written to by the box |

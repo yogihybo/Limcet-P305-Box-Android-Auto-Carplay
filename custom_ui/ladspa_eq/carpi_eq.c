@@ -71,7 +71,9 @@
  * the same "no shared header across a process/plugin boundary that has
  * to survive independent redeploys" reasoning already used elsewhere in
  * this project for the MCU wire-protocol framing. */
+#ifndef CARPI_EQ_PARAMS_PRIMARY_PATH /* the test sets its own */
 #define CARPI_EQ_PARAMS_PRIMARY_PATH "/data/carpi_eq_params.bin"
+#endif
 #define CARPI_EQ_PARAMS_FALLBACK_PATH "/tmp/carpi_eq_params.bin"
 #define CARPI_EQ_MAGIC 0x43457131u /* "CEq1" */
 
@@ -105,6 +107,7 @@ typedef struct {
     float last_treble_db;
     int last_loudness;
     int have_params;
+    float gain; /* limiter: 1 = untouched, lower while a boost would clip */
 
     int poll_counter;
 } carpi_eq_t;
@@ -130,7 +133,7 @@ static void init_low_shelf(biquad_t *f, float f0, float gain_db, float fs) {
     f->b1 = (2.0f * A * ((A - 1.0f) - (A + 1.0f) * cos_w)) / a0;
     f->b2 = (A * ((A + 1.0f) - (A - 1.0f) * cos_w - 2.0f * sqrtf(A) * alpha)) / a0;
     f->a1 = (-2.0f * ((A - 1.0f) + (A + 1.0f) * cos_w)) / a0;
-    f->a2 = ((A + 1.0f) - (A - 1.0f) * cos_w - 2.0f * sqrtf(A) * alpha) / a0;
+    f->a2 = ((A + 1.0f) + (A - 1.0f) * cos_w - 2.0f * sqrtf(A) * alpha) / a0;
     f->active = 1;
 }
 
@@ -178,7 +181,7 @@ static void init_high_shelf(biquad_t *f, float f0, float gain_db, float fs) {
     float a0 = (A + 1.0f) - (A - 1.0f) * cos_w + 2.0f * sqrtf(A) * alpha;
     f->b0 = (A * ((A + 1.0f) + (A - 1.0f) * cos_w + 2.0f * sqrtf(A) * alpha)) / a0;
     f->b1 = (-2.0f * A * ((A - 1.0f) + (A + 1.0f) * cos_w)) / a0;
-    f->b2 = (A * ((A + 1.0f) - (A - 1.0f) * cos_w - 2.0f * sqrtf(A) * alpha)) / a0;
+    f->b2 = (A * ((A + 1.0f) + (A - 1.0f) * cos_w - 2.0f * sqrtf(A) * alpha)) / a0;
     f->a1 = (2.0f * ((A - 1.0f) - (A + 1.0f) * cos_w)) / a0;
     f->a2 = ((A + 1.0f) - (A - 1.0f) * cos_w - 2.0f * sqrtf(A) * alpha) / a0;
     f->active = 1;
@@ -269,8 +272,8 @@ static void maybe_update_coeffs(carpi_eq_t *p) {
             init_low_shelf(&p->loud_bass[ch], 80.0f, 3.0f, fs);
             init_high_shelf(&p->loud_treble[ch], 10000.0f, 2.5f, fs);
         } else {
-            p->loud_bass[ch].active = 0;
-            p->loud_treble[ch].active = 0;
+            init_low_shelf(&p->loud_bass[ch], 80.0f, 0.0f, fs);
+            init_high_shelf(&p->loud_treble[ch], 10000.0f, 0.0f, fs);
         }
     }
 
@@ -308,6 +311,7 @@ static void activate(LADSPA_Handle instance) {
     memset(p->loud_bass, 0, sizeof(p->loud_bass));
     memset(p->loud_treble, 0, sizeof(p->loud_treble));
     p->have_params = 0;
+    p->gain = 1.0f;
     // Force an immediate params check on the first run() call after
     // (re)activation, rather than skipping the first
     // CARPI_EQ_POLL_EVERY_N_CALLS-1 calls -- matches have_params=0's
@@ -315,24 +319,45 @@ static void activate(LADSPA_Handle instance) {
     p->poll_counter = 0;
 }
 
+static inline float equalize(carpi_eq_t *p, int ch, float s) {
+    s = process(&p->bass[ch], s);
+    s = process(&p->mid[ch], s);
+    s = process(&p->treble[ch], s);
+    s = process(&p->loud_bass[ch], s);
+    return process(&p->loud_treble[ch], s);
+}
+
 static void run(LADSPA_Handle instance, unsigned long sample_count) {
     carpi_eq_t *p = (carpi_eq_t *)instance;
     maybe_update_coeffs(p);
 
-    for (int ch = 0; ch < 2; ++ch) {
-        const LADSPA_Data *in = p->in[ch];
-        LADSPA_Data *out = p->out[ch];
-        if (!in || !out) continue;
-        for (unsigned long i = 0; i < sample_count; ++i) {
-            float s = in[i];
-            s = process(&p->bass[ch], s);
-            s = process(&p->mid[ch], s);
-            s = process(&p->treble[ch], s);
-            s = process(&p->loud_bass[ch], s);
-            s = process(&p->loud_treble[ch], s);
-            out[i] = s;
-        }
+    if (!p->in[0] || !p->in[1] || !p->out[0] || !p->out[1]) return;
+    if (!p->bass[0].active && !p->mid[0].active && !p->treble[0].active &&
+        !p->loud_bass[0].active && !p->loud_treble[0].active) {
+        for (int ch = 0; ch < 2; ++ch)
+            if (p->out[ch] != p->in[ch])
+                memmove(p->out[ch], p->in[ch], sample_count * sizeof(LADSPA_Data));
+        p->gain = 1.0f;
+        return;
     }
+
+    /* The limiter goes down at once and back up over about half a second. */
+    const float release = 2.0f / (float)(p->sample_rate ? p->sample_rate : 44100);
+    float gain = p->gain;
+    for (unsigned long i = 0; i < sample_count; ++i) {
+        float l = equalize(p, 0, p->in[0][i]);
+        float r = equalize(p, 1, p->in[1][i]);
+        float peak = fmaxf(fabsf(l), fabsf(r));
+        gain += (1.0f - gain) * release;
+        if (peak * gain > 1.0f) gain = 1.0f / peak;
+        p->out[0][i] = l * gain;
+        p->out[1][i] = r * gain;
+    }
+    p->gain = gain;
+
+    /* A filter that ever holds an invalid number stays silent for good: start it afresh. */
+    float last = p->out[0][sample_count ? sample_count - 1 : 0] + p->out[1][sample_count ? sample_count - 1 : 0];
+    if (sample_count && !isfinite(last)) activate(instance);
 }
 
 static void cleanup(LADSPA_Handle instance) {

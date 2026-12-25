@@ -55,6 +55,9 @@ def main():
         eq = os.path.join(HERE, "custom_ui/ladspa_eq")
         subprocess.check_call(["gcc", "-shared", "-fPIC", "-O2", "-I" + eq, "-o", d + "/carpi_eq.so",
                                eq + "/carpi_eq.c", "-lm"])
+        subprocess.check_call(["gcc", "-O2", "-I" + eq, "-DCARPI_EQ_PARAMS_PRIMARY_PATH=\"%s/params\"" % d,
+                               "-o", d + "/eqtest", eq + "/test.c", "-lm"])
+        failed += subprocess.call([d + "/eqtest"])
         text = open(HERE + "/image/rootfs/etc/asound.conf").read().replace("/usr/lib/ladspa", d)
         conf, taps = d + "/asound.conf", d + "/tap.conf"
         open(conf, "w").write(text)

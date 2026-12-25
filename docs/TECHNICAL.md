@@ -226,6 +226,10 @@ this kernel driver. With the plain driver they got up to two thirds of the pictu
 wrong reference just after a key picture. Recording the register writes and pausing briefly before each start cured
 it, though not why. Our driver does the same.
 
+By their notes, this chip also lacks the reset register the standard driver uses on a decoder that hangs. Ours sends the
+decoder's abort bit instead, as the chip maker's GPL driver does (`VDEC_DIR_ABORT`). That bit is the only thing taken
+from it. A real hang hasn't been seen or tested.
+
 ## 7. Reversing camera
 
 There are two arrangements, chosen by MCU setting `0xA0` ID `0x00`:

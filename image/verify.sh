@@ -59,6 +59,7 @@ check "Android Auto program makes the Wi-Fi password" sh -c 'strings "$1" | grep
 check "wifi_ap.sh parses" sh -n "$R/etc/wifi_ap.sh"
 check "Android Auto program uses OpenSSL 3, not 1.1" sh -c 'strings "$1" | grep -q "^OpenSSL 3\." && ! strings "$1" | grep -q "^OpenSSL 1\."' _ "$R/usr/bin/androidauto-sidecar"
 check "nothing uses the closed video library, and it isn't here" sh -c '! find "$1/usr" "$1/lib" -name "libmfc*" | grep -q . && ! grep -rlF libmfc.so "$1/usr/bin" "$1/usr/sbin" "$1/usr/lib" "$1/usr/libexec"' _ "$R"
+check "one version of BlueZ" sh -c 'v=$(strings "$1/usr/sbin/bluetoothd" | grep -xE "5\.[0-9]+" | head -1); [ -n "$v" ] && strings "$1/usr/bin/bluetoothctl" | grep -qx "$v" && [ ! -e "$1/usr/bin/bluetoothd" ]' _ "$R"
 check "no OpenSSL 1.1 in the image" sh -c '! grep -rlE "OpenSSL 1\.[01]\." "$1/usr" "$1/lib"' _ "$R"
 check "rcS parses" sh -n "$R/etc/rc.d/rcS"
 check "root has a password" grep -qE '^root:\$6\$' "$R/etc/shadow"

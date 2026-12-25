@@ -10,7 +10,7 @@ import sys
 from urllib.parse import unquote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKIP = ("third_party/", "firmware_dumps/", "tools/bluetoothctl/src/")
+SKIP = ("third_party/", "firmware_dumps/")
 
 
 def anchors(path):

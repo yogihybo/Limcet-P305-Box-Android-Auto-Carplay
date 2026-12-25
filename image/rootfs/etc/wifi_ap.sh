@@ -40,36 +40,8 @@ echo 1048576 > /proc/sys/net/core/wmem_max
 # MsnCoreApp after boot) without repeating it here too, that reload
 # would silently lose the regulatory fix and break channel 36 again --
 # same failure class already root-caused once for the hostapd.sh path.
-if [ -d /lib/modules/$(uname -r)/kernel/drivers/net/wireless/realtek/rtw88 ]; then
-    # Linux 6.18 and its own driver, see rcS
-    modprobe cfg80211 ieee80211_regdom=US
-    modprobe rtw88_8821cu
-elif [ -f /tmp/wlan.ko ]; then
-    insmod /tmp/wlan.ko rtw_country_code=US
-else
-    # Try modprobe first -- uses modules.dep for 4.19.192
-    # rtw_drv_log_level=2 (_DRV_ERR_, lowered from 3/_DRV_WARNING_
-    # 2026-07-31 -- WARNING level in this vendor driver is still
-    # routinely noisy) quiets routine driver-internal chatter on the
-    # three variants that support the param; rtl8822cs/rtl8821cu have
-    # no source in this tree (always fail to "module not found"
-    # regardless) so there's nothing to quiet there.
-    modprobe rtl8821cs rtw_drv_log_level=2 rtw_country_code=US 2>/dev/null || \
-    modprobe rtl8822cs rtw_country_code=US 2>/dev/null || \
-    modprobe rtl8189fs rtw_drv_log_level=2 rtw_country_code=US 2>/dev/null || \
-    modprobe rtl8821cu rtw_country_code=US 2>/dev/null || \
-    modprobe rtl8811cu rtw_drv_log_level=2 rtw_country_code=US 2>/dev/null || {
-        # Fallback: direct .ko path using running kernel version
-        KVER=$(uname -r)
-        for ko in \
-            /lib/modules/${KVER}/kernel/drivers/net/wireless/realtek/rtl8821cs/rtl8821cs.ko \
-            /lib/modules/${KVER}/kernel/drivers/net/wireless/realtek/rtlwifi/rtl8192cu/rtl8192cu.ko \
-            /lib/modules/${KVER}/kernel/drivers/net/wireless/realtek/rtl8811cu/rtl8811cu.ko \
-            /lib/modules/${KVER}/kernel/drivers/net/wireless/realtek/rtl8xxxu/rtl8xxxu.ko; do
-            [ -f "$ko" ] && insmod "$ko" && break
-        done
-    }
-fi
+modprobe cfg80211 ieee80211_regdom=US
+modprobe rtw88_8821cu
 
 # The onboard WiFi module can take a long time to finish USB enumeration
 # on this hardware -- the musb controller's own OTG recovery/retry cycle

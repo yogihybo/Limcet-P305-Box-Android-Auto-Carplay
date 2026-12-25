@@ -54,7 +54,7 @@ Load average: 0.92 0.26 0.09
 - **Wireless Projection Protocol (WPP)**: Fast Bluetooth RFCOMM handshake with automated WiFi SoftAP handoff.
 - **Protocol Cryptography**: Zero-copy OpenSSL 3.5 (its own copy, linked in) TLS 1.2 handshake and AES-128-CBC + HMAC-SHA256 frame crypto.
 - **Per-Channel Frame Reassembler**: Assembles multi-frame `FIRST` (0x01), `MIDDLE` (0x00), `LAST` (0x02), and `BULK` (0x03) AAP packets across 16 logical channels.
-- **Hardware Video Sink**: Dynamic dlopen of `/usr/lib/libmfc.so` (Hantro H.264 VDEC) and direct framebuffer layer management on `/dev/fb4`.
+- **Hardware Video Sink**: Starts `video-decoder` and sends it the H.264 video.
 - **ALSA Audio Sink**: Paced multi-channel audio output (`plug:softvol2` for 48kHz stereo media, `plug:softvol1` for 16kHz guidance, `plug:softvol4` for system audio).
 - **Control & Sensor Services**: Full support for Audio Focus, Navigation Focus, Sensor Channels (Driving Status & Night Mode), Key Binding, and Input Injection.
 

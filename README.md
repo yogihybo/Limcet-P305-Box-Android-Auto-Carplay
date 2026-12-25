@@ -245,13 +245,13 @@ a Linux virtual machine.
 
    Keep that folder name. `linux-arkmicro` looks for it when it builds the base system.
 
-3. Fetch everything else: `linux-arkmicro`, the libraries, the two compilers and some source packages.
+3. Fetch everything else: `linux-arkmicro`, the libraries, the compilers and some source packages.
 
    ```sh
    make setup
    ```
 
-4. See what's missing. Install any programs it lists. The kernel, GPU driver, U-Boot and root filesystem will
+4. See what's missing. Install any programs it lists. The kernel, U-Boot and root filesystem will
    also show as missing, because the next step builds them.
 
    ```sh
@@ -329,14 +329,13 @@ firmwares run on a bench board with the same chip, but neither has been flashed 
 This project's own code and documentation are licensed under the
 [GNU General Public License, version 3](LICENSE). You can use, change and share them. If you share a
 version, changed or not, you must do it under the same licence and make its source code available.
-There's no warranty. [One exception](EXCEPTIONS.md) allows our `video-decoder` program to use the vendor's
-video library.
+There's no warranty.
 
 **The licence doesn't cover other people's work in this repository:**
 
 - **Vendor files** belong to their owners and are included for interoperability and repair. They are
   `firmware_dumps/`, `firmware_source/`, the vendor files in `stock/` and `hardware/`, and a few files in
-  the image: the graphics and video-decoder libraries, and the stock boot files.
+  the image: the stock boot files.
 - **Open-source components** keep their own licences. Linux, U-Boot, BusyBox and BlueZ are GPL, LVGL is
   MIT, nanopb is zlib and OpenSSL 3.5 is Apache 2.0.
 

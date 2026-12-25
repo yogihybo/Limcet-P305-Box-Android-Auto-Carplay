@@ -37,12 +37,7 @@ done
 # Hardware watchdog -- same real fix, same values (project_watchdog_implemented).
 watchdog -t 5 -T 15 /dev/watchdog
 
-# libmfc.so (the vendor's H.264 decoder, used by video-decoder) hardcodes /tmp/dev/ device paths that don't match
-# where mdev actually creates them -- same compat shims as the stock
-# rootfs, still needed here, unrelated to the static/dynamic migration.
 mkdir -p /tmp/dev
-ln -sf /dev/memalloc /tmp/dev/memalloc
-ln -sf /dev/hx170dec /tmp/dev/hx170
 ln -sf /dev/dvr /tmp/dev/dvr
 
 # Userdata mount: ext4 p3 (SD or USB, whichever root came from), same
@@ -107,10 +102,7 @@ fi
 # work after the first boot even under a `rw` root, since the hash it
 # wrote never changed.)
 # Record the first starts of a new kernel, before the Wi-Fi driver is loaded.
-case "$(uname -r)" in
-4.*) ;;
-*) boot-recorder & ;;
-esac
+! grep -q "^VERSION=dev" /etc/prado-release || boot-recorder &
 
 mkdir -p /var/run/sshd /var/empty
 chmod 755 /var/empty
@@ -178,24 +170,9 @@ fi
 # project's own real toolchain, installs to /usr/sbin/sshd not
 # /usr/bin/sshd -- see package/openssh/openssh.mk.)
 
-# GPU driver -- same real fix/values as stock (registerMemBase/irqLine
-# required since the DT node is disabled/unmatched), galcore.ko here is
-# the SAME kernel-4.19.192-paired build (linux-arkmicro/compiled_modules),
-# not the old stock 3.4.0 one -- see this overlay's own README if that
-# note gets lost.
-# Linux 6.18 doesn't have galcore; nothing we run needs it.
-[ -z "$(find /lib/modules/$(uname -r) -name 'galcore.ko')" ] || modprobe galcore registerMemBase=0xE0F00000 irqLine=32 contiguousSize=0x800000 physSize=0x80000000 powerManagement=0
-
-# WiFi driver -- same real regulatory fix (rtw_country_code=US) as
-# stock, see project_wireless_carplay_aa_channel_plan memory.
-# Linux 6.18 has its own driver, rtw88; there cfg80211 sets the country.
-if [ -d /lib/modules/$(uname -r)/kernel/drivers/net/wireless/realtek/rtw88 ]; then
-	modprobe cfg80211 ieee80211_regdom=US
-	modprobe rtw88_8821cu
-else
-	modprobe cfg80211
-	modprobe rtl8811cu rtw_drv_log_level=2 rtw_country_code=US
-fi
+# Wi-Fi driver. Without a country, channel 36 is not allowed for an access point.
+modprobe cfg80211 ieee80211_regdom=US
+modprobe rtw88_8821cu
 
 # 2026-11-14: tell custom_ui that rcS owns the BlueZ bring-up (further
 # down) and it's in progress. Created before custom_ui starts, removed when
@@ -393,7 +370,4 @@ touch /tmp/bt_bringup.running
 ) &
 
 # A new kernel's first starts are worth a record: /data/system-report.txt.
-case "$(uname -r)" in
-4.*) ;;
-*) (sleep 75; system-report) & ;;
-esac
+! grep -q "^VERSION=dev" /etc/prado-release || (sleep 75; system-report) &

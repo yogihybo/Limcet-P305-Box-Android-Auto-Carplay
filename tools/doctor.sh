@@ -21,7 +21,7 @@ have() {    # have DESCRIPTION FIX PATH...
 
 missing=""
 for entry in parted:parted mkfs.fat:dosfstools mcopy:mtools mkfs.ext4:e2fsprogs depmod:kmod \
-             fakeroot:fakeroot rsync:rsync python3:python3 xz:xz-utils readelf:binutils \
+             fakeroot:fakeroot rsync:rsync python3:python3 xz:xz-utils lzop:lzop readelf:binutils \
              gcc:build-essential bison:bison flex:flex bc:bc curl:curl git-lfs:git-lfs; do
     command -v "${entry%%:*}" >/dev/null || missing="$missing ${entry##*:}"
 done
@@ -33,13 +33,13 @@ else
 fi
 
 have "submodules"      "make setup"  custom_ui/third_party/lvgl/lvgl.h custom_ui/third_party/nanopb/pb.h
-have "linux-arkmicro"  "make setup"  "$A/linux" "$A/u-boot"
+have "linux-arkmicro"  "make setup"  "$A/kernel/patches" "$A/u-boot"
 have "main compiler"   "make setup"  "$A/buildroot-external/toolchain/$TC_ROOTFS"
 have "kernel compiler" "make setup"  "$A/buildroot-external/toolchain/$TC_KERNEL"
+have "U-Boot compiler" "make setup"  "$A/buildroot-external/toolchain/$TC_UBOOT"
 have "source packages" "make setup"  "$A"/buildroot-external/local-src/{dbus-1.12.20,fakeroot-1.31} \
                                      build/openssl-3.5.10
-have "kernel"          "make kernel" "$A/linux/arch/arm/boot/zImage" "$A/linux/System.map"
-have "GPU driver"      "make gpu"    "$A/compiled_modules/lib/modules/4.19.192/galcore.ko"
+have "kernel"          "make kernel" "$A/kernel/build/arch/arm/boot/zImage" "$A/kernel/modules/lib/modules"
 have "U-Boot"          "make uboot"  "$A/u-boot/u-boot.bin"
 have "root filesystem" "make rootfs" "$A/buildroot/output/images/rootfs.tar"
 

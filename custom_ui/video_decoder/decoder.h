@@ -1,7 +1,4 @@
-/* What decodes, for video_decoder.c. There are two, chosen when building:
- *
- *   decode_libmfc.c  the closed library libmfc.so, with Linux 4.19's /dev/hx170dec
- *   decode_v4l2.c    the open Hantro driver of Linux 6.18; nothing closed */
+/* What decodes, for video_decoder.c: decode_v4l2.c, with the open Hantro driver of our Linux 6.18. */
 #ifndef DECODER_H
 #define DECODER_H
 

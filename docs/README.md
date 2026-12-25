@@ -21,7 +21,6 @@ what the research concluded, read the **[technical reference](TECHNICAL.md)**.
 | [INSTALL](guide/INSTALL.md) | Putting the `custom_ui` image on a box, first start, SSH, going back to stock |
 | [RELEASING](guide/RELEASING.md) | Building images and release packages |
 | [DEVICE_GUIDE](guide/DEVICE_GUIDE.md) | Stock firmware and recovery: boot, internal flash, access, serial console |
-| [KERNEL_6.18_TEST](guide/KERNEL_6.18_TEST.md) | Testing the new kernel and the open video decoder, in two stages |
 | [UBOOT_BUILD_GUIDE](guide/UBOOT_BUILD_GUIDE.md) | Building U-Boot for this board |
 | [BUILD_BOOTABLE_IMAGE](guide/BUILD_BOOTABLE_IMAGE.md) | SD image running the *stock* interface |
 | [SD_USB_BOOT_REFERENCE](guide/SD_USB_BOOT_REFERENCE.md) | Command sequences for booting the stock kernel from SD/USB |

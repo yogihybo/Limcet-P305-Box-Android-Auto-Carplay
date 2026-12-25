@@ -87,10 +87,7 @@ namespace {
 //   mplayer cross-check that found nonzero crop elsewhere, unrelated
 //   to AA's own resolution.
 //
-// Deliberately does NOT dlopen libarkcmn.so itself: this device's
-// static-NSS-crash workaround (hantro_dlopen.c) only supports loading
-// exactly one hardcoded library (libmfc.so) via a purpose-built
-// minimal ELF loader, and libarkcmn.so's own per-fd device-tracking
+// Deliberately does NOT dlopen the vendor's libarkcmn.so: its per-fd device-tracking
 // state (its own internal FUN_00016884 fd->index array, used for
 // OSD/layer alpha-blend coordination between callers) has no bearing
 // on what the KERNEL driver needs to see -- the ioctl protocol itself

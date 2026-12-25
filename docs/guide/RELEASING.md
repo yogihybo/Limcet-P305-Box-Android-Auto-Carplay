@@ -75,7 +75,7 @@ card.
 - [ ] Card and a stick without the image: ends up starting from the card
 - [ ] Card and a phone in the USB port at power-on: starts from the card
 - [ ] Colours are right (no red tint)
-- [ ] `lsmod | grep galcore` lists the GPU driver, and `dmesg` has no "Unknown symbol" lines
+- [ ] `video-check` over SSH says `PASS` twice
 - [ ] Bluetooth pairs, and still connects after a power cycle
 - [ ] Wireless Android Auto: video, audio, touch, knob, steering-wheel buttons
 - [ ] Wi-Fi network appears

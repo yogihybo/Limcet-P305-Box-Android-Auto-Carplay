@@ -63,7 +63,7 @@ matters most on stock, since it has no such interface at all.
 
 ```sh
 python3 decode-pins.py \
-  /path/to/linux-arkmicro/linux/arch/arm/boot/dts/ark1668-pinctrl.dtsi \
+  /path/to/linux-arkmicro/kernel/linux-6.18.71/arch/arm/boot/dts/arkmicro/ark1668-pinctrl.dtsi \
   captured-pin-dump.txt
 ```
 

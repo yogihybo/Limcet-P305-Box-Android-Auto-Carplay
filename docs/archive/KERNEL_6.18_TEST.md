@@ -1,5 +1,7 @@
 # Testing Linux 6.18
 
+> Kept as a record of the first tests. Linux 6.18 with the open video driver is now the normal setup.
+
 Linux 6.18 first ran in the car on 25 December 2026. Screen, touch and the car's microcontroller worked. Android Auto
 didn't: Wi-Fi got stuck while starting. The current images have two possible fixes for that and record what happens.
 

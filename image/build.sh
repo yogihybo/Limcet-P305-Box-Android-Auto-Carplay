@@ -29,7 +29,7 @@
 # fakeroot, so no root, loop devices or mounts are involved.
 #
 # Notes for maintainers:
-#   - Kernel modules come from linux-arkmicro/compiled_modules, not from
+#   - Kernel modules come from linux-arkmicro/kernel/modules, not from
 #     rootfs.tar, whose copy is only as new as the last Buildroot run. The build
 #     stops if a module needs a symbol this kernel doesn't have.
 #   - uboot_stock.bin, uboot_hybrid.bin, zImage_stock and reversingtrack.raw on
@@ -152,15 +152,14 @@ if [[ "$KERNEL_REV" != "$WANT_REV" ]]; then
     [[ -n "$RELEASE" ]] && die "linux-arkmicro is at $KERNEL_REV, but image/linux-arkmicro.rev says $WANT_REV"
     warn "linux-arkmicro is at ${KERNEL_REV:0:12}, not the expected ${WANT_REV:0:12}"
 fi
-# KERNEL_DIR and MODULES_DIR can point to another kernel's build, such as the 6.18 port's.
-KERNEL_DIR="${KERNEL_DIR:-$ARKMICRO_DIR/linux}"
+# KERNEL_DIR and MODULES_DIR can point to another build of the kernel, for trying one out.
+KERNEL_DIR="${KERNEL_DIR:-$ARKMICRO_DIR/kernel/build}"
 KERNEL_BIN="$KERNEL_DIR/arch/arm/boot/zImage"
-DTB_BIN="$KERNEL_DIR/arch/arm/boot/dts/ark1668_limcet_p305.dtb"
-[[ -f "$DTB_BIN" ]] || DTB_BIN="$KERNEL_DIR/arch/arm/boot/dts/arkmicro/ark1668_limcet_p305.dtb"
+DTB_BIN="$KERNEL_DIR/arch/arm/boot/dts/arkmicro/ark1668_limcet_p305.dtb"
 UBOOT_SRC="$ARKMICRO_DIR/u-boot/u-boot.bin"
 UBOOT_BIN="$UBOOT_SRC"
 CUSTOM_UI_DIR="$SCRIPT_DIR/custom_ui"
-MODULES_DIR="${MODULES_DIR:-$ARKMICRO_DIR/compiled_modules/lib/modules}"
+MODULES_DIR="${MODULES_DIR:-$ARKMICRO_DIR/kernel/modules/lib/modules}"
 SYSTEM_MAP="$KERNEL_DIR/System.map"
 
 # p1 boot-chain files that are genuinely load-bearing regardless of which
@@ -202,9 +201,9 @@ done
 
 [[ -f "$ROOTFS_TAR" ]] || die "rootfs.tar not found: $ROOTFS_TAR\n       Enable BR2_TARGET_ROOTFS_TAR and build ark1668_ft_dyn_defconfig first."
 [[ -d "$DYN_OVERLAY_DIR" ]] || die "image/rootfs/ not found: $DYN_OVERLAY_DIR"
-[[ -f "$KERNEL_BIN" ]] || die "Kernel not found: $KERNEL_BIN\n       Build linux-arkmicro's kernel first."
+[[ -f "$KERNEL_BIN" ]] || die "Kernel not found: $KERNEL_BIN\n       Run: make kernel"
 [[ -f "$DTB_BIN" ]] || die "DTB not found: $DTB_BIN"
-[[ -d "$MODULES_DIR" && -f "$SYSTEM_MAP" ]] || die "Kernel modules or System.map not found under $ARKMICRO_DIR\n       Run linux-arkmicro/build_kernel.sh first."
+[[ -d "$MODULES_DIR" && -f "$SYSTEM_MAP" ]] || die "Kernel modules or System.map not found under $ARKMICRO_DIR\n       Run: make kernel"
 [[ -f "$UBOOT_SRC" ]] || die "U-Boot not found: $UBOOT_SRC\n       Build linux-arkmicro's u-boot first."
 end_step
 
@@ -360,6 +359,9 @@ if $DRY_RUN; then
     echo -e "${DIM}  [dry-run] rsync -a $DYN_OVERLAY_DIR/ $MNT2/${RESET}"
 else
     tar -xf "$ROOTFS_TAR" -C "$MNT2"
+    # Closed vendor libraries for video and graphics, and what needs them. Nothing of ours does.
+    rm -f "$MNT2"/usr/lib/libmfc.so "$MNT2"/usr/bin/ark1668ft "$MNT2"/usr/lib/libGAL*.so \
+          "$MNT2"/usr/lib/directfb-*/gfxdrivers/libdirectfb_gal.so "$MNT2"/etc/gal_config
     success "rootfs.tar extracted (real symlinks/permissions/ownership/kernel modules, no repair step needed)"
     rsync -a "$DYN_OVERLAY_DIR/" "$MNT2/"
     success "image/rootfs/ applied on top"
@@ -452,7 +454,7 @@ if ! $DRY_RUN; then
         echo "FIRMWARE_COMMIT=$FIRMWARE_REV"
         echo "KERNEL_VERSION=$(strings "$KERNEL_DIR/vmlinux" | sed -n 's/^Linux version \([0-9][^ ]*\).*/\1/p' | head -n 1)"
         # Another kernel (KERNEL_DIR) carries its commit in its version.
-        [[ "$KERNEL_DIR" != "$ARKMICRO_DIR/linux" ]] ||
+        [[ "$KERNEL_DIR" != "$ARKMICRO_DIR/kernel/build" ]] ||
             echo "KERNEL_COMMIT=$(git -C "$ARKMICRO_DIR" rev-parse --short=12 HEAD 2>/dev/null || echo unknown)"
     } > "$MNT2/etc/prado-release"
 fi
@@ -476,7 +478,7 @@ else
     unresolved="$(depmod -b "$MNT2" -e -F "$SYSTEM_MAP" "$KVER" 2>&1 | grep -i 'needs unknown symbol' || true)"
     if [[ -n "$unresolved" ]]; then
         echo "$unresolved" | head -20 >&2
-        die "Kernel modules don't match this zImage. Rebuild with linux-arkmicro/build_kernel.sh (and galcore.ko)."
+        die "Kernel modules don't match this zImage. Run: make kernel"
     fi
     [[ -f "$MNT2/lib/modules/$KVER/modules.dep" ]] || die "depmod produced no modules.dep"
     success "$(find "$MNT2/lib/modules/$KVER" -name '*.ko' | wc -l) modules for $KVER, every symbol resolved"
@@ -546,7 +548,7 @@ else
         echo
         echo "sha256 of the main components:"
         (cd "$MNT1" && sha256sum zImage ark1668_limcet_p305.dtb UBOOT.BIN)
-        (cd "$MNT2" && sha256sum usr/bin/custom_ui usr/bin/androidauto-sidecar usr/bin/video-decoder $(find "lib/modules/$KVER" -name galcore.ko))
+        (cd "$MNT2" && sha256sum usr/bin/custom_ui usr/bin/androidauto-sidecar usr/bin/video-decoder)
     } > "$DIST_DIR/$name.manifest.txt"
     rm -f "$IMAGE.xz"
     xz -T0 -6 -k "$IMAGE"

@@ -58,12 +58,7 @@ check "no Wi-Fi password in the access point's settings" sh -c '! grep -qE "^(wp
 check "Android Auto program makes the Wi-Fi password" sh -c 'strings "$1" | grep -qxF -- "--wifi-password" && ! strings "$1" | grep -qxF 88888888' _ "$R/usr/bin/androidauto-sidecar"
 check "wifi_ap.sh parses" sh -n "$R/etc/wifi_ap.sh"
 check "Android Auto program uses OpenSSL 3, not 1.1" sh -c 'strings "$1" | grep -q "^OpenSSL 3\." && ! strings "$1" | grep -q "^OpenSSL 1\."' _ "$R/usr/bin/androidauto-sidecar"
-check "Android Auto program doesn't use the closed video library" sh -c '! grep -qF libmfc "$1"' _ "$R/usr/bin/androidauto-sidecar"
-# hx170-test and ark1668ft are hardware test tools.
-# video-decoder does too, unless it was built for the open Hantro driver. The kernel must match.
-users="bin/ark1668ft bin/hx170-test"
-if grep -qF hantro-vpu "$R/usr/bin/video-decoder"; then open_video=1; else open_video=; users="$users bin/video-decoder"; fi
-check "only the expected programs use libmfc.so" sh -c 'test "$(cd "$1/usr" && grep -rlF libmfc.so bin sbin lib libexec --exclude=libmfc.so | sort | xargs)" = "$2"' _ "$R" "$users"
+check "nothing uses the closed video library, and it isn't here" sh -c '! find "$1/usr" "$1/lib" -name "libmfc*" | grep -q . && ! grep -rlF libmfc.so "$1/usr/bin" "$1/usr/sbin" "$1/usr/lib" "$1/usr/libexec"' _ "$R"
 check "no OpenSSL 1.1 in the image" sh -c '! grep -rlE "OpenSSL 1\.[01]\." "$1/usr" "$1/lib"' _ "$R"
 check "rcS parses" sh -n "$R/etc/rc.d/rcS"
 check "root has a password" grep -qE '^root:\$6\$' "$R/etc/shadow"
@@ -92,18 +87,10 @@ if [[ -z "$kver_img" ]]; then echo "  --    the kernel in zImage could not be un
 elif [[ "$kver_img" == "$KVER" ]]; then ok "zImage and modules are both $KVER"
 else bad "zImage is $kver_img, modules are $KVER"; fi
 if [[ -s "$W/kernel" ]]; then
-    if [[ -n "$open_video" ]]; then
-        check "the kernel has the open video driver, for this video-decoder" sh -c 'grep -qF hantro-vpu "$1" && ! grep -qF hx170dec "$1"' _ "$W/kernel"
-    else
-        check "the kernel has /dev/hx170dec, for libmfc.so" grep -qF hx170dec "$W/kernel"
-    fi
+    check "the kernel has the video decoder's driver" grep -qF hantro-vpu "$W/kernel"
 fi
-if [[ "$KVER" == 4.* ]]; then
-    check "modules.dep lists galcore and Wi-Fi" sh -c "grep -q '^galcore.ko' '$R/lib/modules/$KVER/modules.dep' && grep -q 8811cu '$R/lib/modules/$KVER/modules.dep'"
-else
-    check "modules.dep lists Wi-Fi" grep -q 'rtw88_8821cu.ko' "$R/lib/modules/$KVER/modules.dep"
-    check "Wi-Fi firmware is present" test -s "$R/lib/firmware/rtw88/rtw8821c_fw.bin"
-fi
+check "modules.dep lists Wi-Fi" grep -q 'rtw88_8821cu.ko' "$R/lib/modules/$KVER/modules.dep"
+check "Wi-Fi firmware is present" test -s "$R/lib/firmware/rtw88/rtw8821c_fw.bin"
 
 # Every NEEDED library of every ELF file must exist in the image.
 missing="$(python3 -I - "$R" <<'P'

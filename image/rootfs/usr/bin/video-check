@@ -2,8 +2,7 @@
 # Checks the video decoder without a phone: plays two short clips, then compares every picture's
 # checksum with the right one. Close Android Auto first.
 #
-# Only the open decoder (Linux 6.18, OPEN_VIDEO=1) prints checksums. With the closed one, watch the
-# screen: a test pattern with moving shapes, without blocks or smears.
+# On the screen: a test pattern with moving shapes, without blocks or smears.
 dir=/usr/share/video-check
 out=/tmp/video-check.$$
 result=0

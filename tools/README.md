@@ -33,7 +33,6 @@ Two kinds of thing live here:
 | `fb-scan` | Locates solid-color rectangles in the live framebuffer and predicts the correct color for near-black cells |
 | `fb-alpha-test` | Paints labeled bands into `/dev/fb0` to determine the LCDC OSD1 layer's real alpha-blend/channel-order behavior |
 | `lcdc-regdump` | Dumps every named ARK1668 LCDC register by name, for stock-vs-build diffing |
-| `hx170-test` | Standalone test of the Hantro `hx170dec` H.264 decoder via `libmfc.so`, bypassing `sink`/Android Auto/network |
 | `mem-dump` | Hex-dumps physical memory via `mmap()`'d `/dev/mem` — reaches DMA carve-out regions `dd`/`/dev/mem` reads can't |
 | `mem-fill` | Write-side companion to `mem-dump` — fills a physical memory range with a repeating pattern |
 

@@ -34,8 +34,8 @@ The box fits between the factory head unit and its screen, and taps the car's wi
 | Wi-Fi | Realtek RTL8811CU | On internal USB, not SDIO |
 | Camera decoder | RN6752 | Analogue camera to ITU-656 digital video |
 | Sound processor | Rohm BD37033FV | Controlled by the MCU only |
-| Video decoder | Hantro `hx170dec`, inside the SoC | Used through the vendor's `libmfc.so`, by `video-decoder` and two test tools |
-| Graphics processor | Vivante, inside the SoC | Driver loads; `custom_ui` doesn't use it |
+| Video decoder | Hantro `hx170dec`, inside the SoC | Used by `video-decoder`, through the kernel's open Hantro driver |
+| Graphics processor | Vivante, inside the SoC | Not used, and our kernel has no driver for it |
 | Panel | 800×480, 24-bit RGB, through adapter `DC_FUJITSU_CON96P_REV_002` | Belongs to the factory head unit |
 
 Evidence: [component details and block diagrams](reference/HARDWARE_ARCHITECTURE.md) ·
@@ -126,7 +126,7 @@ flowchart LR
     ROM["Boot ROM<br/>in the SoC"] --> N["Nboot<br/>NAND 0x0"] --> S["Stepldr<br/>starts the RAM"]
     S -->|"UBOOT.BIN on the card"| U["Our U-Boot<br/>2018.07"]
     S -->|"no card"| F["Stock U-Boot<br/>2012.10, from NAND"]
-    U --> K["Linux 4.19.192"]
+    U --> K["Linux 6.18.71"]
     U -->|"3 failed starts"| F2["Stock kernel, from NAND"]
     F --> F2
 ```
@@ -210,21 +210,22 @@ Evidence: [DISPLAY_SUBSYSTEM](reference/DISPLAY_SUBSYSTEM.md) ·
 [stock driver, decompiled](reference/ARK_DISP_STOCK_DECOMPILATION.md) · how it works now:
 [Screen](system/screen.md)
 
-### Decoding without the vendor's library
+### Decoding H.264
 
-The kernel's own Hantro driver (`verisilicon`, GPL) supports the G1 decoder, and our Linux 6.18 port adds this
-chip to it. That driver decodes one picture at a time and must be told everything about it, so
-`video-decoder` can be built to read the H.264 headers and track the reference pictures itself
-(`make OPEN_VIDEO=1`, see [`decoder.h`](../custom_ui/video_decoder/decoder.h)). It then needs nothing closed.
+`video-decoder` uses the kernel's own Hantro driver (`verisilicon`, GPL), to which our kernel patches add this
+chip. That driver decodes one picture at a time and must be told everything about it, so `video-decoder` reads
+the H.264 headers and tracks the reference pictures itself. Nothing closed is involved. Until December 2026 it
+used the vendor's `libmfc.so`.
 
-**Not yet run on a box.** On a PC its header reading and reference tracking match FFmpeg's, and the program ran
-against a stand-in for the kernel ([tests](../custom_ui/video_decoder/test/Makefile)). The default is still `libmfc.so`.
-Pictures are shown in the order they arrive, which suits the Baseline video phones send but not B pictures.
+**It works in the car** (25 December 2026, short sessions). On a PC, its header reading and reference tracking
+match FFmpeg's ([tests](../custom_ui/video_decoder/test/Makefile)). Pictures are shown in the order they arrive,
+which suits the Baseline video phones send but not B pictures.
 
-[OpenP2000](https://github.com/gozmanyoni/OpenP2000), for another ARK1668 head unit, plays CarPlay video through
-this kernel driver. With the plain driver they got up to two thirds of the pictures wrong: the decoder used the
-wrong reference just after a key picture. Recording the register writes and pausing briefly before each start cured
-it, though not why. Our driver does the same.
+**The chip sometimes ignores a register write.** In the car, registers 18, 20, 22, 24 and 26 (reference pictures) once kept
+their old values, in about 80 seconds of video. The driver reads every register back before each picture and
+writes it again if needed, so the picture was right. [OpenP2000](https://github.com/gozmanyoni/OpenP2000), for another
+ARK1668 head unit, had seen up to two thirds of the pictures go wrong with the plain driver, and cured it by
+recording the writes and pausing before each start.
 
 By their notes, this chip also lacks the reset register the standard driver uses on a decoder that hangs. Ours sends the
 decoder's abort bit instead, as the chip maker's GPL driver does (`VDEC_DIR_ABORT`). That bit is the only thing taken
@@ -282,21 +283,20 @@ Evidence: [audio investigation](reference/AUDIO_SUBSYSTEM_INVESTIGATION.md) ·
 ## 9. Bluetooth, Wi-Fi and USB
 
 **Bluetooth**
-- Linux 4.19 doesn't support the RTL8761B (support arrived in 5.8). `rtk_hciattach` loads the
+- `rtk_hciattach` loads the RTL8761B's
   firmware from `/etc/rtl8761bt_fw` instead, after which it's a normal `hci0`.
 - Wireless Android Auto needs BlueZ to hand an open connection to `custom_ui` through D-Bus. The
   stock D-Bus daemon is too old for that, so the image has a newer one.
 - The Android Auto service is `4de17a00-52cb-11e6-bdf4-0800200c9a66`.
 
 **Wi-Fi**
-- The driver's default region hid the 5 GHz channels. `rtw_country_code=US` fixes it.
-- The driver must be a module, and needs `CONFIG_INET`.
-- **Linux 6.18 uses the kernel's own driver, `rtw88`.** In the first test in the car (25 December 2026),
-  `hostapd` hung while starting the access point. That blocked every network command, so the Android Auto
-  program stopped answering. The cause isn't confirmed. OpenP2000 has the same chip on the same SoC, and it
-  sometimes stops answering when powered on; only cutting its power brings it back. Our kernel has their two
-  workarounds: it isn't powered off while idle, and it receives only while powered. Neither project has
-  confirmed them in a car yet.
+- The driver is the kernel's own `rtw88`. Without a country, 5 GHz channel 36 isn't allowed for an access
+  point; `ieee80211_regdom=US` fixes it.
+- In the first test of Linux 6.18 in the car (25 December 2026), `hostapd` hung while starting the access
+  point. That blocked every network command, so the Android Auto program stopped answering. OpenP2000 has the
+  same chip on the same SoC, and found that it sometimes stops answering when powered on; only cutting its power
+  brings it back. Our kernel has their two workarounds: it isn't powered off while idle, and it receives only while
+  powered. The four recorded starts since then were all fine, which is a good sign but not proof.
 
 **USB**
 - USB0 is the only port on the outside, used for phones, USB sticks and wired networking. USB1 only
@@ -357,14 +357,14 @@ Evidence: [CANBUS](reference/CANBUS.md) ·
 
 ## 12. Kernel
 
-Linux 4.19.192, from ArkMicro's source with fixes, in `linux-arkmicro`. Points that cost time:
+Linux 6.18.71 from kernel.org, with our patches, in `linux-arkmicro/kernel/`. In use since December 2026; before
+that it was ArkMicro's Linux 4.19.192, which most of the older research describes. Points that cost time:
 
-- **Use `make olddefconfig`**, and check the result. Options lost without warning caused several of
+- **Settings live in `kernel/config/`**, one file per area. Options lost without warning caused several of
   the "broken driver" investigations.
-- **Kernel, modules and GPU driver must come from one build.** `make kernel` does this.
-- **GPU:** `galcore` 6.2.4.p1.8 only works with the matching `libGAL.so`. `custom_ui` draws with the
-  CPU and uses neither.
-- The older ITU-656 camera driver and the newer V4L2 one can't both be enabled. The older one is.
+- **Kernel and modules must come from one build.** `make kernel` does this, and `make image` checks it.
+- **Don't remove the pin setting in `ark1668_lcdfb.c`.** It takes back the screen's pins; without it the
+  colours shift to red.
 
 Evidence: [KERNEL_REFERENCE](reference/KERNEL_REFERENCE.md) ·
 [vendor source and SDK research](reference/VENDOR_BSP_RESEARCH.md)
@@ -381,7 +381,7 @@ Linux 3.4.0 with a Qt 4.7.4 application, `MsnCoreApp`, and plugins:
 | `libMcuCenter.so` | MCU messages (`McuType=6`) | `hal/mcu_input.cpp` |
 | `blueware` | Bluetooth | BlueZ 5.66 |
 | `libMsnSound.so` | Volume and sound processor | `hal/audio.cpp`, ALSA |
-| `libmfc.so` | Video decoding | **Still used**, by `video-decoder` |
+| `libmfc.so` | Video decoding | `video-decoder`, with the open Hantro driver |
 
 **Security:** the stock root password is `123456`, and a second administrator account, `Admin`,
 is unexplained.
@@ -425,7 +425,8 @@ What reading the stock files shows (2026-12-24):
 - **Its interface is D-Bus:** `requestLinkStatus`, `requestTouchStatus`, `requestKeyValue`,
   `requestWheelStatus`, `requestKnobStatus`, `requestSetPhoneBTAddr`, and the signal `onLinkStatusChange`.
 - **Our image lacks** the program, about 2.7 MB of its libraries, and also Qt 4 (Core, DBus, Network, Xml),
-  `libpng15` and `libjpeg.so.9`. It already has `libmfc.so`, which decodes the video.
+  `libpng15` and `libjpeg.so.9`. It decodes with `libmfc.so`, which needs the vendor's
+  `/dev/hx170dec` and `/dev/memalloc`; our kernel has neither, so its video would need another way.
 
 Can be checked without an iPhone: whether the chip answers under our kernel (stock has a test program,
 `usr/lib/MFITest`), and whether `carplay` starts. A real session needs an iPhone.
@@ -460,9 +461,8 @@ These still appear in older documents. Don't start from them.
 | What caused the one hang on the U-Boot loading screen? | Our U-Boot has run well in the car for months, with one random hang and no serial log (reported 2026-12-24). It isn't known whether that was the 7 September or the 13 November 2026 build. Electrical noise used to open the U-Boot console; the August 2026 fixes target that |
 | Do the start counter and watchdog handover work on the box? | The fallback to stock depends on them, and they've never been tested on hardware |
 | Does an aftermarket camera work? | See [section 7](#7-reversing-camera) |
-| Does Android Auto work with OpenSSL 3.5 on a real phone? | It replaced 1.1.1w, which is no longer publicly supported and whose licence conflicts with the GPL. Connections pass on a PC, but it hasn't been tried in the box. The program is about 600 KB bigger |
-| Does video still work now that `video-decoder` is a separate program? | It keeps the closed `libmfc.so` away from the `aasdk` parts of the Android Auto program, whose licence doesn't allow the two to be combined. Tested on a PC with a stand-in library, not in the box |
-| Do hostapd 2.12.2 and OpenSSH 10.6p2 work in the box? | They replaced 2.10 and 7.9p1. This OpenSSH has no OpenSSL, so it accepts only Ed25519 keys and passwords. Logins pass on a PC, and hostapd accepts the box's settings there |
+| Does Linux 6.18 hold up over long drives and many starts? | In use since 25 December 2026, so far only in short sessions |
+| Does OpenSSH 10.6p2 work in the box? | It replaced 7.9p1. It has no OpenSSL, so it accepts only Ed25519 keys and passwords. Logins pass on a PC |
 | Can the stock `carplay` program run beside `custom_ui`? | It's the likeliest way to get CarPlay. See [section 13](#what-carplay-would-need) |
 | What is on `/dev/ttyS2`? | Stock software talks to something there at 4800 baud |
 | What corrupted the SD card in July 2026? | Until it's known, treat unidentified pins as unsafe |

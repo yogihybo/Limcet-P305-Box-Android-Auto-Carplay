@@ -27,13 +27,15 @@ while [ $n -lt 100 ]; do
 		echo "=== $(up)"
 		grep -E 'musb|ttyS0' /proc/interrupts
 		for p in $(pidof hostapd ifconfig modprobe androidauto-sidecar wifi_ap.sh); do
-			echo "-- $p $(tr '\0' ' ' < /proc/$p/cmdline | cut -c1-60) $(cut -d' ' -f3,14,15 /proc/$p/stat)"
+			echo "-- $p"
+			cat /proc/$p/stat
 			cat /proc/$p/stack 2>/dev/null
 		done
-		for s in /proc/[0-9]*/stat; do
-			case "$(cut -d')' -f2 $s 2>/dev/null)" in
-			' D'*) echo "-- waiting: $(cut -d' ' -f1,2 $s)"; cat ${s%stat}stack 2>/dev/null ;;
-			esac
+		# one grep for all programs: starting many small ones would slow the box
+		for s in $(grep -l '^State:.D' /proc/[0-9]*/status); do
+			echo "-- waiting: $s"
+			head -n 1 $s
+			cat ${s%status}stack
 		done
 	} >> $d/waiting.log 2>/dev/null
 	case $((n % 10)) in

@@ -1,6 +1,9 @@
 # Testing Linux 6.18
 
-Linux 6.18 has never run on the box. Test it in two stages, so that a problem points to one cause.
+Linux 6.18 first ran in the car on 25 December 2026. Screen, touch and the car's microcontroller worked. Android Auto
+didn't: Wi-Fi got stuck while starting. The current images have two possible fixes for that and record what happens.
+
+Test it in two stages, so that a problem points to one cause.
 
 | Stage | Image | What's new |
 | --- | --- | --- |
@@ -37,8 +40,9 @@ turn the box off, put the old stick back in, and turn it on.
 | Turn the power off and on, 3 times | Starts each time |
 
 3. Leave it on for at least two minutes once. The box writes `/data/system-report.txt` 75 seconds after each start.
-   Get it over SSH, or from the stick's third partition on a Linux computer. **It's the most useful thing to send back**,
-   also if all went well.
+   It also records the first five minutes in `/data/boot-log`. Get both over SSH, or from the stick's third partition
+   on a Linux computer. **They're the most useful things to send back**, also if all went well. They contain Bluetooth
+   and Wi-Fi addresses, so don't post them publicly.
 
 4. If all is well, run `flash-backup` over SSH. It copies the factory system from the internal flash to
    `/data/flash-backup` and only reads the flash. Copy that folder to a computer and keep it private. There is no

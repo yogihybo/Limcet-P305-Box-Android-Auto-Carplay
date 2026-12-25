@@ -72,17 +72,6 @@ static void read_system_stats(SystemStats &stats) {
                 if (total_diff >= idle_diff) {
                     stats.cpu_pct = ((float)(total_diff - idle_diff) / (float)total_diff) * 100.0f;
                 }
-            } else {
-                // Fallback on initial read: estimate from /proc/loadavg
-                double load = 0.0;
-                FILE *lfp = std::fopen("/proc/loadavg", "r");
-                if (lfp) {
-                    if (std::fscanf(lfp, "%lf", &load) == 1) {
-                        stats.cpu_pct = static_cast<float>(load * 100.0);
-                        if (stats.cpu_pct > 100.0f) stats.cpu_pct = 100.0f;
-                    }
-                    std::fclose(lfp);
-                }
             }
             prev_idle = idle_all;
             prev_total = total;
@@ -1027,7 +1016,8 @@ lv_obj_t * create_settings_screen() {
             read_system_stats(init_stats);
 
             char cpu_buf[32];
-            std::snprintf(cpu_buf, sizeof(cpu_buf), "%.1f%%", init_stats.cpu_pct);
+            // It takes two readings; the timer below shows the first result after a second.
+            std::snprintf(cpu_buf, sizeof(cpu_buf), "Measuring...");
 
             char mem_buf[64];
             if (init_stats.total_ram_mb > 0) {

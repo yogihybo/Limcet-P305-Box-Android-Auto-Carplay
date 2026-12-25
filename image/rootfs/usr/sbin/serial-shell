@@ -1,0 +1,14 @@
+#!/bin/sh
+# Opens a shell on the serial console after someone types "console" and Enter.
+# In the car nothing is connected there, but the port still picks up noise. A
+# shell would answer every character, wasting the processor, and could even run
+# one as a command. So nothing is sent back until the word arrives.
+stty -echo -isig -ixon
+echo
+echo 'Type "console" and press Enter for a shell. What you type is not shown until then.'
+while read -r word; do
+	[ "$word" = console ] || continue
+	stty sane
+	exec /bin/sh -l
+done
+sleep 5	# the port was closed; init starts this again

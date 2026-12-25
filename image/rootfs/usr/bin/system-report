@@ -28,11 +28,14 @@ run() {
 		[ -e $d ] && echo "yes  $d" || echo "NO   $d"
 	done
 	run ps
+	run top -b -n 2 -d 5
 	run free
 	run df
 	run mount
 	run lsmod
 	run cat /proc/interrupts
+	section "Serial ports: characters sent (tx) and received (rx)"
+	for t in /proc/tty/driver/*; do [ -f "$t" ] && cat "$t"; done
 	run cat /proc/partitions
 	run cat /proc/asound/cards
 	run cat /proc/bus/input/devices

@@ -79,6 +79,7 @@ What's on the board, how it's wired, and what the stock software consists of is 
 logs. The console is for U-Boot and kernel work, or a box that won't start at all.
 
 Connect via the UART header near the SD card slot (see the photos in `hardware/`). Serial settings: **115200 8N1**.
+For a shell in our Linux, type `console` and press Enter. What you type isn't shown until then.
 
 Colours of the attached wires and corresponding pin:
 | Pin | Color |

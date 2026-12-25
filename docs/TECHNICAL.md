@@ -154,6 +154,11 @@ flowchart LR
 Evidence: [U-Boot reverse engineering](reference/UBOOT_REVERSE_ENGINEERING.md) ·
 [U-Boot guide](guide/UBOOT_BUILD_GUIDE.md) · how it works now: [Startup](system/startup.md)
 
+**The serial console picks up noise.** In three of six recordings from the car (December 2026), the port had 68,000 to 146,000
+interrupts in the first 75 seconds or so, against 5,000 to 9,000 in the others. The root shell there answered
+each character, and in the worst one used 10 seconds of processor time. It isn't known yet whether it's electrical noise or the box
+hearing its own output. `serial-shell` now sends nothing back, and gives a shell only after the word `console`.
+
 ## 5. Internal flash
 
 `custom_ui` never writes it. Layout, from a live box:

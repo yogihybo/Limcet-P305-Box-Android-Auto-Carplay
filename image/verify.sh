@@ -93,6 +93,7 @@ if [[ -s "$W/kernel" ]]; then
 fi
 check "modules.dep lists Wi-Fi" grep -q 'rtw88_8821cu.ko' "$R/lib/modules/$KVER/modules.dep"
 check "Bluetooth: driver, firmware and one loader" sh -c 'grep -q "hci_uart.ko" "$2" && [ -s "$1/lib/firmware/rtl_bt/rtl8761b_fw.bin" ] && [ -s "$1/lib/firmware/rtl_bt/rtl8761b_config.bin" ] && [ ! -e "$1/usr/bin/rtk_hciattach" ]' _ "$R" "$R/lib/modules/$KVER/modules.dep"
+check "Bluetooth firmware is Realtek's 9DC6_D922" sh -c 'echo "4c50dac2714bad1a75944d1b770304fa3fbf84cd898942489c7eb2ef497ad53b  $1" | sha256sum --quiet -c -' _ "$R/lib/firmware/rtl_bt/rtl8761b_fw.bin"
 check "the device tree has the Bluetooth chip" grep -aqF "realtek,rtl8761btv-bt" "$W/ark1668_limcet_p305.dtb"
 check "Wi-Fi firmware is present" test -s "$R/lib/firmware/rtw88/rtw8821c_fw.bin"
 

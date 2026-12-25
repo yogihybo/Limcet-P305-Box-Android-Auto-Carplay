@@ -335,7 +335,9 @@ There's no warranty.
 
 - **Vendor files** belong to their owners and are included for interoperability and repair. They are
   `firmware_dumps/`, `firmware_source/`, the vendor files in `stock/` and `hardware/`, and a few files in
-  the image: the stock boot files, and the firmware that the Bluetooth and Wi-Fi chips load.
+  the image: the stock boot files, and the Bluetooth chip's settings file.
+- **Firmware for the Wi-Fi and Bluetooth chips** is Realtek's, from Linux's firmware collection. Realtek allows
+  sharing it unchanged; its licence is next to the files in `image/rootfs/lib/firmware/`.
 - **Open-source components** keep their own licences. Linux, U-Boot, BusyBox and BlueZ are GPL, LVGL is
   MIT, nanopb is zlib and OpenSSL 3.5 is Apache 2.0.
 

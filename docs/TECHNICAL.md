@@ -291,14 +291,15 @@ Evidence: [audio investigation](reference/AUDIO_SUBSYSTEM_INVESTIGATION.md) ·
 - The chip has no firmware of its own after power-up or a reset, so it's sent on every start.
   Linux's `hci_uart` driver (`hci_h5`, `btrtl`) does that: it resets the chip through GPIO 91,
   talks at 115200 baud, switches to 1.5 Mbps, sends `/lib/firmware/rtl_bt/rtl8761b_fw.bin`, and
-  the chip appears as `hci0`. The speed and flow control come from `rtl8761b_config.bin`. Both
-  files are the factory firmware's, renamed.
+  the chip appears as `hci0`. The speed and flow control come from `rtl8761b_config.bin`.
 - One 100 ms reset isn't always enough. After a restart that kept the power on, the chip was still
   sending at its old 1.5 Mbps (the serial port logged thousands of parity errors) and didn't answer
   for three minutes. Our kernel patch uses the factory software's sequence: low for about a second,
   high, low, high. `bluetooth-chip` also tries three times. Neither has been tried in the car yet.
-- Linux's firmware collection has another version for this chip, 9DC6_D922 (the factory's is 6CA9_434D). It
-  loads, and the phone connects from cold. Realtek doesn't say what it changes. The image has the factory's.
+- The firmware is Realtek's own, 9DC6_D922, from Linux's firmware collection. Until December 2026 it was the
+  factory's, 6CA9_434D, which is kept in `tools/rtk-hciattach-test/device-firmware/`. Both work in the car;
+  Realtek doesn't say what differs. The settings file, `rtl8761b_config.bin`, is still the factory's: it has
+  the same speed and flow control as Realtek's, and two more entries.
 - `hci_uart` is a module because the files are on the root filesystem. `bluetooth-chip start`
   loads it; `bluetooth-chip reset` makes it reset the chip.
 - Until December 2026 a separate program, `rtk_hciattach`, did this over `/dev/ttyHS1`. That

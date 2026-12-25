@@ -3,7 +3,7 @@
  * (see nss_stub.c's own top comment for the full mechanism) -- a
  * dedicated provider for dbus-daemon specifically, cross-compiled from
  * the same vendored dbus-1.14.10 source as bluetoothd's own libdbus-1.a
- * (see tools/bluetoothd-test/README.md). dbus-daemon needs the UNION of
+ * (see docs/reference/BLUEZ_BRINGUP_LOG.md). dbus-daemon needs the UNION of
  * symbols nss_stub.c (getgrgid_r) and nss_stub_busybox.c/hantro_dlopen.c
  * (getgrnam_r) separately provide -- its own bus/dbus-sysdeps-util-unix.c
  * (fill_group_info(), daemon-only code not present in the client

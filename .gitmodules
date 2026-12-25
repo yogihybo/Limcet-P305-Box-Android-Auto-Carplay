@@ -2,28 +2,6 @@
 	path = custom_ui/third_party/lvgl
 	url = https://github.com/lvgl/lvgl.git
 	shallow = true
-[submodule "tools/bluetoothd-test/third_party/libffi"]
-	path = tools/bluetoothd-test/third_party/libffi
-	url = https://github.com/libffi/libffi.git
-[submodule "tools/bluetoothd-test/third_party/pcre2"]
-	path = tools/bluetoothd-test/third_party/pcre2
-	url = https://github.com/PCRE2Project/pcre2.git
-[submodule "tools/bluetoothd-test/third_party/zlib"]
-	path = tools/bluetoothd-test/third_party/zlib
-	url = https://github.com/madler/zlib.git
-[submodule "tools/bluetoothd-test/third_party/glib"]
-	path = tools/bluetoothd-test/third_party/glib
-	url = https://github.com/GNOME/glib.git
-[submodule "tools/bluetoothd-test/third_party/expat"]
-	path = tools/bluetoothd-test/third_party/expat
-	url = https://github.com/libexpat/libexpat.git
-[submodule "tools/bluetoothd-test/third_party/dbus"]
-	path = tools/bluetoothd-test/third_party/dbus
-	url = https://gitlab.freedesktop.org/dbus/dbus.git
-[submodule "tools/bluetoothd-test/third_party/bluez"]
-	path = tools/bluetoothd-test/third_party/bluez
-	url = https://github.com/bluez/bluez.git
-	ignore = dirty
 [submodule "custom_ui/third_party/nanopb"]
 	path = custom_ui/third_party/nanopb
 	url = https://github.com/nanopb/nanopb.git

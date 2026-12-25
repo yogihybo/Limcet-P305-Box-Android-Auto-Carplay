@@ -230,7 +230,7 @@ static-`dbus-daemon` rebuild that fixes the fd-passing bug in §4 above, and the
   `blueware` AT commands onto `org.bluez` D-Bus calls; `custom_ui`'s `hal/bluez_aa_profile.cpp` is
   the one piece of this already implemented and hardware-confirmed (RFCOMM Profile1, channel 1,
   role server, AutoConnect, `ConnectProfile` — see this repo's own commit history).
-* [`tools/bluetoothd-test/README.md`](../../tools/bluetoothd-test/README.md) — the full real-hardware
+* [BLUEZ_BRINGUP_LOG](BLUEZ_BRINGUP_LOG.md) — the full real-hardware
   bring-up log for `bluetoothd` 5.66 + the statically cross-built `dbus-daemon` 1.14.10 referenced
   in §4 above, including the exact rebuild recipe (`third_party/dbus-1.14.10.tar.xz`, not the git
   submodule — the submodule alone can't be rebuilt on this machine, see that file's own "Not yet

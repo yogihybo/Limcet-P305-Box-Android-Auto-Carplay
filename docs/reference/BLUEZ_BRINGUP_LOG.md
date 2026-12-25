@@ -1,7 +1,9 @@
-# bluetoothd-test
+# How BlueZ was first brought up (August 2026)
 
-> **Building BlueZ:** run `tools/build-bluez.sh`. It downloads, checks and builds BlueZ 5.88 and what it needs, and
-> puts `bluetoothd` and `bluetoothctl` in `image/rootfs/`. The notes below are from the first build, of 5.66.
+> **To build BlueZ, run `tools/build-bluez.sh`.** This is the log of the first build, of BlueZ 5.66 on Linux 4.19. The
+> `bluetoothd-test` folder it describes, with copies of the sources, was removed in December 2026. Its `dbus-daemon`
+> (1.14.10), which the image still uses, is now `image/rootfs/usr/bin/dbus-daemon`. The rest is in Git's history:
+> `git show f405defe:tools/bluetoothd-test/README.md`. Paths like `../nss-stub/` mean `tools/nss-stub/`.
 
 Diagnostic tool: brings up a real BlueZ `bluetoothd` (5.66) against
 this device's kernel `hci0` (see `../rtk-hciattach-test/`, which gets
@@ -447,6 +449,6 @@ calls, or building `bluetoothctl` with readline, to test that next).
 
 ## Local patch
 
-`bluetoothctl` is built with [`patches/bluez-5.88-bluetoothctl-dbus-address.patch`](patches/bluez-5.88-bluetoothctl-dbus-address.patch),
+`bluetoothctl` is built with [`tools/bluez-5.88-bluetoothctl-dbus-address.patch`](../../tools/bluez-5.88-bluetoothctl-dbus-address.patch),
 which finds the system bus socket without `DBUS_SYSTEM_BUS_ADDRESS` and reports a clear error when
 `dbus-daemon` is not running. Apply it in `third_party/bluez` with `git apply` before building.

@@ -35,7 +35,7 @@ namespace hal {
 //
 // Deliberately raw libdbus, not GDBus/sd-bus -- this project doesn't
 // link glib anywhere, and sd-bus isn't available on this device's
-// glibc/musl-less toolchain. See tools/bluetoothd-test/README.md for
+// glibc/musl-less toolchain. See docs/reference/BLUEZ_BRINGUP_LOG.md for
 // why libdbus itself had to be cross-compiled from source (no armhf
 // apt/multiarch on the build machine) -- same vendored dbus, staged at
 // ~/build-deps/dbus-arm-install, now linked into custom_ui itself

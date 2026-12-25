@@ -81,7 +81,7 @@ std::mutex g_telemetry_mtx;
 BluetoothTelemetry g_telemetry;
 
 // Matches hal/bluez_aa_profile.cpp's/hal/ble_cts.cpp's own kBusAddress --
-// this device's real dbus-daemon (see tools/bluetoothd-test/README.md)
+// this device's real dbus-daemon (see docs/reference/BLUEZ_BRINGUP_LOG.md)
 // resolves its default listen address to this doubled `run/run` path.
 constexpr const char * kBluezMonitorBusAddress = "unix:path=/var/run/dbus/system_bus_socket";
 

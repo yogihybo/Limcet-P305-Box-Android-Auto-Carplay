@@ -88,7 +88,7 @@ for f in $($HOST-nm "$WORK/nss_stub.o" | sed -n 's/.* T __wrap_//p'); do WRAP="$
 
 unpack bluez-5.88
 if [ ! -f .patched ]; then
-	for p in "$TOP"/tools/bluetoothd-test/patches/bluez-*.patch; do patch -p1 < "$p"; done
+	for p in "$TOP"/tools/bluez-*.patch; do patch -p1 < "$p"; done
 	touch .patched
 fi
 # Settings are read from /usr/etc/bluetooth, and pairings kept in /usr/var/lib/bluetooth.

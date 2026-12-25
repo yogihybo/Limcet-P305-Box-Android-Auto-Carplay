@@ -202,9 +202,11 @@ static void ap_state_poll_teardown(bool has_active_session) {
             g_handshake_started_at = 0;
         }
     } else {
-        /* AP is already down */
+        /* The access point is down, or still starting for a phone that is connecting: that can take
+         * 5 s, so keep the handshake's time. Forgetting it left the phone only 10 s to join. */
         g_session_ended_at = 0;
-        g_handshake_started_at = 0;
+        if (g_handshake_started_at != 0 && now - g_handshake_started_at >= AP_HANDSHAKE_TIMEOUT_SECONDS)
+            g_handshake_started_at = 0;
     }
     pthread_mutex_unlock(&g_ap_state_mutex);
 

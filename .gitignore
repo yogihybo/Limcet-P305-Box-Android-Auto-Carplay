@@ -16,7 +16,10 @@ image/boot/sd_boot_dyn.img
 firmware_dumps/CarSyncTech Toyota/CSTech-202511-IP17/rootfs.img
 firmware_dumps/CarSyncTech Toyota/CSTech-202511-IP17/userdata.img
 
-# NAND update package output (stock/build_update.sh, stock/build_rootfs.sh, stock/build_userdata.sh)
+# SSH keys you add to the factory image
+stock/firmware_overlay/etc/ssh/ssh_host_*
+
+# Output of the old internal flash scripts
 firmware_source/sd_update_template/output/
 firmware_source/mtd6_rootfs/rootfs.ubifs
 firmware_source/mtd6_rootfs/rootfs.img

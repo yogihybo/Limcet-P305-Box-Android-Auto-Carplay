@@ -6,8 +6,8 @@ Background doc for [Device Guide §6.0 Booting Stock Kernel from SD Card or USB]
 three methods below are hardware-confirmed for kernel loading; see the table in Device Guide §6.0 for
 the current per-method status. 
 
-> **The scripts named here (`build_bootable_sdcard.sh`, `patch_uboot_env.py`) were removed in December 2026.** To start
-> the factory interface from a card, use `stock/build_factory_card.sh`. See
+> **The scripts named here (`build_bootable_sdcard.sh`, `patch_uboot_env.py`) were removed in December 2026.** To run
+> the factory interface from a card or stick, use `stock/build_factory_image.sh`. See
 > [`stock/README.md`](../../stock/README.md).
 
 ## SD card layout

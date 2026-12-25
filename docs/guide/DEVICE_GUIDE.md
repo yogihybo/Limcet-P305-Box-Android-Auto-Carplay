@@ -297,8 +297,7 @@ Building a bootable SD card or USB drive image for this custom U-Boot/kernel pat
 
 - **This project's system:** `make image`. The same image works on a microSD card and a USB stick. See
   [INSTALL.md](INSTALL.md) for writing it.
-- **The factory interface:** `stock/build_factory_card.sh` makes a small card that starts it from the box's internal
-  flash. See [`stock/README.md`](../../stock/README.md).
+- **The factory interface:** `stock/build_factory_image.sh` makes an image that runs it from a card or stick. See [`stock/README.md`](../../stock/README.md).
 
 Both write nothing to the box's internal flash.
 

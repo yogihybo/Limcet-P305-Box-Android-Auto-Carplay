@@ -1,0 +1,56 @@
+#!/bin/sh
+# Records a start on /data/boot-log, for finding faults in a new kernel. Started early by rcS.
+# It keeps the last three starts. The files contain Bluetooth and Wi-Fi addresses: keep them private.
+top=/data/boot-log
+mkdir -p $top
+rm -rf $top/3
+[ -d $top/2 ] && mv $top/2 $top/3
+[ -d $top/1 ] && mv $top/1 $top/2
+d=$top/1
+mkdir -p $d
+up() { cut -d' ' -f1 /proc/uptime; }
+
+# The kernel's messages, as they come
+cat /dev/kmsg > $d/kernel.log 2>/dev/null &
+
+# What goes to and from the Wi-Fi adapter. Kept in memory first, because /data is slow.
+mountpoint -q /sys/kernel/debug || mount -t debugfs none /sys/kernel/debug
+bus=$(ls -l /sys/bus/usb/devices | grep 'musb-hdrc.1.*/usb[0-9]*$' | head -n 1 | sed 's/.*usb//')
+mon=/sys/kernel/debug/usb/usbmon/${bus:-2}u
+echo "Wi-Fi is on USB bus ${bus:-unknown}" > $d/notes.txt
+[ -e $mon ] && head -c 6000000 $mon > /tmp/usbmon.txt 2>/dev/null &
+
+# Every 3 seconds: which program waits where in the kernel. About five minutes.
+n=0
+while [ $n -lt 100 ]; do
+	{
+		echo "=== $(up)"
+		grep -E 'musb|ttyS0' /proc/interrupts
+		for p in $(pidof hostapd ifconfig modprobe androidauto-sidecar wifi_ap.sh); do
+			echo "-- $p $(tr '\0' ' ' < /proc/$p/cmdline | cut -c1-60) $(cut -d' ' -f3,14,15 /proc/$p/stat)"
+			cat /proc/$p/stack 2>/dev/null
+		done
+		for s in /proc/[0-9]*/stat; do
+			case "$(cut -d')' -f2 $s 2>/dev/null)" in
+			' D'*) echo "-- waiting: $(cut -d' ' -f1,2 $s)"; cat ${s%stat}stack 2>/dev/null ;;
+			esac
+		done
+	} >> $d/waiting.log 2>/dev/null
+	case $((n % 10)) in
+	9)
+		cp /tmp/custom_ui.log $d/custom_ui.log 2>/dev/null
+		gzip -c /tmp/usbmon.txt > $d/usbmon.gz 2>/dev/null
+		;;
+	esac
+	# Try the access point even if no phone comes along
+	if [ $n = 15 ] && ! pidof hostapd wifi_ap.sh >/dev/null; then
+		(
+			echo "=== $(up) starting the access point without a phone"
+			/etc/wifi_ap.sh
+			echo "=== $(up) ended with $?"
+			ps | grep hostapd
+		) > $d/wifi_ap.log 2>&1 &
+	fi
+	n=$((n + 1))
+	sleep 3
+done

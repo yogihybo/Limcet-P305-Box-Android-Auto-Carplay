@@ -106,6 +106,12 @@ fi
 # shadow sed used to run here on EVERY boot, which was pure duplicate
 # work after the first boot even under a `rw` root, since the hash it
 # wrote never changed.)
+# Record the first starts of a new kernel, before the Wi-Fi driver is loaded.
+case "$(uname -r)" in
+4.*) ;;
+*) boot-recorder & ;;
+esac
+
 mkdir -p /var/run/sshd /var/empty
 chmod 755 /var/empty
 

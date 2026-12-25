@@ -3,12 +3,24 @@
 # It only reads. No passwords go in.
 out=${1:-/data/system-report.txt}
 section() { echo; echo "===== $* ====="; }
-run() { section "$*"; "$@" 2>&1; }
+# A command that hangs must not stop the report
+run() {
+	section "$*"
+	"$@" 2>&1 &
+	pid=$!
+	i=0
+	while kill -0 $pid 2>/dev/null; do
+		[ $i -ge 10 ] && { echo "*** no answer after 10 s: $*"; return; }
+		i=$((i + 1))
+		sleep 1
+	done
+}
 {
 	echo "Report of $(date), $(cut -d' ' -f1 /proc/uptime) s after start"
 	run cat /etc/prado-release
 	run uname -a
 	run cat /proc/cmdline
+	run dmesg
 	section "Is it there?"
 	for d in /dev/fb0 /dev/fb4 /dev/ark_display /dev/hx170dec /dev/memalloc /dev/video0 /dev/media0 \
 		/dev/dvr /dev/watchdog /dev/ttyHS0 /dev/ttyHS1 /dev/snd/pcmC0D0p /dev/input/event0 \
@@ -36,7 +48,6 @@ run() { section "$*"; "$@" 2>&1; }
 	for u in /sys/bus/usb/devices/[0-9]*; do
 		[ -e $u/idVendor ] && echo "${u##*/} $(cat $u/idVendor):$(cat $u/idProduct) speed $(cat $u/speed)"
 	done
-	run dmesg
 } > "$out"
 sync
 echo "Written to $out"

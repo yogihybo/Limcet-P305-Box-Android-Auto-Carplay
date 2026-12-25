@@ -7,7 +7,7 @@ flowchart LR
     M["Music<br/>48 kHz stereo"] --> V2["softvol2"]
     G["Navigation voice<br/>16 kHz mono"] --> V1["softvol1"]
     S["System sounds<br/>16 kHz mono"] --> V4["softvol4"]
-    V1 & V2 & V4 --> EQ["carpi_eq<br/>equaliser"] --> D["dmix<br/>48 kHz"] --> DAC["ARK-SDDAC<br/>in the SoC"] --> A["amplifier"]
+    V1 & V2 & V4 --> EQ["carpi_eq<br/>equaliser, one per output"] --> V["volume, one per output"] --> D["dmix<br/>48 kHz"] --> DAC["ARK-SDDAC<br/>in the SoC"] --> A["amplifier"]
 ```
 
 All of this is set up in `image/rootfs/etc/asound.conf`. The other `softvol` outputs in that file
@@ -33,6 +33,14 @@ Linux only sends audio out through its own converter.
   switch in Settings does nothing.
 
 ## If you change something
+
+- **Run `tools/sound-test.py`** after any change to `asound.conf` or the equaliser. The equaliser
+  must stay before the volume: the other way round, the sound library aborts the program.
+- **The equaliser hasn't been heard on the box yet** (25 Dec 2026). The settings from 29 August to
+  24 December couldn't open any output. The version known to play in the car is the one of
+  24 August (`5b6d5622`), without an equaliser.
+- **Volume limits:** that version allowed +10 dB for navigation and +5 dB for system sounds. It's
+  0 dB now, to avoid distortion, so both are quieter at the same setting.
 
 - **Never call volume functions from the interface thread.** `amixer` can block. Use
   `audio_control_worker()`, which also keeps changes in order.

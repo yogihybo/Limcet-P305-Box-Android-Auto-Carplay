@@ -94,7 +94,7 @@ through the equaliser and are mixed together.
 
 ```mermaid
 flowchart LR
-    A["softvol1 / 2 / 4"] --> B["equaliser<br/>carpi_eq"] --> C["mixer<br/>dmix, 48 kHz"] --> D["SoC audio output"] --> E["amplifier"]
+    A["softvol1 / 2 / 4"] --> B["equaliser<br/>carpi_eq"] --> V["volume"] --> C["mixer<br/>dmix, 48 kHz"] --> D["SoC audio output"] --> E["amplifier"]
 ```
 
 Phone calls don't come through here. They stay on the factory head unit's own Bluetooth.

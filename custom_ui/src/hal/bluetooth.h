@@ -14,7 +14,7 @@ struct BluetoothHandle {
     int fd = -1;
 };
 
-// Ensures the BlueZ subsystem is active (rtk_hciattach over /dev/ttyHS1 and bluetoothd).
+// Ensures the BlueZ subsystem is active (the chip driver and bluetoothd).
 void ensure_bluetooth_daemon_running();
 
 // Checks whether upstream BlueZ 5.66 is active (bluetoothd or hci0)

@@ -49,7 +49,8 @@ Two kinds of thing live here:
 | `e2fsprogs-static` | Static `e2fsck`/`mke2fs` (+ `fsck.ext4`/`mkfs.ext4` symlinks) — real ext2/3/4 fsck/format, absent from both Buildroot's defconfig and BusyBox's own applets; backs the `/data` (p3) resilience plan |
 | `strace` | Upstream syscall tracer (static build) |
 | `audio-test` / `touch-selftest` / `uart-test` / `bt-test` / `usb-test` / `mmc-test` | Automated pass/fail wrapper scripts, one per subsystem |
-| `rtk-hciattach-test` | One-shot manual diagnostic (not auto-run, not a stack switcher): attempts kernel-HCI `hci0` bring-up against the real Bluetooth module via `rtk_hciattach`, as an alternative to stock `blueware` — see its own `README.md` |
+| `rtk-hciattach-test` | The old Bluetooth loader, `rtk_hciattach`. Not in the image: the kernel's `hci_uart` does this now |
+| `hci-updown` | Turns `hci0` on or off and shows its state. Used by `bluetooth-chip` |
 
 ## General shell utilities
 

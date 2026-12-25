@@ -25,3 +25,5 @@ firmware_dumps/**/*.tar.gz filter=lfs diff=lfs merge=lfs -text
 firmware_dumps/**/*.img filter=lfs diff=lfs merge=lfs -text
 firmware_dumps/**/*.bin filter=lfs diff=lfs merge=lfs -text
 *.BIN filter=lfs diff=lfs merge=lfs -text
+# The Bluetooth chip's firmware is small and the image needs it: kept in git itself.
+image/rootfs/lib/firmware/rtl_bt/*.bin -filter -diff -merge -text

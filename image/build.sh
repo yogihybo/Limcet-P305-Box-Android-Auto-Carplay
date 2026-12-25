@@ -362,6 +362,8 @@ else
     # Closed vendor libraries for video and graphics, and what needs them. Nothing of ours does.
     rm -f "$MNT2"/usr/lib/libmfc.so "$MNT2"/usr/bin/ark1668ft "$MNT2"/usr/lib/libGAL*.so \
           "$MNT2"/usr/lib/directfb-*/gfxdrivers/libdirectfb_gal.so "$MNT2"/etc/gal_config
+    # The old Bluetooth loader: the kernel's driver does its work now.
+    rm -rf "$MNT2"/usr/bin/rtk_hciattach "$MNT2"/lib/firmware/rtlbt
     success "rootfs.tar extracted (real symlinks/permissions/ownership/kernel modules, no repair step needed)"
     rsync -a "$DYN_OVERLAY_DIR/" "$MNT2/"
     success "image/rootfs/ applied on top"
@@ -424,7 +426,7 @@ if [[ -d "$TOOLS_DIR" ]]; then
             [[ -d "$d" ]] || continue
             # Host-side only, nothing in them runs on the device.
             case "$(basename "$d")" in
-                __pycache__|mcu_builder|can-sniffer|stm32f1-firmware-extractor) continue ;;
+                __pycache__|rtk-hciattach-test|mcu_builder|can-sniffer|stm32f1-firmware-extractor) continue ;;
             esac
             for f in "$d"*; do
                 [[ -f "$f" ]] || continue

@@ -7,7 +7,7 @@ as it is now.
 
 | Part | Job |
 |---|---|
-| `rtk_hciattach` | Loads the Bluetooth chip's firmware over `/dev/ttyHS1` |
+| `hci_uart` (Linux driver) | Resets the Bluetooth chip and sends its firmware, which it forgets without power. Started by `bluetooth-chip` |
 | `bluetoothd` (BlueZ 5.88) | Runs Bluetooth |
 | `bt-agent` | Accepts pairing requests. Started by `custom_ui` |
 | `custom_ui` | Offers the Android Auto Bluetooth service, manages paired phones, passes the connection on |

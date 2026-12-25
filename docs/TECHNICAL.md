@@ -30,7 +30,7 @@ The box fits between the factory head unit and its screen, and taps the car's wi
 | Internal flash | Toshiba TC58BVG0S3HTA00, 128 MB NAND | On a soldered module |
 | Microcontroller (MCU) | STM32F105RBT6, Cortex-M3, 128 KB flash, 64 KB RAM | Firmware `Limcet-V1.0-1302` |
 | CAN transceiver | NXP TJA1042 | Wired to the MCU, not the SoC |
-| Bluetooth | Feasycom module (marked FSC-BT8251 V1.1, configured as BW121) with a Realtek RTL8761B | On `/dev/ttyHS1` |
+| Bluetooth | Feasycom module (marked FSC-BT8251 V1.1, configured as BW121) with a Realtek RTL8761B | On UART5 |
 | Wi-Fi | Realtek RTL8811CU | On internal USB, not SDIO |
 | Camera decoder | RN6752 | Analogue camera to ITU-656 digital video |
 | Sound processor | Rohm BD37033FV | Controlled by the MCU only |
@@ -78,7 +78,7 @@ That's the main evidence that ARK1668 and ARK1680 are the same chip.
 |---|---|---|---|
 | UART0 | `0xe4200000` | `ttyS0` | Console header, 115200 8N1 |
 | UART4 | `0xe4f00000` | `ttyHS0` | Microcontroller, **38400** 8N1 |
-| UART5 | `0xe4800000` | `ttyHS1` | Bluetooth, 1.5 Mbps, H5 protocol |
+| UART5 | `0xe4800000` | none (`ttyHS1` before) | Bluetooth, 1.5 Mbps, H5 protocol |
 | UART1–3 | `0xe4e00000`, `0xe8000000`, `0xe8100000` | | Not used by `custom_ui` |
 
 Evidence: [HARDWARE_AND_SOC_REFERENCE](reference/HARDWARE_AND_SOC_REFERENCE.md)
@@ -288,8 +288,15 @@ Evidence: [audio investigation](reference/AUDIO_SUBSYSTEM_INVESTIGATION.md) ·
 ## 9. Bluetooth, Wi-Fi and USB
 
 **Bluetooth**
-- `rtk_hciattach` loads the RTL8761B's
-  firmware from `/etc/rtl8761bt_fw` instead, after which it's a normal `hci0`.
+- The chip has no firmware of its own after power-up or a reset, so it's sent on every start.
+  Linux's `hci_uart` driver (`hci_h5`, `btrtl`) does that: it resets the chip through GPIO 91,
+  talks at 115200 baud, switches to 1.5 Mbps, sends `/lib/firmware/rtl_bt/rtl8761b_fw.bin`, and
+  the chip appears as `hci0`. The speed and flow control come from `rtl8761b_config.bin`. Both
+  files are the factory firmware's, renamed.
+- `hci_uart` is a module because the files are on the root filesystem. `bluetooth-chip start`
+  loads it; `bluetooth-chip reset` makes it reset the chip.
+- Until December 2026 a separate program, `rtk_hciattach`, did this over `/dev/ttyHS1`. That
+  device no longer exists: the kernel keeps the port for the chip.
 - Wireless Android Auto needs BlueZ to hand an open connection to `custom_ui` through D-Bus. The
   stock D-Bus daemon is too old for that, so the image has a newer one.
 - The Android Auto service is `4de17a00-52cb-11e6-bdf4-0800200c9a66`.

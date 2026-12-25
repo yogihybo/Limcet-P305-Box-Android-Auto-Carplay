@@ -49,7 +49,7 @@ echo "Root filesystem"
 mkdir "$W/r"; debugfs -R "rdump / $W/r" "$W/p2" >/dev/null 2>&1
 R="$W/r"
 sed 's/^/        /' "$R/etc/prado-release"
-for f in usr/bin/custom_ui usr/bin/androidauto-sidecar usr/bin/video-decoder usr/bin/rtk_hciattach usr/bin/hci-updown usr/sbin/bluetoothd usr/sbin/sshd usr/libexec/sshd-session usr/libexec/sshd-auth usr/bin/ssh-keygen usr/bin/e2fsck etc/rc.d/rcS etc/wifi_ap.sh; do
+for f in usr/bin/custom_ui usr/bin/androidauto-sidecar usr/bin/video-decoder usr/bin/bluetooth-chip usr/bin/hci-updown usr/sbin/bluetoothd usr/sbin/sshd usr/libexec/sshd-session usr/libexec/sshd-auth usr/bin/ssh-keygen usr/bin/e2fsck etc/rc.d/rcS etc/wifi_ap.sh; do
     if [[ -x "$R/$f" ]]; then ok "$f"; else bad "$f missing or not executable"; fi
 done
 val="$(sed -n "s/^ssid=//p" "$R/etc/hostapd/hostapd-custom_ui.conf")"
@@ -92,6 +92,8 @@ if [[ -s "$W/kernel" ]]; then
     check "the kernel has the video decoder's driver" grep -qF hantro-vpu "$W/kernel"
 fi
 check "modules.dep lists Wi-Fi" grep -q 'rtw88_8821cu.ko' "$R/lib/modules/$KVER/modules.dep"
+check "Bluetooth: driver, firmware and one loader" sh -c 'grep -q "hci_uart.ko" "$2" && [ -s "$1/lib/firmware/rtl_bt/rtl8761b_fw.bin" ] && [ -s "$1/lib/firmware/rtl_bt/rtl8761b_config.bin" ] && [ ! -e "$1/usr/bin/rtk_hciattach" ]' _ "$R" "$R/lib/modules/$KVER/modules.dep"
+check "the device tree has the Bluetooth chip" grep -aqF "realtek,rtl8761btv-bt" "$W/ark1668_limcet_p305.dtb"
 check "Wi-Fi firmware is present" test -s "$R/lib/firmware/rtw88/rtw8821c_fw.bin"
 
 # Every NEEDED library of every ELF file must exist in the image.

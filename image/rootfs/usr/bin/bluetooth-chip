@@ -1,0 +1,32 @@
+#!/bin/sh
+# bluetooth-chip start|reset: bring up the Bluetooth chip (RTL8761BTV) as hci0.
+#
+# The chip forgets its firmware when it loses power or is reset. Linux's hci_uart
+# driver resets it (GPIO 91) and sends /lib/firmware/rtl_bt/rtl8761b_fw.bin again
+# each time it takes the chip on, so "reset" only has to let go and take it back.
+# Stop bluetoothd before "reset".
+DRIVER=/sys/bus/serial/drivers/hci_uart_h5
+
+case "$1" in
+start)
+	modprobe hci_uart || exit 1 ;;
+reset)
+	modprobe hci_uart || exit 1
+	for d in /sys/bus/serial/devices/serial*-*; do
+		[ -e "$d" ] || { echo "bluetooth-chip: the kernel has no Bluetooth chip"; exit 1; }
+		dev="${d##*/}"
+		[ ! -e "$DRIVER/$dev" ] || echo "$dev" > "$DRIVER/unbind"
+		echo "$dev" > "$DRIVER/bind" || exit 1
+	done ;;
+*)
+	echo "usage: bluetooth-chip start|reset" >&2; exit 2 ;;
+esac
+
+# The chip answers, takes its firmware and appears as hci0: a few seconds at most.
+n=0
+until err="$(hci-updown up 2>&1)"; do
+	n=$((n + 1))
+	[ $n -lt 20 ] || { echo "bluetooth-chip: hci0 did not start: $err"; exit 1; }
+	usleep 500000
+done
+echo "bluetooth-chip: hci0 is up"

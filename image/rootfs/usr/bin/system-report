@@ -23,7 +23,7 @@ run() {
 	run dmesg
 	section "Is it there?"
 	for d in /dev/fb0 /dev/fb4 /dev/ark_display /dev/hx170dec /dev/memalloc /dev/video0 /dev/media0 \
-		/dev/dvr /dev/watchdog /dev/ttyHS0 /dev/ttyHS1 /dev/snd/pcmC0D0p /dev/input/event0 \
+		/dev/dvr /dev/watchdog /dev/ttyHS0 /dev/snd/pcmC0D0p /dev/input/event0 \
 		/sys/class/net/wlan0 /sys/class/bluetooth/hci0 /sys/class/backlight/backlight /sys/class/rtc/rtc0; do
 		[ -e $d ] && echo "yes  $d" || echo "NO   $d"
 	done

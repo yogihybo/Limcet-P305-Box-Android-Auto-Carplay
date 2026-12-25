@@ -775,7 +775,7 @@ void ensure_bluetooth_daemon_running() {
     // 2026-08-23: real hw bug -- this used to `return` here once BlueZ
     // was found already running, which made sense back when this
     // function was the ONLY place that ever started dbus-daemon/
-    // rtk_hciattach/bluetoothd. It no longer is: rcS now starts all
+    // the chip driver/bluetoothd. It no longer is: rcS now starts all
     // three unconditionally at boot, so is_bluez_active() is true on
     // every real run, and the early `return` was silently skipping
     // the bt-agent + AA RFCOMM profile bootstrap further down in this
@@ -789,12 +789,12 @@ void ensure_bluetooth_daemon_running() {
     if (!blueZAlreadyActive) {
         // 2026-09-12: real boot-time race, occasionally reproducible on
         // hardware ("Bluetooth doesn't launch at startup but is fine after
-        // a reboot"). rcS starts its own rtk_hciattach/dbus-daemon/
+        // a reboot"). rcS starts its own the chip driver/dbus-daemon/
         // bluetoothd in a background subshell at roughly the same time
         // this thread's very first is_bluez_active() check runs -- on a
         // slow boot this check can lose that race and see nothing up yet,
         // causing THIS function to start a second, parallel bring-up
-        // (duplicate rtk_hciattach fighting over the same UART, duplicate
+        // (two resets of the same chip, duplicate
         // dbus-daemon/bluetoothd). The 30s watchdog below eventually heals
         // it, which is exactly why a manual reboot "fixes" it -- but the
         // real, less disruptive fix is to give rcS's own bring-up a real
@@ -848,28 +848,12 @@ void ensure_bluetooth_daemon_running() {
         }
     }
 
-    // Check if rtk_hciattach is already running / attaching hci0
-    if (std::system("pidof rtk_hciattach >/dev/null 2>&1") != 0) {
-        std::printf("%s [BT] Starting rtk_hciattach over /dev/ttyHS1\n", core::log_timestamp().c_str());
-        // Pulse GPIO 91 hardware reset before rtk_hciattach in fallback bringup
-        run_command_simple("if [ ! -d /sys/class/gpio/gpio91 ]; then echo 91 > /sys/class/gpio/export 2>/dev/null; fi; "
-                           "echo out > /sys/class/gpio/gpio91/direction 2>/dev/null; "
-                           "echo 0 > /sys/class/gpio/gpio91/value 2>/dev/null; "
-                           "usleep 100000 2>/dev/null || sleep 1; "
-                           "echo 1 > /sys/class/gpio/gpio91/value 2>/dev/null; "
-                           "usleep 200000 2>/dev/null || sleep 1;");
-        std::system("rtk_hciattach -n -s 115200 /dev/ttyHS1 rtk_h5 >/dev/null 2>&1 &");
-        for (int i = 0; i < 40; ++i) {
-            struct stat st {};
-            if (stat("/sys/class/bluetooth/hci0", &st) == 0) break;
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        }
-    }
+    run_command_simple("bluetooth-chip start");
 
     if (std::system("pidof dbus-daemon >/dev/null 2>&1") != 0) {
         std::system("mkdir -p /var/run/dbus && dbus-daemon --system --fork >/dev/null 2>&1");
         // Poll for the real system bus socket instead of a fixed sleep --
-        // matches the rtk_hciattach/bluetoothd waits right below/above
+        // matches the the chip driver/bluetoothd waits right below/above
         // this one, which were already fixed this way for the same reason
         // (a fixed sleep either wastes time on a fast boot or isn't long
         // enough on a slow one).
@@ -1122,45 +1106,17 @@ void execute_baseband_hardware_recovery() {
                 core::log_timestamp().c_str());
 
     // 1. Terminate existing daemons
-    std::system("killall -9 bluetoothd rtk_hciattach bt-agent 2>/dev/null || true");
+    std::system("killall -9 bluetoothd bt-agent 2>/dev/null || true");
     std::this_thread::sleep_for(std::chrono::milliseconds(300));
 
-    // 2. Hardware active-low reset pulse on GPIO 91
-    run_command_simple("if [ ! -d /sys/class/gpio/gpio91 ]; then echo 91 > /sys/class/gpio/export 2>/dev/null; fi; "
-                       "echo out > /sys/class/gpio/gpio91/direction 2>/dev/null; "
-                       "echo 0 > /sys/class/gpio/gpio91/value 2>/dev/null; "
-                       "usleep 100000 2>/dev/null || sleep 1; "
-                       "echo 1 > /sys/class/gpio/gpio91/value 2>/dev/null; "
-                       "usleep 200000 2>/dev/null || sleep 1;");
-
-    // 3. Re-attach UART H5 driver over /dev/ttyHS1
-    std::system("rtk_hciattach -n -s 115200 /dev/ttyHS1 rtk_h5 >/dev/null 2>&1 &");
-
-    // 4. Poll for /sys/class/bluetooth/hci0 (firmware patch upload takes ~3.8s)
-    bool hci_ready = false;
-    for (int i = 0; i < 40; ++i) {
-        struct stat st {};
-        if (stat("/sys/class/bluetooth/hci0", &st) == 0) {
-            hci_ready = true;
-            break;
-        }
-        std::this_thread::sleep_for(std::chrono::milliseconds(200));
-    }
-
-    if (!hci_ready) {
+    // 2. Reset the chip, send its firmware again and bring hci0 up
+    if (!run_command_simple("bluetooth-chip reset")) {
         std::fprintf(stderr, "%s [BT-WATCHDOG] ERROR: hci0 failed to appear after hardware reset\n",
                      core::log_timestamp().c_str());
         return;
     }
 
-    // 5. Bring device UP in kernel
-    int sock = socket(AF_BLUETOOTH_, SOCK_RAW, BTPROTO_HCI_);
-    if (sock >= 0) {
-        ioctl(sock, HCIDEVUP_, 0);
-        close(sock);
-    }
-
-    // 6. Ensure dbus-daemon is up
+    // 3. Ensure dbus-daemon is up
     if (std::system("pidof dbus-daemon >/dev/null 2>&1") != 0) {
         std::system("mkdir -p /var/run/dbus && dbus-daemon --system --fork >/dev/null 2>&1");
         for (int i = 0; i < 20; ++i) {
@@ -1170,17 +1126,17 @@ void execute_baseband_hardware_recovery() {
         }
     }
 
-    // 7. Start bluetoothd
+    // 4. Start bluetoothd
     std::system("bluetoothd -n >/dev/null 2>&1 &");
     for (int i = 0; i < 20; ++i) {
         if (std::system("pidof bluetoothd >/dev/null 2>&1") == 0) break;
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
 
-    // 8. Re-configure adapter
+    // 5. Re-configure adapter
     ensure_adapter_configured();
 
-    // 9. Reset thread guards and respawn workers
+    // 6. Reset thread guards and respawn workers
     s_agent_thread_started.store(false, std::memory_order_release);
     g_aaProfileThreadStarted.store(false, std::memory_order_release);
     ensure_bluetooth_daemon_running();
@@ -1196,7 +1152,7 @@ void execute_baseband_hardware_recovery() {
 // LATER call. But nothing in this codebase ever MADE a later call --
 // it was (and without this watchdog, still would be) invoked exactly
 // once, from init_bluetooth()'s own one-shot lazy-init below. rcS
-// itself doesn't supervise/respawn bluetoothd or rtk_hciattach either
+// itself doesn't supervise/respawn bluetoothd or the chip driver either
 // (unlike custom_ui's own explicit while-loop respawn of itself and
 // androidauto-sidecar) -- if bluetoothd crashes or the BT chip is
 // reset, this device would otherwise stay Bluetooth-dead until the
@@ -1204,7 +1160,7 @@ void execute_baseband_hardware_recovery() {
 // This periodic call is what actually closes that gap: idempotent and
 // cheap when everything's healthy (ensure_bluetooth_daemon_running()'s
 // own is_bluez_active() check makes it a near-instant no-op in that
-// case), and does the real dbus-daemon/rtk_hciattach/bluetoothd
+// case), and does the real dbus-daemon/the chip driver/bluetoothd
 // restart plus bt-agent/AA-profile respawn work it already knows how
 // to do whenever it isn't.
 void start_bluez_watchdog() {

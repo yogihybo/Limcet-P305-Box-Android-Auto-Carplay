@@ -1,6 +1,7 @@
 #!/bin/sh
-# Records a start on /data/boot-log, for finding faults in a new kernel. Started early by rcS.
+# Records a start on /data/boot-log, for finding faults. Development images only; started early by rcS.
 # It keeps the last three starts. The files contain Bluetooth and Wi-Fi addresses: keep them private.
+# It has to stay light: an earlier version compressed a USB log every 30 seconds, using much of the processor.
 top=/data/boot-log
 mkdir -p $top
 rm -rf $top/3
@@ -8,51 +9,18 @@ rm -rf $top/3
 [ -d $top/1 ] && mv $top/1 $top/2
 d=$top/1
 mkdir -p $d
-up() { cut -d' ' -f1 /proc/uptime; }
 
 # The kernel's messages, as they come
 cat /dev/kmsg > $d/kernel.log 2>/dev/null &
 
-# What goes to and from the Wi-Fi adapter. Kept in memory first, because /data is slow.
-mountpoint -q /sys/kernel/debug || mount -t debugfs none /sys/kernel/debug
-bus=$(ls -l /sys/bus/usb/devices | grep 'musb-hdrc.1.*/usb[0-9]*$' | head -n 1 | sed 's/.*usb//')
-mon=/sys/kernel/debug/usb/usbmon/${bus:-2}u
-echo "Wi-Fi is on USB bus ${bus:-unknown}" > $d/notes.txt
-[ -e $mon ] && head -c 6000000 $mon > /tmp/usbmon.txt 2>/dev/null &
-
-# Every 3 seconds: which program waits where in the kernel. About five minutes.
+# Every 5 seconds for 15 minutes: each program's processor time so far, interrupts and serial characters.
+# One cat for everything; tools/cpu-report.py on a PC works out who was busy when.
 n=0
-while [ $n -lt 100 ]; do
-	{
-		echo "=== $(up)"
-		grep -E 'musb|ttyS0' /proc/interrupts
-		for p in $(pidof hostapd ifconfig modprobe androidauto-sidecar wifi_ap.sh); do
-			echo "-- $p"
-			cat /proc/$p/stat
-			cat /proc/$p/stack 2>/dev/null
-		done
-		# one grep for all programs: starting many small ones would slow the box
-		for s in $(grep -l '^State:.D' /proc/[0-9]*/status); do
-			echo "-- waiting: $s"
-			head -n 1 $s
-			cat ${s%status}stack
-		done
-	} >> $d/waiting.log 2>/dev/null
-	case $((n % 10)) in
-	9)
-		cp /tmp/custom_ui.log $d/custom_ui.log 2>/dev/null
-		gzip -c /tmp/usbmon.txt > $d/usbmon.gz 2>/dev/null
-		;;
+while [ $n -lt 180 ]; do
+	cat /proc/uptime /proc/stat /proc/tty/driver/* /proc/[0-9]*/stat >> $d/cpu.log 2>/dev/null
+	case $((n % 12)) in
+	11) cp /tmp/custom_ui.log $d/custom_ui.log 2>/dev/null ;;
 	esac
-	# Try the access point even if no phone comes along
-	if [ $n = 15 ] && ! pidof hostapd wifi_ap.sh >/dev/null; then
-		(
-			echo "=== $(up) starting the access point without a phone"
-			/etc/wifi_ap.sh
-			echo "=== $(up) ended with $?"
-			ps | grep hostapd
-		) > $d/wifi_ap.log 2>&1 &
-	fi
 	n=$((n + 1))
-	sleep 3
+	sleep 5
 done

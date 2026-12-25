@@ -17,6 +17,7 @@ Two kinds of thing live here:
 |------|---------|
 | `build-bluez.sh` | Builds the image's Bluetooth programs (BlueZ 5.88) |
 | `build-busybox.sh` | Builds the image's BusyBox (1.38.0) |
+| `cpu-report.py` | Shows what used the processor, from a development image's recording |
 | `i2c-scan` | Scan I2C buses for ACKing devices |
 | `i2c-dump` | Dump registers off a specific I2C address |
 | `i2c-write` | Raw single-register I2C write, bypassing any kernel driver bound to that address |

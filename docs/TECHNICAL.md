@@ -221,6 +221,11 @@ chip to it. That driver decodes one picture at a time and must be told everythin
 against a stand-in for the kernel ([tests](../custom_ui/video_decoder/test/Makefile)). The default is still `libmfc.so`.
 Pictures are shown in the order they arrive, which suits the Baseline video phones send but not B pictures.
 
+[OpenP2000](https://github.com/gozmanyoni/OpenP2000), for another ARK1668 head unit, plays CarPlay video through
+this kernel driver. With the plain driver they got up to two thirds of the pictures wrong: the decoder used the
+wrong reference just after a key picture. Recording the register writes and pausing briefly before each start cured
+it, though not why. Our driver does the same.
+
 ## 7. Reversing camera
 
 There are two arrangements, chosen by MCU setting `0xA0` ID `0x00`:
@@ -282,6 +287,12 @@ Evidence: [audio investigation](reference/AUDIO_SUBSYSTEM_INVESTIGATION.md) ·
 **Wi-Fi**
 - The driver's default region hid the 5 GHz channels. `rtw_country_code=US` fixes it.
 - The driver must be a module, and needs `CONFIG_INET`.
+- **Linux 6.18 uses the kernel's own driver, `rtw88`.** In the first test in the car (25 December 2026),
+  `hostapd` hung while starting the access point. That blocked every network command, so the Android Auto
+  program stopped answering. The cause isn't confirmed. OpenP2000 has the same chip on the same SoC, and it
+  sometimes stops answering when powered on; only cutting its power brings it back. Our kernel has their two
+  workarounds: it isn't powered off while idle, and it receives only while powered. Neither project has
+  confirmed them in a car yet.
 
 **USB**
 - USB0 is the only port on the outside, used for phones, USB sticks and wired networking. USB1 only

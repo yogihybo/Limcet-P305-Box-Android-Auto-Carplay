@@ -5,28 +5,43 @@
 # driver resets it (GPIO 91) and sends /lib/firmware/rtl_bt/rtl8761b_fw.bin again
 # each time it takes the chip on, so "reset" only has to let go and take it back.
 # Stop bluetoothd before "reset".
-DRIVER=/sys/bus/serial/drivers/hci_uart_h5
+#
+# After a restart that keeps the power on, the chip may still be running from
+# before and not answer, so it gets three tries.
+SYSFS="${SYSFS:-/sys/bus/serial}"
+DRIVER="$SYSFS/drivers/hci_uart_h5"
 
-case "$1" in
-start)
-	modprobe hci_uart || exit 1 ;;
-reset)
-	modprobe hci_uart || exit 1
-	for d in /sys/bus/serial/devices/serial*-*; do
+reset() {
+	for d in "$SYSFS"/devices/serial*-*; do
 		[ -e "$d" ] || { echo "bluetooth-chip: the kernel has no Bluetooth chip"; exit 1; }
 		dev="${d##*/}"
 		[ ! -e "$DRIVER/$dev" ] || echo "$dev" > "$DRIVER/unbind"
-		echo "$dev" > "$DRIVER/bind" || exit 1
-	done ;;
-*)
-	echo "usage: bluetooth-chip start|reset" >&2; exit 2 ;;
+		echo "$dev" > "$DRIVER/bind"
+	done
+}
+
+# It answers, takes its firmware and appears as hci0: about 3 seconds.
+wait_up() {
+	n=0
+	until err="$(hci-updown up 2>&1)"; do
+		n=$((n + 1))
+		[ $n -lt 16 ] || return 1
+		usleep 500000
+	done
+}
+
+case "$1" in
+start) modprobe hci_uart || exit 1 ;;
+reset) modprobe hci_uart || exit 1; reset ;;
+*)     echo "usage: bluetooth-chip start|reset" >&2; exit 2 ;;
 esac
 
-# The chip answers, takes its firmware and appears as hci0: a few seconds at most.
-n=0
-until err="$(hci-updown up 2>&1)"; do
-	n=$((n + 1))
-	[ $n -lt 20 ] || { echo "bluetooth-chip: hci0 did not start: $err"; exit 1; }
-	usleep 500000
+for try in 1 2 3; do
+	if wait_up; then
+		echo "bluetooth-chip: hci0 is up (try $try)"
+		exit 0
+	fi
+	echo "bluetooth-chip: no hci0 on try $try: $err"
+	[ $try = 3 ] || reset
 done
-echo "bluetooth-chip: hci0 is up"
+exit 1

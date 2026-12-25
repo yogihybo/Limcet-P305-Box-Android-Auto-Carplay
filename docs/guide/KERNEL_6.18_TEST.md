@@ -64,3 +64,7 @@ If `video-check` fails, send its output and that of `dmesg`. Pictures that are w
 decoder's settings; wrong later on, to the reference pictures.
 
 `video-check` also works in stage 1, but there you have to judge the picture yourself.
+
+**Result, 25 December 2026:** the user reports that everything works in the car with stage 2. Not yet
+confirmed from the recording: which decoder ran, the number of starts and the length of the session.
+`video-check` hasn't been run on the box.

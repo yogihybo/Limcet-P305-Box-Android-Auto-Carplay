@@ -233,7 +233,7 @@ else
     # sudo the ambient $HOME is /root, which silently breaks all of them
     # (a real dbus/dbus.h build failure this exact fix closed earlier).
     # Compile outside fakeroot: it isn't needed here and slows every file access.
-    if ! env -u LD_PRELOAD -u FAKEROOTKEY HOME="$REAL_HOME" BUILDROOT_OUTPUT_DIR="$BUILDROOT_OUTPUT_DIR" make -j"$(nproc)" -C "$CUSTOM_UI_DIR" GIT_REV="$FIRMWARE_REV" ui androidauto-sidecar > "$BUILD_LOG" 2>&1; then
+    if ! env -u LD_PRELOAD -u FAKEROOTKEY HOME="$REAL_HOME" BUILDROOT_OUTPUT_DIR="$BUILDROOT_OUTPUT_DIR" make -j"$(nproc)" -C "$CUSTOM_UI_DIR" GIT_REV="$FIRMWARE_REV" ui androidauto-sidecar ladspa-eq > "$BUILD_LOG" 2>&1; then
         echo -e "${RED}ERROR: custom_ui/androidauto-sidecar build failed -- last 40 lines of $BUILD_LOG:${RESET}" >&2
         tail -n 40 "$BUILD_LOG" >&2
         exit 1
@@ -265,6 +265,7 @@ else
           "$CUSTOM_UI_DIR/build/hal.conf" "$CUSTOM_UI_DIR/build/default_settings.conf" \
           "$DYN_OVERLAY_DIR/usr/bin/"
     rsync -a "$CUSTOM_UI_DIR/build/alsa/" "$DYN_OVERLAY_DIR/usr/bin/alsa/"
+    install -D -m 755 "$CUSTOM_UI_DIR/build/ladspa/carpi_eq.so" "$DYN_OVERLAY_DIR/usr/lib/ladspa/carpi_eq.so"
     chmod +x "$DYN_OVERLAY_DIR/usr/bin/custom_ui" "$DYN_OVERLAY_DIR/usr/bin/androidauto-sidecar" "$DYN_OVERLAY_DIR/usr/bin/video-decoder"
     end_step
 fi

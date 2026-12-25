@@ -22,9 +22,9 @@ what the research concluded, read the **[technical reference](TECHNICAL.md)**.
 | [RELEASING](guide/RELEASING.md) | Building images and release packages |
 | [DEVICE_GUIDE](guide/DEVICE_GUIDE.md) | Stock firmware and recovery: boot, internal flash, access, serial console |
 | [UBOOT_BUILD_GUIDE](guide/UBOOT_BUILD_GUIDE.md) | Building U-Boot for this board |
-| [BUILD_BOOTABLE_IMAGE](guide/BUILD_BOOTABLE_IMAGE.md) | SD image running the *stock* interface |
+| [stock/](../stock/README.md) | Starting the *factory* interface from a card |
 | [SD_USB_BOOT_REFERENCE](guide/SD_USB_BOOT_REFERENCE.md) | Command sequences for booting the stock kernel from SD/USB |
-| [BUILD_FLASH_TOOL](guide/BUILD_FLASH_TOOL.md), [UPDATE_MECHANISMS](guide/UPDATE_MECHANISMS.md) | NAND update packages (**writes internal flash**) |
+| [UPDATE_MECHANISMS](guide/UPDATE_MECHANISMS.md) | NAND update packages (**writes internal flash**) |
 
 ## Investigations
 

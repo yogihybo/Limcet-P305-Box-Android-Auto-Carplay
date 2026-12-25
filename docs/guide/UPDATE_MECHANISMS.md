@@ -11,16 +11,10 @@ On power-on, U-Boot checks for a FAT32 SD card. If a file named `UpConfig` is pr
 
 ## Quick start
 
-**Step 1 — Build firmware images**
+**Steps 1 and 2 — Build the images and the update script**
 
-| Image | Command | Notes |
-|-------|---------|-------|
-| `rootfs.img` | `bash stock/build_rootfs.sh` (Linux/WSL) | ~106 MB UBI image |
-| `userdata.img` | `bash stock/build_userdata.sh` (Linux/WSL) | ~6 MB UBI image |
-
-**Step 2 — Generate the update script**
-
-Use `bash stock/build_update.sh` (see [§11.0 Build & Flash Tool](DEVICE_GUIDE.md#110-build--flash-tool) / [`docs/guide/BUILD_FLASH_TOOL.md`](BUILD_FLASH_TOOL.md)) to select partitions and generate the SD package — it does the build and package generation for Steps 1–2 in one interactive session.
+The scripts that did this were removed in December 2026, because files they needed aren't in the repository. See
+[`stock/README.md`](../../stock/README.md#older-scripts). An example package is in `stock/payloads/sd_update_template/`.
 
 **Step 3 — Prepare SD card**
 

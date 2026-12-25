@@ -15,7 +15,7 @@ flowchart TD
     Q1 -->|"Recovery / monitoring,<br/>interrupt boot"| Serial["Solder to serial header -- §2.0"]
     Q1 -->|"Root shell, no soldering,<br/>keep stock firmware"| Telnet["USB Telnet Payload -- §3.0<br/>stock/payloads/msn_autocopy"]
     Q1 -->|"Run stock OR the full custom firmware,<br/>zero NAND writes"| SDBoot["Boot from SD/USB -- §6.0 / §7.0<br/>reverts to stock if card removed"]
-    Q1 -->|"Commit to new firmware<br/>permanently"| Flash["Flash via SD Update Package -- §11.0 / §10.0<br/>permanently alters NAND"]
+    Q1 -->|"Commit to new firmware<br/>permanently"| Flash["Vendor SD update package -- §10.0<br/>permanently alters NAND"]
 
     Serial --> USBAdapter["Connect serial to USB adapter<br/>(read-only once Linux boots)"]
     USBAdapter --> Diagnose(["Diagnose / recover a bricked unit,<br/>or drop to U-Boot prompt"])
@@ -229,7 +229,8 @@ rather than bricking the device (reflashing NAND for every change is also slow, 
 
 **What "env relocation" actually does:** the stock `uboot.bin`'s factory-compiled-in default
 environment is only ~73 bytes — too small to fit a full SD auto-boot command (bootargs + fatload +
-bootz) in place. `patch_uboot_env.py` (**confirmed working on real hardware**) doesn't grow that
+bootz) in place. `patch_uboot_env.py` (removed in December 2026, see
+[`stock/README.md`](../../stock/README.md#older-scripts)) (**confirmed working on real hardware**) doesn't grow that
 buffer; it writes a longer environment into unused, verified-zero space elsewhere in the same
 image, repoints the binary's internal pointer literals that reference the environment, and widens
 two hardcoded size constants that would otherwise truncate the import back to 73 bytes on load —
@@ -242,8 +243,8 @@ binary from source and needs an explicit post-build step (`build_tools/inject_ar
 add a valid header before `Stepldr` will accept it.
 
 The target's 3.4-kernel/2012.10-U-Boot ext4 drivers predate `64bit`/`metadata_csum` (modern
-`mkfs.ext4` defaults) and won't mount a partition formatted with either on — building the image
-via [§8.0](#80-building-a-bootable-sd-card-or-usb-drive) strips both automatically.
+`mkfs.ext4` defaults) and won't mount a partition formatted with either on — `image/build.sh`
+leaves both out.
 
 **Background:** full command sequences for all three methods (manual SD/USB `bootz` commands,
 the `build_tools/patch_uboot_env.py` env-relocation technique, `/data` mount fallback order, and
@@ -294,39 +295,12 @@ Building a bootable SD card or USB drive image for this custom U-Boot/kernel pat
 
 ## 8.0 Building a Bootable SD Card or USB Drive
 
-One tool, `stock/build_bootable_sdcard.sh`, builds the image used by both the stock env-relocated
-auto-boot path ([§6.0](#60-booting-stock-kernel-from-sd-card-or-usb-non-destructive)) and the
-custom U-Boot/kernel path ([§7.0](#70-custom-u-boot-and-kernel)) — despite the script's name, the
-image it produces works the same way whether written to an SD card or a USB drive; only the
-target device differs.
+- **This project's system:** `make image`. The same image works on a microSD card and a USB stick. See
+  [INSTALL.md](INSTALL.md) for writing it.
+- **The factory interface:** `stock/build_factory_card.sh` makes a small card that starts it from the box's internal
+  flash. See [`stock/README.md`](../../stock/README.md).
 
-**Image layout:**
-
-| Partition | Filesystem | Contents |
-|-----------|-----------|---------|
-| p1 | FAT32 | `zImage` (+ DTB for the custom kernel path) and `UBOOT.BIN` |
-| p2 | ext4 | rootfs |
-| p3 | ext4 | userdata |
-
-ext4 partitions are formatted without `64bit`/`metadata_csum` automatically (see
-[§6.0](#60-booting-stock-kernel-from-sd-card-or-usb-non-destructive) for why that matters on this
-target).
-
-Build (recommended path — zero NAND writes, falls back to stock if the card/drive is removed):
-
-```bash
-sudo bash stock/build_bootable_sdcard.sh
-```
-
-Then write the resulting image to either an SD card or a USB drive:
-
-```sh
-sudo dd if=image/boot/sd_boot.img of=/dev/sdX bs=4M status=progress && sync
-```
-
-**Background:** full interactive menu, CLI-flag reference (including the custom-board-port flags
-`--new-uboot`/`--new-kernel`/`--stock-uboot`/`--bootlogo`), and build requirements:
-[`docs/guide/BUILD_BOOTABLE_IMAGE.md`](BUILD_BOOTABLE_IMAGE.md).
+Both write nothing to the box's internal flash.
 
 ## 9.0 NAND Partition Layout
 
@@ -353,7 +327,7 @@ sudo dd if=image/boot/sd_boot.img of=/dev/sdX bs=4M status=progress && sync
 
 On power-on, U-Boot checks for a FAT32 SD card. If a file named `UpConfig` is present in the SD root, U-Boot runs `arkupdate`, which reads the `update` script and flashes each listed NAND partition in sequence, then reboots — remove the SD card afterward so it doesn't re-flash. See [§9.0 NAND Partition Layout](#90-nand-partition-layout) for offsets/sizes.
 
-**Quick start:** build `rootfs.img`/`userdata.img` (`stock/build_rootfs.sh`/`stock/build_userdata.sh`), use `stock/build_update.sh` (§11.0) to select partitions and generate the SD package, copy `firmware_source/sd_update_template/output/` to a FAT32 SD card (max 32 GB), then power-cycle the head unit with the card inserted and wait for the automatic reboot before removing it.
+This project no longer has scripts for making these packages ([why, and where they are](../../stock/README.md#older-scripts)).
 
 > [!WARNING]
 > Never flash S-Loader (Nboot) via SD — corruption bricks the board and needs JTAG to recover. userdata flash erases all paired BT devices/call history/settings (recreated on first boot); rootfs flash replaces the entire filesystem (a known bad block is handled automatically).
@@ -362,18 +336,8 @@ On power-on, U-Boot checks for a FAT32 SD card. If a file named `UpConfig` is pr
 
 ## 11.0 Build & Flash Tool
 
-> [!WARNING]
-> This process permanently changes the box's internal flash.
-
-`stock/build_update.sh` is an interactive terminal tool that combines building firmware images and generating a NAND flash update package staged on an SD card into a single workflow. This flashes internal NAND — it is **not** the non-destructive SD-boot image described in [§6.0](#60-booting-stock-kernel-from-sd-card-or-usb-non-destructive) (that's `stock/build_bootable_sdcard.sh`). Run it under Linux or WSL:
-
-```bash
-bash stock/build_update.sh
-```
-
-An arrow-key menu selects which images to build (rootfs, userdata, U-Boot env) and which NAND partitions to include in the generated SD update package; rootfs and userdata are selected by default, early-boot partitions (kernel, U-Boot, arkdata) default to off to avoid accidental reflash. Output lands in `firmware_source/sd_update_template/output/` — copy to a FAT32 SD card to flash. Requires `mtd-utils` and `u-boot-tools` (`sudo apt install mtd-utils u-boot-tools`).
-
-**Background:** full menu layout, the standalone `stock/build_rootfs.sh`/`stock/build_userdata.sh` scripts, and dependency/`$PATH` detail: [`docs/guide/BUILD_FLASH_TOOL.md`](BUILD_FLASH_TOOL.md).
+Removed in December 2026: it needed files that aren't in the repository. See
+[`stock/README.md`](../../stock/README.md#older-scripts).
 
 ## 12.0 Device Access
 
@@ -452,6 +416,6 @@ The ARK1680 USB gadget stack is configured to use CDC-NCM (`g_ncm.ko`), which cr
 
 ### 12.1 Diagnostic & On-Device Utility Tools
 
-`tools/` holds static ARM binaries (and a few POSIX shell wrappers), each with its own `README.md`. Synced into `stock/firmware_overlay/prado/usr/bin/`, so they're unconditionally part of every build's rootfs (see that directory's `README.md`) — no separate install step or toggle. All statically linked, no dependency on anything else in the rootfs — they work even while chasing a boot/crash problem elsewhere in the system.
+`tools/` holds static ARM binaries (and a few POSIX shell wrappers), each with its own `README.md`. `image/build.sh` copies them into every image's `/usr/bin`. All statically linked, no dependency on anything else in the rootfs — they work even while chasing a boot/crash problem elsewhere in the system.
 
 Full tool-by-tool breakdown (I2C/GPIO/pinmux, display/video, touch/MCU, general shell utilities, host-side scripts): [`tools/README.md`](../../tools/README.md).

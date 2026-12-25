@@ -43,7 +43,7 @@ export PATH="$PATH:/usr/sbin:/sbin"
 
 # ---------------------------------------------------------------------------
 # Colours + status helpers -- same palette/convention as
-# stock/build_bootable_sdcard.sh's own non-menu output, kept for visual
+# the old stock card builder's own non-menu output, kept for visual
 # consistency (not sourced -- this script has no other dependency on it).
 # ---------------------------------------------------------------------------
 RED='\033[0;31m'; YELLOW='\033[1;33m'; GREEN='\033[0;32m'

@@ -180,7 +180,7 @@ mistakes are JTAG-only to recover from, SD mistakes are "pull the card out"):
    (does it see the SD card?), `fatload mmc 0:1 <addr> zImage` (can it actually read a file off p1?).
    Don't proceed past this step until all three work.
 3. **Boot the actual kernel** using the SD-variant `CONFIG_BOOTCOMMAND` from §3 — same `zImage` and
-   `root=/dev/mmcblk0pN rootfstype=ext4` SD-rootfs setup already used by `stock/build_bootable_sdcard.sh`
+   `root=/dev/mmcblk0pN rootfstype=ext4` SD-rootfs setup used by `image/build.sh`
    and `env/sdboot_script.txt`. **Go/no-go:** does the kernel banner appear and does it get as far as
    mounting rootfs, matching the same checkpoint this project already uses for the existing raw-dump
    SD-boot path?
@@ -390,25 +390,9 @@ ls -lh u-boot.bin u-boot
 - `u-boot.bin` — Flat binary (no ARK header yet, ~370KB)
 - `u-boot.map` — Link map (useful for debugging)
 
-### Step 6: Automated SD Card Population (Recommended)
+### Step 6: Put it in an image (recommended)
 
-The main build script `stock/build_bootable_sdcard.sh` has been updated to fully automate U-Boot installation. When the `--new-uboot` flag is passed, it will:
-1. Detect your freshly compiled `u-boot.bin` and the DTB file `ark1668_limcet_p305.dtb`.
-2. Automatically run `inject_ark_header.py` on the raw `u-boot.bin` to produce a correctly formatted `UBOOT.BIN` in the `image/boot/` directory.
-3. Mount the target device/image and copy `UBOOT.BIN` and `ark1668_limcet_p305.dtb` to Partition 1 (BOOT).
-4. Auto-generate the correct `uEnv.txt` pointing to both the kernel and DTB.
-
-To write directly to an SD card (e.g. `/dev/sdb`):
-```bash
-sudo stock/build_bootable_sdcard.sh --device /dev/sdb --new-uboot --new-kernel
-```
-
-To build a raw image file (`image/boot/sd_boot.img`):
-```bash
-stock/build_bootable_sdcard.sh --image image/boot/sd_boot.img --new-uboot --new-kernel
-```
-
----
+In the main repository, `make image` takes the compiled `u-boot.bin`, adds the ARK header and builds a complete image.
 
 ### Step 7: Manual Copy to SD Card (Fallback)
 

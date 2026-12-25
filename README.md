@@ -320,8 +320,8 @@ firmwares run on a bench board with the same chip, but neither has been flashed 
 | `hardware/` | Board photos and notes |
 
 > [!WARNING]
-> **Flashing can permanently disable the box.** This applies to the scripts in `stock/` that write
-> internal flash, and to `tools/flash_live_vehicle.sh`, which writes the microcontroller. Installing or
+> **Flashing can permanently disable the box.** This applies to the vendor update package in
+> `stock/payloads/`, which writes internal flash, and to `tools/flash_live_vehicle.sh`, which writes the microcontroller. Installing or
 > building `custom_ui` never uses them.
 
 ## Licensing

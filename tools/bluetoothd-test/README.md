@@ -447,6 +447,6 @@ calls, or building `bluetoothctl` with readline, to test that next).
 
 ## Local patch
 
-`bluetoothctl` is built with [`patches/bluez-5.66-bluetoothctl-dbus-address.patch`](patches/bluez-5.66-bluetoothctl-dbus-address.patch),
+`bluetoothctl` is built with [`patches/bluez-5.88-bluetoothctl-dbus-address.patch`](patches/bluez-5.66-bluetoothctl-dbus-address.patch),
 which finds the system bus socket without `DBUS_SYSTEM_BUS_ADDRESS` and reports a clear error when
 `dbus-daemon` is not running. Apply it in `third_party/bluez` with `git apply` before building.

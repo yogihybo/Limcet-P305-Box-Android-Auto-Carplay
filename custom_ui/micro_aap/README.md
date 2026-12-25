@@ -107,7 +107,7 @@ The system now implements a fully asynchronous, parallel boot pipeline:
      ```
 2. **Non-Blocking Main Loop**:
    - `custom_ui` initializes LVGL, loads the UI theme, maps MCU touch/knob devices, and renders the Material-3 Home Dashboard in **< 1 second**.
-   - Bluetooth discovery, DBus daemon, `rtk_hciattach`, and `androidauto-sidecar` are started concurrently on background threads (`core::SizedThread`), completely decoupled from the UI rendering loop.
+   - Bluetooth discovery, DBus daemon, the Bluetooth chip (`bluetooth-chip`), and `androidauto-sidecar` are started concurrently on background threads (`core::SizedThread`), completely decoupled from the UI rendering loop.
 
 ---
 

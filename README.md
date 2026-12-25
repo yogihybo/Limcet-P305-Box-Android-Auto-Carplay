@@ -159,10 +159,10 @@ updating, SSH and logs.
 | Feature | Status&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Notes |
 |---|---|---|
 | Wireless Android Auto | ![Works](docs/images/status-works.svg) | Picture, sound, touch, rotary knob and steering-wheel buttons |
-| Bluetooth pairing and automatic Wi-Fi | ![Works](docs/images/status-works.svg) | The phone gets the Wi-Fi details from the box |
-| Factory reversing camera | ![Works](docs/images/status-works.svg) | |
+| Bluetooth pairing and automatic Wi-Fi | ![Works](docs/images/status-works.svg) | The phone gets the Wi-Fi details from the box, and reconnects at later starts. If it can't reconnect after the box restarts itself, turn the ignition off, wait for the box to power down, and turn it on again |
+| Factory reversing camera | ![Not confirmed](docs/images/status-not-confirmed.svg) | Worked before the move to Linux 6.18 in December 2026. Not checked in the car since, so check it while parked |
 | Vehicle settings and equaliser | ![Works](docs/images/status-works.svg) | |
-| Starting from a USB stick | ![Works](docs/images/status-works.svg) | Used in the car with earlier versions. The microSD card has to stay in |
+| Starting from a USB stick | ![Works](docs/images/status-works.svg) | How the current version is tested in the car. The microSD card has to stay in |
 | Falling back to stock after three failed starts in a row | ![Not confirmed](docs/images/status-not-confirmed.svg) | Written, but not yet tested on a box |
 | Aftermarket reversing camera | ![Not confirmed](docs/images/status-not-confirmed.svg) | The software is there, but it hasn't been shown to work on the Prado. The camera chip shares pins with the screen, so its picture can't be adjusted after startup |
 | CarPlay, wired or wireless | ![Not supported](docs/images/status-not-supported.svg) | The interface has a CarPlay option, but it can't connect a phone yet. The box has Apple's authentication chip, but only the vendor's closed `carplay` program is known to use it, and that isn't in the image. Never tested in this project |
@@ -335,7 +335,7 @@ There's no warranty.
 
 - **Vendor files** belong to their owners and are included for interoperability and repair. They are
   `firmware_dumps/`, `firmware_source/`, the vendor files in `stock/` and `hardware/`, and a few files in
-  the image: the stock boot files.
+  the image: the stock boot files, and the firmware that the Bluetooth and Wi-Fi chips load.
 - **Open-source components** keep their own licences. Linux, U-Boot, BusyBox and BlueZ are GPL, LVGL is
   MIT, nanopb is zlib and OpenSSL 3.5 is Apache 2.0.
 

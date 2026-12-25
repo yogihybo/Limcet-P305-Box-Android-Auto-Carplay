@@ -1,6 +1,6 @@
-# bt-agent (Static ARM BlueZ Auto-Pairing Daemon)
+# bt-agent (BlueZ pairing and Bluetooth sound)
 
-Dedicated, standalone, fully statically-linked BlueZ 5.66 Agent daemon with `NoInputNoOutput` capability.
+Accepts pairing requests for BlueZ (`NoInputNoOutput`) and plays Bluetooth sound (A2DP, SBC). Started by `custom_ui`.
 
 ## Purpose
 
@@ -18,8 +18,7 @@ When a phone discovers and pairs with `Limcet Auto`:
 ## Key Changes & Settings
 
 1. **Auto-Detects Double-Run D-Bus Socket**: Automatically detects `/var/run/run/dbus/system_bus_socket` or `/var/run/dbus/system_bus_socket`.
-2. **NSS / dlopen Stub Wrapping**: Linked against `tools/nss-stub/nss_stub.o` with linker wrapping to prevent static glibc 2.34+ assertion failures.
-3. **No Interactive Dependencies**: Runs without readline or terminal stdin requirements.
+2. **No Interactive Dependencies**: Runs without readline or terminal stdin requirements.
 
 ## Building
 

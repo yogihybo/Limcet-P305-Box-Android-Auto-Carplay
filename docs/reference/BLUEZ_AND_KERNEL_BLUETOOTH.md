@@ -1,5 +1,9 @@
 # Engineering Handoff: Realtek RTL8761B & BlueZ Subsystem on Linux 4.19
 
+> **Out of date in part (December 2026).** This describes Linux 4.19, BlueZ 5.66 and the separate loader
+> `rtk_hciattach`. The box now runs Linux 6.18 and BlueZ 5.88, and the kernel's own `hci_uart` driver resets the
+> chip and sends its firmware. How it works now: [technical reference, section 9](../TECHNICAL.md#9-bluetooth-wi-fi-and-usb).
+
 ## Target Audience
 This document is prepared for the **Kernel & Systems Engineer Agent** maintaining and compiling the **Linux 4.19** kernel tree for the **ARK1680 (ARM Cortex-A5)** head unit platform.
 

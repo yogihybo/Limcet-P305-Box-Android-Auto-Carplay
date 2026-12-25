@@ -40,8 +40,8 @@ on hardware at the time of writing. The test steps are in the
 
 - **Adding to `rcS`:** anything slow belongs in a background block, or it delays the interface.
 - **Writing a file on the box:** it has to go in `/data` or `/tmp`.
-- **Changing the kernel:** its modules and the GPU driver must be rebuilt too. `make kernel` does
-  both, and the image builder refuses a mismatch.
+- **Changing the kernel:** its modules must be rebuilt too. `make kernel` does both, and the
+  image builder refuses a mismatch.
 
 Background: [U-Boot](../guide/UBOOT_BUILD_GUIDE.md) · [kernel](../reference/KERNEL_REFERENCE.md) ·
 [internal flash layout](../reference/PARTITION_LAYOUT.md)

@@ -1359,6 +1359,10 @@ find a valid HW/SW source (e.g. if EFUSE data ever changes, or
 
 ## 8. Upstream Linux BlueZ 5.66 Subsystem & RTL8761BTV (Hardware-Confirmed 2026-08-19)
 
+> **Out of date in part (December 2026).** This describes Linux 4.19, BlueZ 5.66 and the separate loader
+> `rtk_hciattach`. The box now runs Linux 6.18 and BlueZ 5.88, and the kernel's own `hci_uart` driver resets the
+> chip and sends its firmware. How it works now: [technical reference, section 9](../TECHNICAL.md#9-bluetooth-wi-fi-and-usb).
+
 Historically, this hardware platform used the proprietary Feasycom `blueware` daemon (`/usr/bin/blueware`) running over `/dev/ttyHS1` with AT-commands and non-standard userspace sockets (`/dev/bw_aap`, `/dev/bw_iap`).
 
 On **2026-08-19**, full native upstream Linux **BlueZ 5.66** was successfully brought up and validated on live hardware over the 4.19.192 kernel:

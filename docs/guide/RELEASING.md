@@ -8,15 +8,16 @@ The README has [the steps one by one](../../README.md#build-it-the-first-time) a
 ```sh
 make setup      # linux-arkmicro next to this repository, submodules, compilers, source packages
 make doctor     # lists anything missing and the command that fixes it
-make base       # kernel, GPU driver, U-Boot, root filesystem
+make base       # kernel, U-Boot, root filesystem
 ```
 
 Tested on 64-bit Debian 12. No root is needed except to install packages. On 24 December 2026
 every step was run on a clean download, and the image passed all its checks. With two processor cores it took
-about an hour. That computer already had most of the programs installed, so please report any the list in the
+about an hour. The kernel and several packages have been replaced since; each part was built and checked, but the
+whole sequence hasn't been repeated on a clean download. That computer already had most of the programs installed, so please report any the list in the
 README leaves out.
 
-The kernel compiler, Linaro GCC 7.3.1-2018.05, is no longer offered by Linaro. `make setup` gets it
+The U-Boot compiler, Linaro GCC 7.3.1-2018.05, is no longer offered by Linaro. `make setup` gets it
 from the `toolchain` release of `linux-arkmicro` and checks it against the original checksum.
 
 `image/linux-arkmicro.rev` names the `linux-arkmicro` commit that belongs with this version. After
@@ -29,8 +30,8 @@ git -C ../linux-arkmicro rev-parse HEAD > image/linux-arkmicro.rev
 The 2.8 GB of vendor firmware in `firmware_dumps/` isn't downloaded, and you don't need it. To get it:
 `git lfs pull --include="firmware_dumps/**" --exclude=""`
 
-If only part of the base system changed, rebuild that part: `make kernel` (includes the GPU
-driver), `make uboot` or `make rootfs`.
+If only part of the base system changed, rebuild that part: `make kernel`,
+`make uboot` or `make rootfs`.
 
 ## Everyday
 
@@ -77,6 +78,7 @@ card.
 - [ ] Colours are right (no red tint)
 - [ ] `video-check` over SSH says `PASS` twice
 - [ ] Bluetooth pairs, and still connects after a power cycle
+- [ ] Bluetooth connects after each of three restarts that keep the power on
 - [ ] Wireless Android Auto: video, audio, touch, knob, steering-wheel buttons
 - [ ] Wi-Fi network appears
 - [ ] USB phone can be unplugged and plugged back in

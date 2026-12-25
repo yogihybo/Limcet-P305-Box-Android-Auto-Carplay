@@ -36,10 +36,9 @@ Linux only sends audio out through its own converter.
 
 - **Run `tools/sound-test.py`** after any change to `asound.conf` or the equaliser. The equaliser
   must stay before the volume: the other way round, the sound library aborts the program.
-- **Heard in the car on 25 December 2026:** music and voice prompts, with the equaliser flat.
-  Switching loudness on muted everything: the bass filter had a wrong sign and ran away. That is
-  corrected and tested on a PC, not yet in the car. If the equaliser causes trouble, the
-  `asound.conf` of 24 August (`5b6d5622`) works without it.
+- **Works in the car since 25 December 2026** on Linux 6.18: music, voice prompts and the equaliser
+  settings. Before that, the bass filter had a wrong sign, and switching loudness on muted everything.
+  If the equaliser ever causes trouble, the `asound.conf` of 24 August (`5b6d5622`) works without it.
 - **Volume limits:** that version allowed +10 dB for navigation and +5 dB for system sounds. It's
   0 dB now, to avoid distortion, so both are quieter at the same setting.
 

@@ -48,6 +48,10 @@ turn the box off, put the old stick back in, and turn it on.
    `/data/flash-backup` and only reads the flash. Copy that folder to a computer and keep it private. There is no
    complete backup of this box's flash yet, and nothing should ever be written to it before there is one.
 
+**Result, 25 December 2026:** the user reports that stage 1 works in the car: Android Auto, video, music,
+voice prompts and the equaliser. A newly written stick has no saved pairing, and Android Auto can start
+without one, so the phone may ask to pair in the middle of a session.
+
 ## Stage 2
 
 Only after stage 1 works.

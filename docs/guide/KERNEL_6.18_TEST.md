@@ -65,6 +65,12 @@ decoder's settings; wrong later on, to the reference pictures.
 
 `video-check` also works in stage 1, but there you have to judge the picture yourself.
 
-**Result, 25 December 2026:** the user reports that everything works in the car with stage 2. Not yet
-confirmed from the recording: which decoder ran, the number of starts and the length of the session.
-`video-check` hasn't been run on the box.
+**Result, 25 December 2026:** everything works in the car with stage 2, as the user reports. The recording
+confirms the open decoder ran (kernel `4947dd23d`): one start of about 105 seconds, two Android Auto
+picture sessions, no decoder timeouts or crashes.
+
+Once, at 93 s, decoder registers 18, 20, 22, 24 and 26 (reference pictures) still held their old value after
+being written. The driver's check before each picture noticed and wrote them again. Without it, that
+picture would probably have been decoded from the wrong reference. OpenP2000 met the same fault.
+
+Still to do: a session of 10 minutes or more, repeated starts, and `video-check` on the box.

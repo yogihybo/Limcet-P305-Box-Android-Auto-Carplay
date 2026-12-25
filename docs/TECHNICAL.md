@@ -293,6 +293,10 @@ Evidence: [audio investigation](reference/AUDIO_SUBSYSTEM_INVESTIGATION.md) ·
   talks at 115200 baud, switches to 1.5 Mbps, sends `/lib/firmware/rtl_bt/rtl8761b_fw.bin`, and
   the chip appears as `hci0`. The speed and flow control come from `rtl8761b_config.bin`. Both
   files are the factory firmware's, renamed.
+- One 100 ms reset isn't always enough. After a restart that kept the power on, the chip was still
+  sending at its old 1.5 Mbps (the serial port logged thousands of parity errors) and didn't answer
+  for three minutes. Our kernel patch uses the factory software's sequence: low for about a second,
+  high, low, high. `bluetooth-chip` also tries three times.
 - `hci_uart` is a module because the files are on the root filesystem. `bluetooth-chip start`
   loads it; `bluetooth-chip reset` makes it reset the chip.
 - Until December 2026 a separate program, `rtk_hciattach`, did this over `/dev/ttyHS1`. That

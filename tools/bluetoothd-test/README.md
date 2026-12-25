@@ -1,5 +1,8 @@
 # bluetoothd-test
 
+> **Building BlueZ:** run `tools/build-bluez.sh`. It downloads, checks and builds BlueZ 5.88 and what it needs, and
+> puts `bluetoothd` and `bluetoothctl` in `image/rootfs/`. The notes below are from the first build, of 5.66.
+
 Diagnostic tool: brings up a real BlueZ `bluetoothd` (5.66) against
 this device's kernel `hci0` (see `../rtk-hciattach-test/`, which gets
 `hci0` itself to `UP RUNNING` first -- confirmed hardware-working

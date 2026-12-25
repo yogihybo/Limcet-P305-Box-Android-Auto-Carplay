@@ -6,7 +6,6 @@ For working with the **vendor** firmware. `custom_ui` doesn't use anything here.
 |---|---|
 | `build_bootable_sdcard.sh` | SD card running the vendor interface. [Guide](../docs/guide/BUILD_BOOTABLE_IMAGE.md) |
 | `firmware_overlay/` | This project's changes to the vendor root filesystem |
-| `build_busybox.sh` | Rebuilds BusyBox for it |
 | `build_update.sh`, `build_rootfs.sh`, `build_userdata.sh` | Packages that **write the box's internal flash**. [Guide](../docs/guide/BUILD_FLASH_TOOL.md) |
 | `payloads/` | USB stick contents that open a shell on the vendor firmware |
 

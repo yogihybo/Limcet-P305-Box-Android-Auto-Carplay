@@ -8,7 +8,7 @@ as it is now.
 | Part | Job |
 |---|---|
 | `rtk_hciattach` | Loads the Bluetooth chip's firmware over `/dev/ttyHS1` |
-| `bluetoothd` (BlueZ 5.66) | Runs Bluetooth |
+| `bluetoothd` (BlueZ 5.88) | Runs Bluetooth |
 | `bt-agent` | Accepts pairing requests. Started by `custom_ui` |
 | `custom_ui` | Offers the Android Auto Bluetooth service, manages paired phones, passes the connection on |
 | `androidauto-sidecar` | Wi-Fi, encryption, sound and input for the Android Auto session |

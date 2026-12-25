@@ -1,0 +1,19 @@
+--- a/client/main.c
++++ b/client/main.c
+@@ -4241,6 +4241,16 @@
+ 	else
+ 		auto_register_agent = g_strdup("");
+ 
++	/* The box's D-Bus socket isn't where libdbus looks for it. */
++	if (!getenv("DBUS_SYSTEM_BUS_ADDRESS")) {
++		if (access("/var/run/run/dbus/system_bus_socket", F_OK) == 0)
++			setenv("DBUS_SYSTEM_BUS_ADDRESS",
++				"unix:path=/var/run/run/dbus/system_bus_socket", 1);
++		else if (access("/var/run/dbus/system_bus_socket", F_OK) == 0)
++			setenv("DBUS_SYSTEM_BUS_ADDRESS",
++				"unix:path=/var/run/dbus/system_bus_socket", 1);
++	}
++
+ 	dbus_error_init(&error);
+ 	dbus_conn = g_dbus_setup_bus(DBUS_BUS_SYSTEM, NULL, &error);
+ 	if (!dbus_conn) {

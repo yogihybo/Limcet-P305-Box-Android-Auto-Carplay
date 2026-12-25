@@ -379,7 +379,7 @@ Linux 3.4.0 with a Qt 4.7.4 application, `MsnCoreApp`, and plugins:
 | `sink` | Android Auto only | `androidauto-sidecar` |
 | `carplay` | CarPlay, wired and wireless | None. See below |
 | `libMcuCenter.so` | MCU messages (`McuType=6`) | `hal/mcu_input.cpp` |
-| `blueware` | Bluetooth | BlueZ 5.66 |
+| `blueware` | Bluetooth | BlueZ 5.88 |
 | `libMsnSound.so` | Volume and sound processor | `hal/audio.cpp`, ALSA |
 | `libmfc.so` | Video decoding | `video-decoder`, with the open Hantro driver |
 

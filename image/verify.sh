@@ -49,7 +49,7 @@ echo "Root filesystem"
 mkdir "$W/r"; debugfs -R "rdump / $W/r" "$W/p2" >/dev/null 2>&1
 R="$W/r"
 sed 's/^/        /' "$R/etc/prado-release"
-for f in usr/bin/custom_ui usr/bin/androidauto-sidecar usr/bin/video-decoder usr/bin/bluetooth-chip usr/bin/hci-updown usr/sbin/bluetoothd usr/sbin/sshd usr/libexec/sshd-session usr/libexec/sshd-auth usr/bin/ssh-keygen usr/bin/e2fsck etc/rc.d/rcS etc/wifi_ap.sh; do
+for f in usr/bin/custom_ui usr/bin/androidauto-sidecar usr/bin/video-decoder usr/bin/bluetooth-chip usr/bin/bt-agent usr/bin/hci-updown usr/sbin/bluetoothd usr/sbin/sshd usr/libexec/sshd-session usr/libexec/sshd-auth usr/bin/ssh-keygen usr/bin/e2fsck etc/rc.d/rcS etc/wifi_ap.sh; do
     if [[ -x "$R/$f" ]]; then ok "$f"; else bad "$f missing or not executable"; fi
 done
 val="$(sed -n "s/^ssid=//p" "$R/etc/hostapd/hostapd-custom_ui.conf")"

@@ -15,6 +15,7 @@
 #include <unistd.h>
 #include <signal.h>
 #include <errno.h>
+#include <poll.h>
 #include <pthread.h>
 #include <dbus/dbus.h>
 #include <alsa/asoundlib.h>
@@ -123,6 +124,10 @@ static void *audio_playback_thread(void *arg)
     uint8_t pcm_buf[4096];
 
     while (g_audio_running) {
+        // The descriptor doesn't block. A phone can open the stream and send
+        // nothing, so wait for data instead of asking for it in a loop.
+        struct pollfd pfd = { .fd = transport_fd, .events = POLLIN };
+        if (poll(&pfd, 1, 500) == 0) continue;
         ssize_t n = read(transport_fd, packet, sizeof(packet));
         if (n <= 0) {
             if (n < 0 && (errno == EAGAIN || errno == EINTR)) continue;

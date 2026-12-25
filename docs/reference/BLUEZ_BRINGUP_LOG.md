@@ -1,8 +1,8 @@
 # How BlueZ was first brought up (August 2026)
 
 > **To build BlueZ, run `tools/build-bluez.sh`.** This is the log of the first build, of BlueZ 5.66 on Linux 4.19. The
-> `bluetoothd-test` folder it describes, with copies of the sources, was removed in December 2026. Its `dbus-daemon`
-> (1.14.10), which the image still uses, is now `image/rootfs/usr/bin/dbus-daemon`. The rest is in Git's history:
+> `bluetoothd-test` folder it describes, with copies of the sources, was removed in December 2026. The image's
+> `dbus-daemon` now comes from the base system in linux-arkmicro. The rest is in Git's history:
 > `git show f405defe:tools/bluetoothd-test/README.md`. Paths like `../nss-stub/` mean `tools/nss-stub/`.
 
 Diagnostic tool: brings up a real BlueZ `bluetoothd` (5.66) against

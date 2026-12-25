@@ -53,13 +53,7 @@ public:
     BluezAaProfile & operator=(const BluezAaProfile &) = delete;
 
     // Connects to the system bus (DBUS_SYSTEM_BUS_ADDRESS if set,
-    // otherwise libdbus's own compiled-in default -- see
-    // tools/bluetoothd-test/bt-daemon-probe.sh's own comment for why
-    // this device's real dbus-daemon resolves to the doubled
-    // /var/run/run/dbus/system_bus_socket path; this project's own
-    // bluetoothd/dbus-daemon pair, brought up by
-    // hal::ensure_bluetooth_daemon_running(), uses that same real
-    // path). Returns false on failure (logs why).
+    // otherwise kBusAddress). Returns false on failure (logs why).
     bool connect();
 
     // Registers a profile for the Android Auto Wireless service UUID

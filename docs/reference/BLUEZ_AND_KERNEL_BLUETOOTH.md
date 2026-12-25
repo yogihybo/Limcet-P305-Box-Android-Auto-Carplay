@@ -238,7 +238,7 @@ static-`dbus-daemon` rebuild that fixes the fd-passing bug in §4 above, and the
   actually start on-device (NSS stub requirements, `-all-static` vs `-static`, `expat.pc`'s baked-in
   prefix, the `root`-username lookup that can't be a no-op).
 * [`tools/nss-stub/`](../../tools/nss-stub/) — the static-linking NSS shim family this whole static-Bluetooth
-  toolchain depends on; `nss_stub_dbus_daemon.c` is the `dbus-daemon`-specific provider (see its own
+  toolchain depends on; `nss_stub_dbus_daemon.c` (removed in December 2026) is the `dbus-daemon`-specific provider (see its own
   file comment for why it can't be a blanket no-op like every sibling provider).
 * [`tools/rtk-hciattach-test/`](../../tools/rtk-hciattach-test/) — isolates the raw HCI-attach step
   (§2/§4 above) from BlueZ/`bluetoothd` itself; the hardware-confirmed baseline `bluetoothd-test`

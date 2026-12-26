@@ -381,8 +381,11 @@ The factory firmware's six handlers, compared with the public Toyota definitions
 
 That Tacoma decoder also reads speed (`0x0B4`), engine speed (`0x1C4`) and doors (`0x620`), so those are the first to look for in a recording.
 
-**The clean-room firmware decodes three of these wrongly**, reverse included; see
-[findings, section 52](mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md).
+The clean-room firmware decodes all six the way the factory code does (300,000 random frames through both on a PC, December 2026). It hasn't
+been on a board since that change. Details: [findings, section 52](mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md).
+
+**Confirming the IDs on a car,** with the read-protected chip: protection blocks flash, not RAM or the CAN filter registers. One run of
+`tools/vehicle_snapshot_readonly.py` reads both. [Steps](../hardware/MCU/README.md#confirming-the-can-ids-on-a-car).
 
 The stock software also contains `libCanBus.so`, which supports about 15 car brands through an
 external decoder. It's switched off on this product.

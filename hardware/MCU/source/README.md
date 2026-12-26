@@ -69,14 +69,9 @@ Headline real findings, each with much more detail in that doc:
   real display label and its real MCU-side effect. `id=0x11`'s real
   vendor-assigned meaning is **"Microphone,"** not camera-related as
   earlier guessed (on the Prado, the MCU ignores it).
-- The Toyota Prado 150 CAN IDs below (`0x3C4`/`0x025`/`0x127`) were
-  **never actually disassembly-derived** -- they don't appear in any of
-  this project's three real reference firmware binaries' own CAN
-  dispatch tables. Real, confirmed values exist (see "Customizing
-  Vehicle CAN Codes" below) but are themselves only as trustworthy as the
-  real firmware's own built-in vehicle-profile guess, not an independent
-  Prado-specific capture -- `docs/mcu/MCU_CAN_BUS_SWD_SNIFFING_PLAN.md` and
-  `tools/can-sniffer/` exist to get a real one.
+- **CAN decoding (December 2026):** the six Toyota messages are decoded as the factory app does. `make test` checks them with
+  Toyota-format frames, and `make test-factory` against the factory code itself (needs `qemu-arm`, Debian package `qemu-user-static`). See
+  findings section 52.
 - **The full `CMD 0xA0` settings-list (all 18 ids) was fully traced and
   resolved**, using Ghidra (headless, real decompilation) once manual
   disassembly hit a genuine register-reuse ambiguity it couldn't resolve
@@ -139,30 +134,10 @@ The build produces:
 
 To edit or add CAN bus frames (e.g. steering wheel controls, reverse gear, illumination):
 
-1. Open `src/vehicle_profiles.c`.
-2. Edit or add handlers:
-   ```c
-   static void handle_toyota_prado_swc(const CanFrame *f) {
-       // Decode button bitmasks from f->data[0..7]
-       // Forward key events to SoC:
-       uart_send_key_event(KEYCODE_VOL_UP, true);
-   }
-   ```
-3. Update the dispatch table (`g_mode1_table`, `g_mode2_table`, etc.) --
-   **the real, current values below are the disassembly-confirmed ones**
-   (`Mode 1` is the real firmware's own "Default/Primary Profile"; see
-   `vehicle_profiles.h` for full derivation and honesty caveats -- these
-   are still not an independent Prado-specific CAN capture, just the real
-   firmware's own built-in guess):
-   ```c
-   static const CanDispatchEntry g_mode1_table[] = {
-       { TOYOTA_PRADO_CAN_SWC,    handle_toyota_prado_swc },     /* 0x105 */
-       { TOYOTA_PRADO_CAN_STATUS, handle_toyota_prado_status },  /* 0x28A */
-       { TOYOTA_PRADO_CAN_GEAR,   handle_toyota_prado_reverse }, /* 0x185 */
-       ...
-   };
-   ```
-4. Run `make`.
+1. Open `src/vehicle_profiles.c` and add a handler. `handle_lights()` is the shortest example.
+2. Add its ID to `include/vehicle_profiles.h` and a line to `g_mode1_table`, the only table.
+3. Add Toyota-format frames for it to `tests/test_can_decode.c`, taken from a recording or opendbc, not from your own handler.
+4. Run `make test`, then `make`.
 
 ---
 

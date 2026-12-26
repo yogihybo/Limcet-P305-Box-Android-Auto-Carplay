@@ -76,4 +76,17 @@ $(BUILD_DIR):
 clean:
 	@rm -rf $(BUILD_DIR)
 
-.PHONY: all clean
+# CAN decoding on this PC, with frames in the public Toyota format.
+test: | $(BUILD_DIR)
+	@$${HOSTCC:-gcc} -Wall -Wextra -Wno-int-to-pointer-cast $(INCLUDES) -o $(BUILD_DIR)/test_can_decode tests/test_can_decode.c src/vehicle_profiles.c
+	@$(BUILD_DIR)/test_can_decode
+
+# The same, against the factory app's own code. Needs qemu-arm (Debian: qemu-user-static).
+QEMU_ARM ?= $(shell which qemu-arm-static 2>/dev/null || which qemu-arm)
+DUMPS     = ../live_dumps
+test-factory: | $(BUILD_DIR)
+	@test -n "$(QEMU_ARM)" || { echo "qemu-arm not found: install qemu-user-static"; exit 1; }
+	@arm-linux-gnueabihf-gcc -static -marm -O1 -Wall -Wextra $(INCLUDES) -o $(BUILD_DIR)/compare_with_factory tests/compare_with_factory.c src/vehicle_profiles.c
+	@$(QEMU_ARM) $(BUILD_DIR)/compare_with_factory $(DUMPS)/combined_factory_boot_factory_app_64k.bin $(DUMPS)/bench_snapshot_reconstructed_factory_2026-11-15/sram.bin
+
+.PHONY: all clean test test-factory

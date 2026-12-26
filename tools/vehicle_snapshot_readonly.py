@@ -146,7 +146,9 @@ def decode(text):
         ok = True
         for name, half, expect in slots:
             sid, rtr, ide = half >> 5, (half >> 4) & 1, (half >> 3) & 1
-            note = ("UNKNOWN in the reconstruction -- this is the answer" if expect is None and name != "X  "
+            note = (f"wasn't readable in flash; expected 0x{0x614 if name == 'id2' else 0x127:03X}: "
+                    + ("CONFIRMED" if sid == (0x614 if name == "id2" else 0x127) else "DIFFERENT")
+                    if expect is None and name != "X  "
                     else "reconstruction reads past the table here (0x08009006)" if expect is None
                     else "matches silicon" if sid == expect else f"EXPECTED 0x{expect:03X}")
             ok &= expect is None or sid == expect
@@ -177,6 +179,10 @@ def decode_sram(path):
     print(f"  power state 0x200007E8 = {b[0x7E8]}   board variant 0x200001F2 = {b[0x1F2]}")
     print(f"  flags 0x200001BC: +2 reverse = {b[flags + 2]}   +0xA left = {b[flags + 0xA]}   "
           f"+9 right = {b[flags + 9]}   +0xB hazard = {b[flags + 0xB]}")
+    gear = {0: "not seen", 1: "P", 2: "R", 3: "N", 4: "D"}.get(b[flags + 0x13], b[flags + 0x13])
+    steps = b[flags + 0x34] | b[flags + 0x35] << 8
+    print(f"  +0x13 gear = {gear}   +1 parking lights = {b[flags + 1]}   "
+          f"steering = {'+' if b[flags + 0x33] else '-'}{steps * 3} degrees")
     print(f"  setting 0x200001BC+0x44 (side camera on left indicator) = {b[flags + 0x44]}")
     # BD37033 audio processor, driven by the MCU itself over I2C1 (PB6/PB7) at
     # 0x80 when the PC11/PA10 straps give variant 3 (docs/reference/BD37033.md 17-21).

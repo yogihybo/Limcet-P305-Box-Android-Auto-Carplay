@@ -75,10 +75,8 @@ No results were found for the two long soak tests, `tools/test_mcu_soak_live.py`
 1. **Repeat the bench run on the current versions.** Both changed after the last one.
 2. **Stock dump:** read the two missing CAN IDs from a car's chip. They're guesses now, so two functions don't
    run.
-3. **Clean-room build:** finish the camera outputs and the wired reverse input, and correct its CAN decoding. It
-   would never report reverse from real frames, and the parking sensors and steering are partly wrong
-   ([findings, section 52](../../docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md)). The bench tests missed this because they sent
-   frames built from the same mistake.
+3. **Clean-room build:** finish the camera outputs and the wired reverse input. Its CAN decoding was corrected in December 2026 and matches
+   the factory code on a PC (`make test`, `make test-factory`), but hasn't been on a board since.
 4. **Rehearse the update, an interrupted one and the way back on a read-protected bench board,** like the car's chip. The runs so far
    were on an unprotected one.
 5. **Work through the [failsafe plan](../../docs/mcu/MCU_LIVE_UPDATE_FAILSAFE_PLAN.md),** with a tested way to
@@ -115,3 +113,26 @@ the bench version. The main `Makefile` never builds it.
 **More detail:** [verified findings](../../docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md) (sections 37 to 51 cover the
 bench work) · [command reference](../../docs/mcu/MCU_COMMAND_REFERENCE.md) ·
 [scripts](../../tools/README.md#microcontroller-stm32f105) · [all documents](../../docs/README.md#microcontroller-stm32f105)
+
+## Confirming the CAN IDs on a car
+
+The car's chip is read-protected, but that blocks only its flash. RAM and the CAN filter registers can still be read, and the filters hold every
+ID the factory firmware accepts. The last 15 frames it received are in RAM.
+
+> [!WARNING]
+> **Only read. Never unlock the car's chip:** that erases it for good. The tool below has no flash commands.
+> Do this parked. The box's microcontroller stops soon after the read, so the screen and reversing camera may go dark until the
+> box loses power.
+
+1. With the box unpowered, connect only three wires from the Pico to the box's debug header: GND, SWDIO and SWCLK
+   ([wiring](../../docs/mcu/MCU_SWD_DEBUGPROBE_AND_RDP_EXPLOIT_GUIDE.md)). **Not 3.3V or reset.** Then plug it into a laptop.
+2. Power up, engine running, parking brake on, foot on the brake. Wait until the box works normally.
+3. Turn on the parking lights and the left indicator, select **reverse**, and turn the steering wheel a little.
+4. Run `python3 tools/vehicle_snapshot_readonly.py --label reverse_left`. It takes about 2 seconds.
+5. Back to park. Unplug the box's power for 10 seconds, and **remove the Pico**. Left connected, it drains the car's battery.
+
+The output should show `self-check: PASS`, both missing IDs as `CONFIRMED`, and reverse, left, lights and steering as you set them, with the raw
+frames. Repeat with the right indicator if left and right look swapped.
+
+It can't show speed, engine speed or doors: the factory firmware doesn't accept those messages. That needs the
+[listen-only recorder](../../tools/can-sniffer/README.md), which hasn't been tried on a protected chip yet.

@@ -9,15 +9,14 @@ tools/test_mcu_deep_extended.py (12/12 boundary cases) to simulate
 conditions an always-on vehicle installation would actually see:
 
   1. Long-duration soak (60s continuous, watchdog + fault monitoring)
-  2. Genuine sleep entry (no forced power_state) + real CAN-driven wake
-  3. Repeated sleep/wake cycling (does the state machine ever get stuck
-     or drop a fault across many transitions, not just one)
-  4. CAN ring-buffer burst/flood (13 frames delivered in a single burst,
+  2. CAN ring-buffer burst/flood (14 frames delivered in a single burst,
      as a busy bus would, not one at a time)
-  5. Adversarial / malformed frame robustness (DLC edge cases, garbage
+  3. Adversarial / malformed frame robustness (DLC edge cases, garbage
      data, unknown IDs interleaved with real ones)
-  6. Full simulated drive cycle: ignition-equivalent activity, driving
-     telemetry, idle-to-sleep, CAN-driven wake, resumed telemetry
+  4. Simulated drive: ignition-equivalent activity, then driving telemetry
+
+Parking and waking are covered by tools/run_bench_end_to_end_test.py: the MCU
+follows the ignition wire, not CAN traffic.
 
 Never touches the live vehicle unit. Spare STM32F105RBT6 board only, via
 tools/pico_stm32.cfg. Restores the board's power/CAN state to a clean
@@ -31,9 +30,9 @@ sys.path.insert(0, "tools")
 from test_mcu_rigorous import (
     run_ocd_commands, read_mem_words, read_mem_bytes, inject_can_frame,
     SYM_CAN_RING, SYM_CAN_HEAD, SYM_CAN_TAIL, SYM_POWER_STATE,
-    SYM_CAN_ACTIVITY, SYM_TIMER_COUNTER, SYM_SYSTEM_TICKS,
-    SYM_DOOR_OPEN, SYM_GEAR_FIELD, SYM_STEERING_MAG, SYM_STEERING_SIGN,
-    SYM_LAST_REVERSE, SYM_LAST_LIGHTS, SYM_LAST_DOOR,
+    SYM_ACC_MISSING, POWER_STATE_ACTIVE, SYM_SYSTEM_TICKS,
+    SYM_GEAR, SYM_STEERING_MAG, SYM_STEERING_SIGN,
+    SYM_LAST_REVERSE, SYM_LAST_LIGHTS,
     SYM_REAR_RADAR, SYM_FRONT_RADAR,
     REG_CFSR, REG_HFSR,
 )
@@ -49,12 +48,6 @@ def check(cond, desc, extra=""):
     results.append(cond)
     print(f" [{status}] Test {len(results):02d}: {desc}" + (f" -- {extra}" if extra and not cond else ""))
     return cond
-
-def read_power_state():
-    # Byte read, not word: power_state_t's size is toolchain-dependent (see
-    # tools/test_mcu_rigorous.py's SYM_POWER_STATE comment) -- a word read
-    # would pull in adjacent bytes on a toolchain that sizes it as 1 byte.
-    return read_mem_bytes(SYM_POWER_STATE, 1)[0]
 
 def read_ticks():
     return read_mem_words(SYM_SYSTEM_TICKS, 1)[0]
@@ -77,27 +70,6 @@ def bare_frame_payload(can_id, data_bytes, ext_id=0, ide=0, rtr=0):
     payload[19] = 0
     return payload
 
-def inject_can_frame_natural(can_id, data_bytes):
-    """
-    Same SRAM write as inject_can_frame(), but does NOT force
-    SYM_POWER_STATE back to ACTIVE -- lets the real power manager state
-    machine decide what to do, exactly like a genuine ISR-driven frame
-    arrival would (the ISR only sets s_can_activity_flag, it never
-    touches s_power_state directly).
-    """
-    payload = bare_frame_payload(can_id, data_bytes)
-    cmds = [
-        "init", "halt",
-        f"mwb {SYM_CAN_TAIL:#x} 0",
-        f"mwb {SYM_CAN_HEAD:#x} 0",
-    ]
-    for idx, b in enumerate(payload):
-        cmds.append(f"mwb {SYM_CAN_RING + idx:#x} {b:#x}")
-    cmds.append(f"mwb {SYM_CAN_HEAD:#x} 1")
-    cmds.append(f"mwb {SYM_CAN_ACTIVITY:#x} 1")
-    cmds.append("resume")
-    run_ocd_commands(cmds)
-
 def flood_ring_buffer(frames):
     """
     Writes up to CAN_RX_RING_SIZE-1 frames directly into consecutive ring
@@ -119,8 +91,8 @@ def flood_ring_buffer(frames):
         for idx, b in enumerate(payload):
             cmds.append(f"mwb {base + idx:#x} {b:#x}")
     cmds.append(f"mwb {SYM_CAN_HEAD:#x} {n:#x}")
-    cmds.append(f"mwb {SYM_CAN_ACTIVITY:#x} 1")
-    cmds.append(f"mwb {SYM_POWER_STATE:#x} 1")
+    cmds.append(f"mwh {SYM_ACC_MISSING:#x} 0")
+    cmds.append(f"mwb {SYM_POWER_STATE:#x} {POWER_STATE_ACTIVE}")
     cmds.append("resume")
     run_ocd_commands(cmds)
 
@@ -129,9 +101,8 @@ def decoded_state():
         "sign": read_mem_bytes(SYM_STEERING_SIGN, 1)[0],
         "mag": read_mem_bytes(SYM_STEERING_MAG, 1)[0],
         "rev": read_mem_bytes(SYM_LAST_REVERSE, 1)[0],
-        "gear": read_mem_bytes(SYM_GEAR_FIELD, 1)[0],
+        "gear": read_mem_bytes(SYM_GEAR, 1)[0],
         "lights": read_mem_bytes(SYM_LAST_LIGHTS, 1)[0],
-        "door": read_mem_bytes(SYM_LAST_DOOR, 1)[0],
         "front": read_mem_bytes(SYM_FRONT_RADAR, 4),
         "rear": read_mem_bytes(SYM_REAR_RADAR, 4),
     }
@@ -179,80 +150,27 @@ def main():
     check(last_tick_val > ticks_start, f"System ticks advanced monotonically ({ticks_start} -> {last_tick_val}, no watchdog reset)")
 
     # ==================================================================
-    # 2. Genuine sleep entry (no forced ACTIVE) + real CAN-driven wake
-    # ==================================================================
-    print("\n>>> 2. Genuine Power-Down: let the state machine sleep on its own, then wake it")
-    run_ocd_commands(["init", "reset run", "exit"])
-    time.sleep(0.2)
-    # Do NOT inject anything -- let ACC-inactive + no-CAN-activity run its
-    # real course: ACTIVE -> STANDBY_WAIT -> PRE_SLEEP -> SLEEP_PREP -> SLEEP
-    # at POWER_STANDBY_TIMEOUT_TICKS * 100ms = 5.0s, then it should be
-    # parked in enter_low_power_sleep()'s WFI loop.
-    time.sleep(6.5)
-    state_before_wake = read_power_state()
-    print(f"   power_state after 6.5s of pure silence: {state_before_wake} (5=SLEEP is the expected real behavior)")
-    check(state_before_wake >= 2, f"State machine progressed past ACTIVE into standby/sleep without forced activity (state={state_before_wake})")
-
-    # Now simulate a real CAN frame arriving (as a moving vehicle would) --
-    # inject_can_frame_natural() sets the real activity flag but does NOT
-    # cheat by forcing power_state back to ACTIVE; the firmware itself must
-    # notice and wake up, the same way a genuine CAN1_RX0 interrupt would.
-    inject_can_frame_natural(0x025, [0x08, 0x00, 0, 0, 0, 0, 0, 0])
-    time.sleep(1.2)  # give the WFI loop's ~1ms SysTick-driven poll time to notice
-    state_after_wake = read_power_state()
-    st = decoded_state()
-    # A single activity pulse correctly falls back to STANDBY_WAIT(2) after
-    # just one more 100ms power_manager_task() tick without sustained
-    # traffic -- that's real, intended behavior (a lone CAN blip shouldn't
-    # hold a parked vehicle fully awake indefinitely). What matters here is
-    # that it's no longer in SLEEP(5): genuine wake-from-sleep occurred.
-    check(state_after_wake in (1, 2), f"CAN activity woke the MCU out of SLEEP (state={state_after_wake}, 1=ACTIVE/2=STANDBY_WAIT both prove wake; only 5=SLEEP would mean it never woke)")
-    check(st["sign"] == 0 and st["mag"] == 0x7F, f"Frame injected during sleep was correctly consumed after wake: sign={st['sign']} mag=0x{st['mag']:02X}")
-    cfsr, hfsr = read_faults()
-    check(cfsr == 0 and hfsr == 0, f"No faults across the sleep/wake transition: CFSR={cfsr:#010x} HFSR={hfsr:#010x}")
-
-    # ==================================================================
-    # 3. Repeated sleep/wake cycling -- does it hold up over many cycles?
-    # ==================================================================
-    print("\n>>> 3. Repeated Sleep/Wake Cycling Stress (5 full cycles)")
-    cycle_ok = True
-    N_CYCLES = 5
-    for cyc in range(N_CYCLES):
-        run_ocd_commands(["init", "reset run", "exit"])
-        time.sleep(6.5)  # let it genuinely reach SLEEP
-        pre = read_power_state()
-        val = 0x08 if (cyc % 2 == 0) else 0x20
-        inject_can_frame_natural(0x025, [val, 0x00, 0, 0, 0, 0, 0, 0])
-        time.sleep(1.2)
-        post = read_power_state()
-        cfsr, hfsr = read_faults()
-        ok = (pre >= 2) and (post in (1, 2)) and (cfsr == 0) and (hfsr == 0)
-        print(f"   cycle {cyc+1}/{N_CYCLES}: pre-wake state={pre} post-wake state={post} CFSR={cfsr:#010x} -> {'ok' if ok else 'FAIL'}")
-        cycle_ok = cycle_ok and ok
-    check(cycle_ok, f"All {N_CYCLES} sleep/wake cycles completed cleanly with no faults or stuck states")
-
-    # ==================================================================
-    # 4. CAN ring-buffer burst/flood -- a busy bus delivering many frames
+    # 2. CAN ring-buffer burst/flood -- a busy bus delivering many frames
     #    before the dispatcher gets a turn, exactly as real traffic would
     # ==================================================================
-    print("\n>>> 4. CAN Ring-Buffer Burst/Flood (13 frames, single burst)")
+    print("\n>>> 2. CAN Ring-Buffer Burst/Flood (14 frames, single burst)")
     run_ocd_commands(["init", "reset run", "exit"])
     time.sleep(0.2)
     burst = [
         (0x025, [0x08, 0x00]),               # steering left, extreme
-        (0x1D0, [0, 0, 0, 0x20]),             # reverse engaged
+        (0x1D0, [0, 0, 0x02, 0]),             # one reverse frame, not enough
         (0x396, [0x11, 0x22, 0x11, 0x22, 0x11, 0x22]),  # radar
-        (0x622, [0, 0, 0, 0x10, 0, 0]),        # lights on (data[3]&0x10), door closed (dlc>=6, data[5] top nibble != 0x1)
+        (0x622, [0, 0, 0, 0x10, 0, 0]),        # lights on
         (0x025, [0x00, 0xFF]),                # steering right, extreme
-        (0x1D0, [0, 0, 0, 0x38]),             # gear -> park
+        (0x1D0, [0, 0, 0x09, 0]),             # gear -> park
         (0x396, [0x00, 0x00, 0x00, 0x00, 0x00, 0x00]),  # radar all clear
-        (0x622, [0, 0, 0, 0x00, 0, 0]),        # lights off, door still closed
+        (0x622, [0, 0, 0, 0x00, 0, 0]),        # lights off
         (0x999, [0xDE, 0xAD]),                # unknown ID, must be ignored safely
         (0x025, [0x04, 0x00]),                # steering mid-left (clamps to 0x7F)
-        (0x1D0, [0, 0, 0, 0x20]),             # reverse engaged again
+        (0x1D0, [0, 0, 0x02, 0]),             # reverse,
+        (0x1D0, [0, 0, 0x02, 0]),             # twice in a row
         (0x396, [0x77, 0x77, 0x77, 0x77, 0x77, 0x77]),  # radar mid-range
-        (0x622, [0, 0, 0, 0x10, 0, 0x10]),     # lights on + door open (1st consecutive reading, debounce=1, not yet latched)
-        (0x622, [0, 0, 0, 0x10, 0, 0x10]),     # door open again (2nd consecutive reading, debounce=2 -> latches)
+        (0x622, [0, 0, 0, 0x10, 0, 0]),        # lights on
     ]
     flood_ring_buffer(burst)
     # 14 frames each potentially triggering a blocking UART status broadcast
@@ -271,15 +189,15 @@ def main():
     # raw=(0x04<<8)|0x00=0x400; scaled=raw>>1=0x200, clamped to 0x7F.
     check(st["sign"] == 1 and st["mag"] == 0x7F, f"Last steering frame in burst correctly won: sign={st['sign']} mag=0x{st['mag']:02X}")
     check(st["rev"] == 1, f"Last gear frame in burst (reverse re-engaged) correctly reflected: rev={st['rev']}")
-    check(st["lights"] == 1 and st["door"] == 1, f"Last body frames in burst (lights on + door open x2 for debounce) correctly reflected: lights={st['lights']} door={st['door']}")
+    check(st["lights"] == 1, f"Last lights frame in burst (on) correctly reflected: lights={st['lights']}")
     head = read_mem_bytes(SYM_CAN_HEAD, 1)[0]
     tail = read_mem_bytes(SYM_CAN_TAIL, 1)[0]
     check(head == tail, f"Ring buffer fully drained after burst (head={head}, tail={tail})")
 
     # ==================================================================
-    # 5. Adversarial / malformed frame robustness
+    # 3. Adversarial / malformed frame robustness
     # ==================================================================
-    print("\n>>> 5. Adversarial / Malformed Frame Robustness")
+    print("\n>>> 3. Adversarial / Malformed Frame Robustness")
     run_ocd_commands(["init", "reset run", "exit"])
     time.sleep(0.2)
 
@@ -290,7 +208,7 @@ def main():
     cmds = ["init", "halt", f"mwb {SYM_CAN_TAIL:#x} 0", f"mwb {SYM_CAN_HEAD:#x} 0"]
     for idx, b in enumerate(payload):
         cmds.append(f"mwb {SYM_CAN_RING + idx:#x} {b:#x}")
-    cmds += [f"mwb {SYM_CAN_HEAD:#x} 1", f"mwb {SYM_CAN_ACTIVITY:#x} 1", f"mwb {SYM_POWER_STATE:#x} 1", "resume"]
+    cmds += [f"mwb {SYM_CAN_HEAD:#x} 1", f"mwh {SYM_ACC_MISSING:#x} 0", f"mwb {SYM_POWER_STATE:#x} {POWER_STATE_ACTIVE}", "resume"]
     run_ocd_commands(cmds)
     time.sleep(0.2)
     after = decoded_state()
@@ -319,7 +237,7 @@ def main():
     cmds = ["init", "halt", f"mwb {SYM_CAN_TAIL:#x} 0", f"mwb {SYM_CAN_HEAD:#x} 0"]
     for idx, b in enumerate(payload):
         cmds.append(f"mwb {SYM_CAN_RING + idx:#x} {b:#x}")
-    cmds += [f"mwb {SYM_CAN_HEAD:#x} 1", f"mwb {SYM_CAN_ACTIVITY:#x} 1", f"mwb {SYM_POWER_STATE:#x} 1", "resume"]
+    cmds += [f"mwb {SYM_CAN_HEAD:#x} 1", f"mwh {SYM_ACC_MISSING:#x} 0", f"mwb {SYM_POWER_STATE:#x} {POWER_STATE_ACTIVE}", "resume"]
     run_ocd_commands(cmds)
     time.sleep(0.2)
     cfsr, hfsr = read_faults()
@@ -337,9 +255,9 @@ def main():
     check(ok, f"30 rapid alternating known/unknown-ID injections: no fault: CFSR={cfsr:#010x} HFSR={hfsr:#010x}")
 
     # ==================================================================
-    # 6. Full simulated drive cycle
+    # 4. Full simulated drive cycle
     # ==================================================================
-    print("\n>>> 6. Full Simulated Drive Cycle (ignition -> driving -> idle-to-sleep -> resume)")
+    print("\n>>> 4. Full Simulated Drive Cycle (ignition -> driving)")
     run_ocd_commands(["init", "reset run", "exit"])
     time.sleep(0.2)
 
@@ -348,7 +266,7 @@ def main():
     ignition_burst = [
         (0x396, [0x00, 0x00, 0x00, 0x00, 0x00, 0x00]),
         (0x622, [0, 0x00, 0, 0]),
-        (0x1D0, [0, 0, 0, 0x10]),  # Drive/Neutral
+        (0x1D0, [0, 0, 0x10, 0]),  # drive
     ]
     flood_ring_buffer(ignition_burst)
     time.sleep(0.3)
@@ -359,30 +277,8 @@ def main():
         inject_can_frame(0x025, [mag & 0x0F, 0x00])
         inject_can_frame(0x396, [i % 8, (i + 2) % 8, i % 8, (i + 2) % 8, i % 8, (i + 2) % 8])
         time.sleep(0.15)
-    driving_state = decoded_state()
     cfsr, hfsr = read_faults()
     check(cfsr == 0 and hfsr == 0, f"Zero faults through simulated driving segment: CFSR={cfsr:#010x} HFSR={hfsr:#010x}")
-
-    # "Parked, ignition off": no traffic, no forced activity -- let it
-    # genuinely idle down to sleep exactly like a parked vehicle would.
-    time.sleep(6.5)
-    parked_state = read_power_state()
-    check(parked_state >= 2, f"Vehicle correctly power-managed down after going idle (state={parked_state})")
-
-    # "Someone opens a door / bus stirs again": real wake-equivalent event.
-    # Door debounce needs 2 consecutive door-open readings (dlc>=6,
-    # data[5]&0xF0==0x10) before it latches -- send two, like a door
-    # actually held open rather than a single transient bus glitch.
-    inject_can_frame_natural(0x622, [0, 0, 0, 0x10, 0, 0x10])
-    time.sleep(0.3)
-    inject_can_frame_natural(0x622, [0, 0, 0, 0x10, 0, 0x10])
-    time.sleep(1.2)
-    resumed_state = read_power_state()
-    final = decoded_state()
-    cfsr, hfsr = read_faults()
-    check(resumed_state in (1, 2), f"Renewed activity correctly woke the vehicle out of SLEEP (state={resumed_state})")
-    check(final["door"] == 1, f"Door held open across resumed activity correctly latched: door={final['door']}")
-    check(cfsr == 0 and hfsr == 0, f"Zero faults across the entire simulated drive cycle: CFSR={cfsr:#010x} HFSR={hfsr:#010x}")
 
     # ==================================================================
     # Summary

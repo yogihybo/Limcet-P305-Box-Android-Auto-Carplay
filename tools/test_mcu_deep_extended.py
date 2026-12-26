@@ -58,8 +58,8 @@ sys.path.insert(0, "tools")
 from test_mcu_rigorous import (
     run_ocd_commands, read_mem_words, read_mem_bytes, inject_can_frame,
     SYM_REAR_RADAR, SYM_FRONT_RADAR, SYM_VEHICLE_STATUS,
-    SYM_DOOR_OPEN, SYM_GEAR_FIELD, SYM_STEERING_MAG, SYM_STEERING_SIGN,
-    SYM_LAST_REVERSE, SYM_LAST_LIGHTS, SYM_LAST_DOOR,
+    SYM_GEAR, SYM_STEERING_MAG, SYM_STEERING_SIGN,
+    SYM_LAST_REVERSE, SYM_LAST_LIGHTS,
     REG_CFSR, REG_HFSR,
 )
 
@@ -136,39 +136,22 @@ def main():
     front = read_mem_bytes(SYM_FRONT_RADAR, 4)
     check(cfsr == 0, f"Out-of-range radar nibble (0xF) doesn't fault: CFSR=0x{cfsr:08X}, front={front}", "expected CFSR=0 (robust default-case handling)")
 
-    # ---- 3. Door debounce: a single transient pulse must NOT latch ----
-    print("\n>>> 3. Door Ajar Debounce -- Transient Rejection (CAN 0x622)")
-    # first clear door state with a clean "closed" frame, confirm baseline
-    inject_can_frame(0x622, [0, 0, 0, 0x00, 0, 0x00, 0, 0])
-    time.sleep(0.15)
-    door0 = read_mem_bytes(SYM_LAST_DOOR, 1)[0]
-    # single transient "open" reading, immediately followed by "closed" again (debounce needs 2 consecutive)
-    inject_can_frame(0x622, [0, 0, 0, 0x00, 0, 0x10, 0, 0])
-    time.sleep(0.15)
-    inject_can_frame(0x622, [0, 0, 0, 0x00, 0, 0x00, 0, 0])
-    time.sleep(0.15)
-    door_after_transient = read_mem_bytes(SYM_LAST_DOOR, 1)[0]
-    check(door_after_transient == door0, f"Single transient door pulse did not latch: before={door0}, after={door_after_transient}", "debounce should have rejected a 1-sample blip")
-
-    # now genuinely hold door open across 2+ consecutive frames -> must latch
-    inject_can_frame(0x622, [0, 0, 0, 0x00, 0, 0x10, 0, 0])
-    time.sleep(0.15)
-    inject_can_frame(0x622, [0, 0, 0, 0x00, 0, 0x10, 0, 0])
-    time.sleep(0.15)
-    door_latched = read_mem_bytes(SYM_LAST_DOOR, 1)[0]
-    check(door_latched == 1, f"Sustained door-open correctly latches: last_door={door_latched}", "expected 1 after 2 consecutive open readings")
-    # clean up: close the door again for subsequent tests
-    inject_can_frame(0x622, [0, 0, 0, 0x00, 0, 0x00, 0, 0])
-    time.sleep(0.15)
-    inject_can_frame(0x622, [0, 0, 0, 0x00, 0, 0x00, 0, 0])
-    time.sleep(0.15)
+    # ---- 3. Reverse needs two gear frames in a row ----
+    print("\n>>> 3. Reverse debounce (CAN 0x1D0)")
+    for gear2 in (0x10, 0x02, 0x10):
+        inject_can_frame(0x1D0, [0, 0, gear2, 0, 0, 0, 0, 0])
+        time.sleep(0.15)
+    rev = read_mem_bytes(SYM_LAST_REVERSE, 1)[0]
+    check(rev == 0, f"One reverse frame between two drive frames is ignored: rev={rev}", "expected 0")
 
     # ---- 4. Rapid back-to-back multi-frame sequencing (dispatcher/ring-buffer stress) ----
     print("\n>>> 4. Rapid Multi-Frame Sequencing (dispatcher/ring-buffer under load)")
     # fire 4 different real CAN IDs back-to-back with minimal delay, then verify
     # the FINAL state reflects each one correctly (nothing dropped/corrupted)
     inject_can_frame(0x025, [0x00, 0x40, 0, 0, 0, 0, 0, 0])   # steering: right, mid-range
-    inject_can_frame(0x1D0, [0, 0, 0, 0x20, 0, 0, 0, 0])       # reverse engaged
+    inject_can_frame(0x1D0, [0, 0, 0x02, 0, 0, 0, 0, 0])       # reverse,
+    time.sleep(0.05)
+    inject_can_frame(0x1D0, [0, 0, 0x02, 0, 0, 0, 0, 0])       # twice in a row
     inject_can_frame(0x396, [0, 0x22, 0x22, 0x22, 0, 0, 0, 0]) # radar level 2 all channels
     inject_can_frame(0x622, [0, 0, 0, 0x10, 0, 0x00, 0, 0])    # lights on
     time.sleep(0.15)
@@ -185,20 +168,19 @@ def main():
 
     # ---- 5. Gear field: ambiguous/malformed multi-bit pattern must not crash or misfire reverse ----
     print("\n>>> 5. Gear Field Robustness (CAN 0x1D0)")
-    # 0x38 = Park per the confirmed mask -- must NOT be interpreted as reverse
-    inject_can_frame(0x1D0, [0, 0, 0, 0x38, 0, 0, 0, 0])
+    inject_can_frame(0x1D0, [0, 0, 0x09, 0x20, 0, 0, 0, 0])
     time.sleep(0.15)
     rev = read_mem_bytes(SYM_LAST_REVERSE, 1)[0]
-    gear = read_mem_bytes(SYM_GEAR_FIELD, 1)[0]
-    check(rev == 0 and gear == 0x38, f"Park gear correctly not treated as reverse: rev={rev}, gear=0x{gear:02X}", "expected rev=0, gear=0x38")
+    gear = read_mem_bytes(SYM_GEAR, 1)[0]
+    check(rev == 0 and gear == 1, f"Park ends reverse, whatever byte 3 holds: rev={rev}, gear={gear}", "expected rev=0, gear=1")
 
-    # return to reverse to confirm edge-detection still works after the Park excursion
-    inject_can_frame(0x1D0, [0, 0, 0, 0x20, 0, 0, 0, 0])
-    time.sleep(0.15)
+    for _ in range(2):
+        inject_can_frame(0x1D0, [0, 0, 0x02, 0, 0, 0, 0, 0])
+        time.sleep(0.15)
     rev = read_mem_bytes(SYM_LAST_REVERSE, 1)[0]
-    check(rev == 1, f"Re-engaging reverse after Park correctly re-triggers: rev={rev}", "expected rev=1")
-    # leave in a clean, safe state (out of reverse) for anyone using the board next
-    inject_can_frame(0x1D0, [0, 0, 0, 0x10, 0, 0, 0, 0])
+    check(rev == 1, f"Reverse comes back after park: rev={rev}", "expected rev=1")
+    # leave it out of reverse
+    inject_can_frame(0x1D0, [0, 0, 0x10, 0, 0, 0, 0, 0])
     time.sleep(0.15)
 
     # ---- 6. Final health check after the whole stress sequence ----

@@ -1,21 +1,41 @@
 #include "vehicle_profiles.h"
 #include "uart_protocol.h"
 
-/* State Tracking */
-static uint8_t g_last_swc_status_byte = 0; /* mirrors the real firmware's own
-                                               status byte (0x80/0x04 bits) */
-static uint8_t g_last_swc_field2 = 0;      /* mirrors the real firmware's own
-                                               2-bit field (values 2/3) */
+/* Toyota Prado 150 CAN decoding.
+ *
+ * Follows the factory app's six handlers (Limcet-V1.0-1302). Every bit used here
+ * was checked against opendbc's Toyota files and a stock Tacoma decoder:
+ * docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md, section 52. "make test" checks it
+ * against Toyota-format frames, "make test-factory" against the factory code itself.
+ * Bytes are numbered from 0. */
+
 static bool    g_last_reverse_state = false;
 static bool    g_last_lights_state = false;
-static bool    g_last_door_state = false;
-static uint8_t g_door_debounce = 0;
+static uint8_t g_reverse_count_1d0 = 0;
+static uint8_t g_reverse_count_127 = 0;
+static uint8_t g_steering_sign = 0;
+static uint8_t g_steering_mag = 0;
+/* Distance levels: 1 closest, 5, 8, 12 nothing there. Left, two middles, right. */
+static uint8_t g_front_radar[4] = { 12, 12, 12, 12 };
+static uint8_t g_rear_radar[4] = { 12, 12, 12, 12 };
 
-/* Obstacle distance lookup table matching factory disassembly 0x080093A6:
- *   1           -> 1 (1 bar, closest / red)
- *   2, 3        -> 5 (2 bars / yellow)
- *   4, 5, 6, 7  -> 8 (3-4 bars / green)
- *   0 / default -> 12 (0x0C, no obstacle / off) */
+/* Not sent to Linux yet, so they need external linkage to be kept. */
+uint8_t g_vehicle_gear = VEHICLE_GEAR_UNKNOWN;
+uint8_t g_vehicle_indicators = 0;
+
+void vehicle_profiles_init(void) {
+    g_last_reverse_state = false;
+    g_last_lights_state = false;
+    g_reverse_count_1d0 = 0;
+    g_reverse_count_127 = 0;
+    g_steering_sign = 0;
+    g_steering_mag = 0;
+    for (uint8_t i = 0; i < 4; i++) g_front_radar[i] = g_rear_radar[i] = 12;
+    g_vehicle_gear = VEHICLE_GEAR_UNKNOWN;
+    g_vehicle_indicators = 0;
+}
+
+/* Factory 0x080093A6. */
 static uint8_t map_radar_distance(uint8_t raw_val) {
     if (raw_val >= 4 && raw_val <= 7) return 8;
     if (raw_val == 2 || raw_val == 3) return 5;
@@ -23,221 +43,153 @@ static uint8_t map_radar_distance(uint8_t raw_val) {
     return 12;
 }
 
-/* ========================================================================== */
-/* Toyota Prado 150 CAN Handlers (Mode 1 -- see vehicle_profiles.h for the    */
-/* real-vs-approximated status of each CAN ID/decode)                        */
-/* ========================================================================== */
-
-/* Real firmware's Mode 1 SWC handler (0x0800A939, re-traced this session) checks
- * 4 distinct real conditions, each debounced/edge-triggered independently, and
- * sends a real internal 16-bit code (low byte 0x01 = pressed, high byte = key
- * id) via an internal queue helper (0x8006228):
- *   - data byte, bit 0x80 -> SWC_RAW_CODE_0x41
- *   - data byte, bit 0x04 -> SWC_RAW_CODE_0x40
- *   - a DIFFERENT data byte's low 2 bits == 3 -> SWC_RAW_CODE_0x11
- *   - a DIFFERENT data byte's low 2 bits == 2 -> SWC_RAW_CODE_0x12 */
-static void handle_toyota_prado_swc(const CanFrame *f) {
-    if (f->dlc < 2) return;
-
-    uint8_t status = f->data[0];
-    uint8_t field2 = f->data[1] & 0x03;
-
-    if ((status & 0x80) && !(g_last_swc_status_byte & 0x80)) {
-        uart_send_key_event(SWC_RAW_CODE_0x41, true);
-    } else if (!(status & 0x80) && (g_last_swc_status_byte & 0x80)) {
-        uart_send_key_event(SWC_RAW_CODE_0x41, false);
-    }
-
-    if ((status & 0x04) && !(g_last_swc_status_byte & 0x04)) {
-        uart_send_key_event(SWC_RAW_CODE_0x40, true);
-    } else if (!(status & 0x04) && (g_last_swc_status_byte & 0x04)) {
-        uart_send_key_event(SWC_RAW_CODE_0x40, false);
-    }
-
-    if (field2 == 3 && g_last_swc_field2 != 3) {
-        uart_send_key_event(SWC_RAW_CODE_0x11, true);
-    } else if (field2 != 3 && g_last_swc_field2 == 3) {
-        uart_send_key_event(SWC_RAW_CODE_0x11, false);
-    }
-
-    if (field2 == 2 && g_last_swc_field2 != 2) {
-        uart_send_key_event(SWC_RAW_CODE_0x12, true);
-    } else if (field2 != 2 && g_last_swc_field2 == 2) {
-        uart_send_key_event(SWC_RAW_CODE_0x12, false);
-    }
-
-    g_last_swc_status_byte = status;
-    g_last_swc_field2 = field2;
+/* Factory 0x0800698E: the levels become the numbers the stock software expects. */
+static uint8_t radar_level_to_wire(uint8_t level) {
+    static const uint8_t kWire[13] = {
+        0x0F, 0x1E, 0x2D, 0x3C, 0x4B, 0x5A, 0x69, 0x78, 0x87, 0x96, 0xA5, 0xB6, 0xFF
+    };
+    return level < sizeof kWire ? kWire[level] : 0;
 }
 
-/* Real firmware's steering-angle handler (0x080091E0) on CAN ID 0x025:
- * Byte 0 bit 3 is sign/direction bit.
- * 12-bit magnitude in (data[0] & 0x0F) << 8 | data[1].
- * If sign_bit != 0: raw = 0x0FFF - raw, sign = 0. Else sign = 1.
- * Angle scaled: angle = (raw >> 1), clamped to 0x7F.
- * Forwarded to SoC over UART via CMD 0x0A and composite CMD 0x03. */
-static void handle_toyota_prado_steering(const CanFrame *f) {
+static void send_radar(bool front) {
+    const uint8_t *levels = front ? g_front_radar : g_rear_radar;
+    uint8_t payload[6] = { 0, 0, 0, 0, 0, 0 };
+    for (uint8_t i = 0; i < 4; i++) payload[i] = radar_level_to_wire(levels[i]);
+    uart_send_packet(front ? MCU_CMD_FRONT_RADAR : MCU_CMD_RADAR_LEVEL, payload, 6);
+}
+
+/* The factory sends the parking sensors again when reverse goes on, but not off. */
+static void set_reverse(bool reverse) {
+    if (reverse == g_last_reverse_state) return;
+    g_last_reverse_state = reverse;
+    uart_send_reverse_state(reverse);
+    if (reverse) {
+        send_radar(false);
+        send_radar(true);
+    }
+}
+
+/* 0x025, factory 0x080091E0 and 0x08006942: 12-bit signed angle, 1.5 degrees per
+ * count, halved to 3-degree steps and limited to 127. Sent as [sign, steps x 20]. */
+static void handle_steering(const CanFrame *f) {
     if (f->dlc < 2) return;
 
-    uint8_t sign_bit = (f->data[0] & 0x08);
-    uint16_t raw = (((uint16_t)(f->data[0] & 0x0F)) << 8) | f->data[1];
-    uint8_t sign;
-
-    if (sign_bit != 0) {
+    uint16_t raw = (uint16_t)(((f->data[0] & 0x0F) << 8) | f->data[1]);
+    uint8_t sign = 1;
+    if (f->data[0] & 0x08) {
         sign = 0;
-        raw = (0x0FFF - raw) & 0x0FFF;
+        raw = 0x0FFF - raw;
+    }
+    raw >>= 1;
+    if (raw > 0x7F) raw = 0x7F;
+
+    if (sign == g_steering_sign && raw == g_steering_mag) return;
+    g_steering_sign = sign;
+    g_steering_mag = (uint8_t)raw;
+
+    uint16_t wire = (uint16_t)(raw * 20);
+    uint8_t payload[3] = { sign, (uint8_t)wire, (uint8_t)(wire >> 8) };
+    uart_send_packet(MCU_CMD_STEERING_ANGLE, payload, 3);
+}
+
+/* 0x1D0, factory 0x080092B6: gear in byte 2. Reverse needs two frames in a row;
+ * anything else clears it at once. */
+static void handle_gear(const CanFrame *f) {
+    if (f->dlc < 3) return;
+
+    uint8_t gear = f->data[2];
+    if (gear == 0x02) {
+        if (++g_reverse_count_1d0 < 2) return;
+        g_reverse_count_1d0 = 0;
+        g_vehicle_gear = VEHICLE_GEAR_R;
+        set_reverse(true);
+        return;
+    }
+    g_reverse_count_1d0 = 0;
+    set_reverse(false);
+    if (gear == 0x09) g_vehicle_gear = VEHICLE_GEAR_P;
+    else if (gear == 0x0C) g_vehicle_gear = VEHICLE_GEAR_N;
+    else if (gear == 0x10) g_vehicle_gear = VEHICLE_GEAR_D;
+}
+
+/* 0x127 (ID inferred), factory 0x0800962C: hybrids' gear, byte 5 high half, 1 = R.
+ * Three frames in a row. */
+static void handle_gear_hybrid(const CanFrame *f) {
+    if (f->dlc < 6) return;
+
+    if ((f->data[5] & 0xF0) == 0x10) {
+        if (++g_reverse_count_127 < 3) return;
+        g_reverse_count_127 = 0;
+        set_reverse(true);
     } else {
-        sign = 1;
+        g_reverse_count_127 = 0;
+        set_reverse(false);
     }
-
-    uint16_t scaled = (raw >> 1);
-    if (scaled > 0x7F) {
-        scaled = 0x7F;
-    }
-
-    uart_update_steering_telemetry(sign, (uint8_t)scaled);
-
-    /* Form signed angle in deci-degrees for CMD 0x0A:
-     * sign == 0 -> left / negative, sign == 1 -> right / positive */
-    int16_t angle = (sign == 0) ? -(int16_t)scaled : (int16_t)scaled;
-    uart_send_steering_angle(angle);
 }
 
-/* Real firmware's transmission handler (0x0800956A) on CAN ID 0x1D0:
- * Data[3] masked with 0x38 (data[3] & 0x38):
- *   0x20 -> Reverse gear active
- *   0x10 -> Drive / Neutral
- *   0x38 -> Park
- * Note per live testing and dump verification: we only report Reverse state
- * transitions to the SoC via CMD 0x01 (never discrete P/N/D cmds). */
-static void handle_toyota_prado_reverse(const CanFrame *f) {
+/* 0x614 (ID inferred), factory 0x0800956A: byte 3 & 0x38. */
+static void handle_indicators(const CanFrame *f) {
     if (f->dlc < 4) return;
 
-    uint8_t gear = f->data[3] & 0x38;
-    bool reverse = (gear == 0x20);
-
-    uart_update_transmission_telemetry(gear);
-
-    if (reverse != g_last_reverse_state) {
-        g_last_reverse_state = reverse;
-        uart_send_reverse_state(reverse);
-        uart_send_composite_vehicle_status();
+    switch (f->data[3] & 0x38) {
+        case 0x10: g_vehicle_indicators = VEHICLE_INDICATOR_LEFT; break;
+        case 0x20: g_vehicle_indicators = VEHICLE_INDICATOR_RIGHT; break;
+        case 0x38: g_vehicle_indicators = VEHICLE_INDICATOR_HAZARD; break;
+        default:   g_vehicle_indicators = 0; break;
     }
 }
 
-/* Real firmware's speed & radar handler (0x080093D8) on CAN ID 0x396:
- * Decodes 4-channel front and 4-channel rear ultrasonic parking sensors.
- * Distances mapped via table 0x080093A6 into discrete obstacle levels.
- * Emits CMD 0x04 / CMD 0x05 radar telemetry and updates composite CMD 0x03. */
-static void handle_toyota_prado_radar_speed(const CanFrame *f) {
+/* 0x396, factory 0x080093D8: six sensors, one per half byte. The centre one of each
+ * end fills both middle channels. */
+static void handle_parking_sensors(const CanFrame *f) {
     if (f->dlc < 4) return;
 
-    /* Front sensors from Data[1] and Data[2] */
-    uint8_t front[4];
-    front[0] = map_radar_distance(f->data[1] >> 4);   /* FL */
-    front[1] = map_radar_distance(f->data[2] & 0x0F); /* FML */
-    front[2] = map_radar_distance(f->data[2] >> 4);   /* FMR */
-    front[3] = map_radar_distance(f->data[1] & 0x0F); /* FR */
-
-    /* Rear sensors from Data[3] and Data[2].
-     * Resolved (2026-09-12, Section 23): The real factory firmware (0x080093D8)
-     * decodes a 6-sensor physical layout (3 front zones: Left, Center, Right;
-     * 3 rear zones: Left, Center, Right) across CAN Data[1], Data[2], Data[3].
-     * The stock MCU firmware maps this to the 8-channel UI representation by
-     * writing the center sensor reading (Data[2]) across both middle channels
-     * (McuSettings[24] & [25] for rear, McuSettings[33] & [34] for front).
-     * Data[2] high nibble is assigned to RMR / FMR and low nibble to RML / FML,
-     * maintaining full compatibility with the 6-sensor CAN frame. */
-    uint8_t rear[4];
-    rear[0] = map_radar_distance(f->data[3] >> 4);   /* RL */
-    rear[1] = map_radar_distance(f->data[2] & 0x0F); /* RML */
-    rear[2] = map_radar_distance(f->data[2] >> 4);   /* RMR */
-    rear[3] = map_radar_distance(f->data[3] & 0x0F); /* RR */
-
-    uart_update_radar_telemetry(false, rear);
-    uart_update_radar_telemetry(true, front);
+    uint8_t rear_centre  = map_radar_distance(f->data[2] >> 4);
+    uint8_t front_centre = map_radar_distance(f->data[2] & 0x0F);
+    const uint8_t levels[2][4] = {
+        { map_radar_distance(f->data[3] >> 4), rear_centre, rear_centre,
+          map_radar_distance(f->data[3] & 0x0F) },
+        { map_radar_distance(f->data[1] >> 4), front_centre, front_centre,
+          map_radar_distance(f->data[1] & 0x0F) },
+    };
+    for (uint8_t end = 0; end < 2; end++) {
+        uint8_t *now = end ? g_front_radar : g_rear_radar;
+        bool changed = false;
+        for (uint8_t i = 0; i < 4; i++) {
+            if (now[i] != levels[end][i]) changed = true;
+            now[i] = levels[end][i];
+        }
+        if (changed) send_radar(end != 0);
+    }
 }
 
-/* Real firmware's body controller handler (0x080095E4) on CAN ID 0x622:
- * Byte 3 bit 4 (0x10): headlamps / illumination status.
- * Byte 5 high nibble (0x10): door ajar / perimeter warning. */
-static void handle_toyota_prado_body(const CanFrame *f) {
+/* 0x622, factory 0x080095E4: parking lights, byte 3 bit 4. */
+static void handle_lights(const CanFrame *f) {
     if (f->dlc < 4) return;
 
     bool lights_on = (f->data[3] & 0x10) != 0;
     if (lights_on != g_last_lights_state) {
         g_last_lights_state = lights_on;
         uart_send_headlights_state(lights_on);
-        uart_send_composite_vehicle_status();
-    }
-
-    if (f->dlc >= 6) {
-        bool door_open = ((f->data[5] & 0xF0) == 0x10);
-        if (door_open) {
-            if (g_door_debounce < 3) g_door_debounce++;
-        } else {
-            g_door_debounce = 0;
-        }
-        bool debounced_door = (g_door_debounce >= 2);
-        if (debounced_door != g_last_door_state) {
-            g_last_door_state = debounced_door;
-            uart_update_door_state(debounced_door);
-            uart_send_composite_vehicle_status();
-        }
     }
 }
 
-/* ========================================================================== */
-/* Mode Tables                                                                */
-/* ========================================================================== */
-
-/* Mode 1: Toyota Prado 150 Primary Profile
- * Confirmed via live vehicle firmware dump (0x0800B9F4 dispatch table) */
+/* Mode 1 is the Prado, and the only mode. */
 static const CanDispatchEntry g_mode1_table[] = {
-    { TOYOTA_PRADO_CAN_STEERING, handle_toyota_prado_steering },    /* 0x025 */
-    { TOYOTA_PRADO_CAN_GEAR,     handle_toyota_prado_reverse },     /* 0x1D0 */
-    { TOYOTA_PRADO_CAN_POWER,    handle_toyota_prado_radar_speed }, /* 0x396 */
-    { TOYOTA_PRADO_CAN_BODY,     handle_toyota_prado_body },        /* 0x622 */
+    { TOYOTA_CAN_PARKING_SENSORS, handle_parking_sensors },
+    { TOYOTA_CAN_STEERING,        handle_steering },
+    { TOYOTA_CAN_INDICATORS,      handle_indicators },
+    { TOYOTA_CAN_GEAR,            handle_gear },
+    { TOYOTA_CAN_LIGHTS,          handle_lights },
+    { TOYOTA_CAN_GEAR_HYBRID,     handle_gear_hybrid },
 };
-
-/* Mode 2: Profile 2 (real IDs, already correct before this session's fix) */
-static const CanDispatchEntry g_mode2_table[] = {
-    { 0x110, handle_toyota_prado_swc },
-    { 0x220, handle_toyota_prado_steering },
-    { 0x170, handle_toyota_prado_reverse }
-};
-
-/* Mode 3: Profile 3 (real IDs, already correct before this session's fix) */
-static const CanDispatchEntry g_mode3_table[] = {
-    { 0x168, handle_toyota_prado_swc },
-    { 0x135, handle_toyota_prado_steering },
-    { 0x214, handle_toyota_prado_reverse }
-};
-
-void vehicle_profiles_init(void) {
-    g_last_swc_status_byte = 0;
-    g_last_swc_field2 = 0;
-    g_last_reverse_state = false;
-    g_last_lights_state = false;
-    g_last_door_state = false;
-    g_door_debounce = 0;
-}
 
 const CanDispatchEntry* vehicle_get_dispatch_table(uint8_t mode, uint8_t *out_count) {
     if (!out_count) return 0;
-
-    switch (mode) {
-        case 1:
-            *out_count = sizeof(g_mode1_table) / sizeof(g_mode1_table[0]);
-            return g_mode1_table;
-        case 2:
-            *out_count = sizeof(g_mode2_table) / sizeof(g_mode2_table[0]);
-            return g_mode2_table;
-        case 3:
-            *out_count = sizeof(g_mode3_table) / sizeof(g_mode3_table[0]);
-            return g_mode3_table;
-        default:
-            *out_count = 0;
-            return 0;
+    if (mode != 1) {
+        *out_count = 0;
+        return 0;
     }
+    *out_count = sizeof(g_mode1_table) / sizeof(g_mode1_table[0]);
+    return g_mode1_table;
 }

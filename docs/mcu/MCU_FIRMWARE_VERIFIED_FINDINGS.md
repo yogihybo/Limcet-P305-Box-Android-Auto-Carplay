@@ -5059,19 +5059,31 @@ The rear-centre read (`0x0800941C`-`0x08009423`) is a reconstructed part of `0x0
 **Correction to section 23:** byte 2 isn't shared between front and rear. The high nibble is rear centre and the low nibble is front centre.
 Each is copied to both middle channels of its own end.
 
-**Errors in the clean-room app** (`vehicle_profiles.c`, `uart_protocol.c`), not fixed yet. The first three were reproduced by compiling
-`vehicle_profiles.c` on a PC and feeding it frames in the opendbc layout:
+**Errors in the clean-room app, fixed the same day:**
 
-1. **Reverse is never reported.** The indicator test (byte 3 & `38` = `20`) runs on `0x1D0`, where the gear is in byte 2.
-2. **Indicators aren't handled.** Nothing is registered for `0x614`.
-3. **Middle parking sensors are mixed.** An obstacle at rear centre also shows at front centre, and the other way round.
-4. **"Door open" is invented.** It uses the `0x127` reverse test on `0x622`. Bit 4 of byte 0 in CMD `0x03` is the reverse flag
-   (`+0x02`), not a door, and bits 0-2 of byte 1 are left, right and hazard, not gears.
-5. **Steering is mirrored in CMD `0x03`.** The factory sends 128 minus the angle when CAN bit 3 is clear (`0x0800A89C`); ours adds it. The
-   angle is in 3° steps, not tenths of a degree.
+1. **Reverse was never reported.** The indicator test (byte 3 & `38` = `20`) ran on `0x1D0`, where the gear is in byte 2.
+2. **Indicators weren't handled.** Nothing was registered for `0x614`.
+3. **Middle parking sensors were mixed.** An obstacle at rear centre also showed at front centre, and the other way round.
+4. **"Door open" was invented.** It used the `0x127` reverse test on `0x622`.
+5. **Two messages to Linux had the wrong form.** The factory's steering message `0x0A` is `[sign, steps x 20 low, high]`, sent on change; ours was in
+   other units, on every frame. Parking sensors (`0x04`, `0x05`) are six bytes, with the levels turned into `1E` (closest), `5A`, `87` and `FF`
+   (clear); ours sent four raw levels.
+6. **CMD `0x03` shouldn't go to Linux.** The factory sends that status frame through another queue and serial port (`0x0800A824`), and the
+   stock software reads `0x03` as air conditioning. Removed.
 
-The bench scripts (`test_mcu_rigorous.py`, `test_mcu_deep_extended.py`, `test_mcu_extreme_vehicle_sim.py`) send frames built from the
-same mistakes, so their CAN passes don't show that the decoding is right.
+The unused Volvo tables (modes 2 and 3) and the Volvo microphone poll are gone too.
+
+**How it's checked** (in `hardware/MCU/source/`):
+- `make test`: 32 checks with frames in the opendbc layout.
+- `make test-factory`: runs the factory app's own handlers under `qemu-arm`, starting from the bench RAM snapshot, and compares the bytes sent, the
+  gear and the indicators with ours. **300,000 random frames gave the same result.** The factory code comes from the reconstructed image, and it's
+  called with the two inferred IDs, so this doesn't prove those IDs.
+- Five deliberate errors were each caught by both.
+- The bench scripts (`test_mcu_rigorous.py`, `test_mcu_deep_extended.py`, `test_mcu_extreme_vehicle_sim.py`) used to send frames built from the
+  same mistakes. They're corrected but **not run on a board yet**.
+
+**Still different from the factory:** it follows most `0x01` messages with a `0x12`; ours doesn't. CAN reverse always counts in ours; the
+factory ignores it when setting `0x09` selects the wired input.
 
 **Candidates for Android Auto**, from opendbc and not seen on this car yet: speed `0x0B4` bytes 5-6 (0.01 km/h), wheel speeds
 `0x0AA`, engine speed `0x1C4` bytes 0-1 (0.78125 rpm), odometer `0x611` bytes 4-7, and parking brake, doors and driver's belt `0x620`.

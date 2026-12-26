@@ -23,57 +23,35 @@ ELF_FILE = "hardware/MCU/source/build/can_app.elf"
 # global -- .bss/.data layout is purely sequential, so ANY change anywhere
 # in the firmware source can silently invalidate every hardcoded address in
 # this file). Resolving from the real build eliminates that whole class of
-# bug. Falls back to the last-known-good table below (documented as of the
-# 2026-09-14 mic-mux-fix build) only if the toolchain's `nm` isn't available
-# and the symbol truly can't be resolved -- with a loud warning, since a
-# fallback address is exactly as fragile as the old hardcoded scheme.
-_FALLBACK_SYMBOLS = {
-    "g_active_mode": 0x20000000, "g_rear_radar": 0x20000001,
-    "g_front_radar": 0x20000005, "g_vehicle_status_byte": 0x20000009,
-    "s_power_state": 0x2000000A, "g_system_ticks_ms": 0x2000000C,
-    "g_can_rx_ring": 0x20000010, "g_door_open": 0x20000177,
-    "g_gear_field": 0x20000178, "g_steering_mag": 0x20000179,
-    "g_steering_sign": 0x2000017A, "g_rx_tail": 0x2000017B,
-    "g_rx_head": 0x2000017C, "g_rx_ring": 0x2000017D,
-    "g_last_door_state": 0x200002B2, "g_last_lights_state": 0x200002B3,
-    "g_last_reverse_state": 0x200002B4, "s_can_activity_flag": 0x200002D5,
-    "s_timer_counter": 0x200002D6,
-}
+# bug. Stops if a symbol can't be found: a wrong address tests nothing.
+_NEEDED_SYMBOLS = [
+    "g_active_mode", "g_rear_radar", "g_front_radar", "g_vehicle_status_byte",
+    "s_power_state", "g_system_ticks_ms", "g_can_rx_ring", "g_vehicle_gear",
+    "g_vehicle_indicators", "g_steering_mag", "g_steering_sign",
+    "g_last_lights_state", "g_last_reverse_state", "s_acc_missing_timer_ms",
+]
 
 def _find_nm():
-    for name in ("arm-none-eabi-nm",):
+    for name in ("arm-none-eabi-nm", "arm-linux-gnueabihf-nm", "nm"):
         p = shutil.which(name)
         if p:
             return p
     return None
 
 def _resolve_symbols():
-    """Returns {name: (address, size)} parsed from `nm -S` on the current
-    ELF build. Falls back to _FALLBACK_SYMBOLS (size unknown -> 1) with a
-    warning if the toolchain or ELF isn't available."""
+    """{name: (address, size)} from `nm -S` on the current ELF build."""
     nm = _find_nm()
-    import os
-    if nm and os.path.isfile(ELF_FILE):
-        out = subprocess.run([nm, "-S", ELF_FILE], capture_output=True, text=True)
-        if out.returncode == 0:
-            syms = {}
-            for line in out.stdout.splitlines():
-                m = re.match(r"^([0-9a-fA-F]{8})\s+([0-9a-fA-F]{8})\s+\S\s+(\S+)$", line.strip())
-                if m:
-                    addr, size, name = m.groups()
-                    syms[name] = (int(addr, 16), int(size, 16))
-            missing = [k for k in _FALLBACK_SYMBOLS if k not in syms]
-            if not missing:
-                return syms
-            print(f"WARNING: nm resolved but missing symbols {missing}, using fallback for those", file=sys.stderr)
-            for k in missing:
-                syms[k] = (_FALLBACK_SYMBOLS[k], 1)
-            return syms
-    print(f"WARNING: could not resolve symbols via nm ({ELF_FILE!r}, toolchain={nm!r}) "
-          f"-- using hardcoded fallback addresses. Run `make` in hardware/MCU/source/ "
-          f"first, and ensure arm-none-eabi-nm is on PATH, for accurate addresses.",
-          file=sys.stderr)
-    return {k: (v, 1) for k, v in _FALLBACK_SYMBOLS.items()}
+    out = subprocess.run([nm, "-S", ELF_FILE], capture_output=True, text=True).stdout if nm else ""
+    syms = {}
+    for line in out.splitlines():
+        m = re.match(r"^([0-9a-fA-F]{8})\s+([0-9a-fA-F]{8})\s+\S\s+(\S+)$", line.strip())
+        if m:
+            syms[m.group(3)] = (int(m.group(1), 16), int(m.group(2), 16))
+    missing = [k for k in _NEEDED_SYMBOLS if k not in syms]
+    if missing:
+        sys.exit(f"Not found in {ELF_FILE}: {', '.join(missing)}.\n"
+                 "Run `make` in hardware/MCU/source first.")
+    return syms
 
 _SYMS = _resolve_symbols()
 
@@ -147,15 +125,14 @@ SYM_SYSTEM_TICKS     = _addr("g_system_ticks_ms")  # 4 bytes uint32
 SYM_CAN_RING         = _addr("g_can_rx_ring")      # CanRingBuffer
 SYM_CAN_HEAD         = SYM_CAN_RING + 0x12C        # uint8_t (struct offset)
 SYM_CAN_TAIL         = SYM_CAN_RING + 0x12D        # uint8_t (struct offset)
-SYM_DOOR_OPEN        = _addr("g_door_open")        # uint8_t
-SYM_GEAR_FIELD       = _addr("g_gear_field")       # uint8_t
+SYM_GEAR             = _addr("g_vehicle_gear")     # uint8_t, VEHICLE_GEAR_*
+SYM_INDICATORS       = _addr("g_vehicle_indicators")  # uint8_t, VEHICLE_INDICATOR_*
 SYM_STEERING_MAG     = _addr("g_steering_mag")     # uint8_t
 SYM_STEERING_SIGN    = _addr("g_steering_sign")    # uint8_t
 SYM_LAST_REVERSE     = _addr("g_last_reverse_state")  # uint8_t
 SYM_LAST_LIGHTS      = _addr("g_last_lights_state")   # uint8_t
-SYM_LAST_DOOR        = _addr("g_last_door_state")     # uint8_t
-SYM_CAN_ACTIVITY     = _addr("s_can_activity_flag")   # uint8_t (power_manager.o)
-SYM_TIMER_COUNTER    = _addr("s_timer_counter")       # uint16_t (power_manager.o)
+SYM_ACC_MISSING      = _addr("s_acc_missing_timer_ms")  # uint16_t, parks the MCU at 5000
+POWER_STATE_ACTIVE   = 3                              # power_manager.h
 
 # Hardware Peripherals
 REG_CFSR             = 0xE000ED28
@@ -175,7 +152,7 @@ def inject_can_frame(can_id, data_bytes):
     """
     Injects a CAN frame directly into the MCU's CAN RX ring buffer in SRAM,
     advancing the head pointer so the cooperative dispatcher (Task 1) will consume it.
-    Also asserts the CAN activity flag to wake the power manager matching physical ISR behavior.
+    Also restarts the no-ignition countdown, so the MCU doesn't park mid-test.
     """
     slot_addr = SYM_CAN_RING
     payload = bytearray(20)
@@ -197,9 +174,8 @@ def inject_can_frame(can_id, data_bytes):
     for idx, byte in enumerate(payload):
         cmds.append(f"mwb {slot_addr + idx:#x} {byte:#x}")
     cmds.append(f"mwb {SYM_CAN_HEAD:#x} 1")
-    cmds.append(f"mwb {SYM_CAN_ACTIVITY:#x} 1")
-    cmds.append(f"mwb {SYM_POWER_STATE:#x} 1")  # byte write -- see SYM_POWER_STATE's own comment
-    cmds.append(f"mwh {SYM_TIMER_COUNTER:#x} 0")
+    cmds.append(f"mwb {SYM_POWER_STATE:#x} {POWER_STATE_ACTIVE}")  # byte write -- see SYM_POWER_STATE's own comment
+    cmds.append(f"mwh {SYM_ACC_MISSING:#x} 0")
     cmds.append("resume")
     run_ocd_commands(cmds)
 
@@ -281,7 +257,7 @@ def main():
     assert_test(swj_cfg == 0x02, "SWJ_CFG Remapped (JTAG Disabled, SW-DP Enabled for PB3/PB4)", f"MAPR=0x{mapr:08X}")
     
     pwr_state = read_mem_bytes(SYM_POWER_STATE, 1)[0]
-    assert_test(pwr_state in (1, 2), f"MCU Power Management State is ACTIVE or STANDBY_WAIT (State {pwr_state})")
+    assert_test(pwr_state in (1, 2, 3), f"Power manager is starting or active (state {pwr_state}, 1-3 expected)")
 
     # TEST 6: CAN Steering Wheel Angle (0x025) Decoding
     print("\n>>> 6. CAN Steering Wheel Angle (0x025) Decoding")
@@ -299,50 +275,50 @@ def main():
     mag = read_mem_bytes(SYM_STEERING_MAG, 1)[0]
     assert_test(sign == 1 and mag == 0x20, f"Right Turn: sign={sign}, mag=0x{mag:02X} (Expected 1, 0x20)")
 
-    # TEST 7: CAN Transmission & Reverse Gear (0x1D0) Decoding
-    print("\n>>> 7. CAN Transmission & Reverse Gear (0x1D0) Decoding")
-    inject_can_frame(0x1D0, [0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x00])
+    # TEST 7: gear in byte 2 (opendbc ECT1F03); reverse needs two frames in a row
+    print("\n>>> 7. CAN gear (0x1D0)")
+    for _ in range(2):
+        inject_can_frame(0x1D0, [0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00])
+        time.sleep(0.15)
+    rev = read_mem_bytes(SYM_LAST_REVERSE, 1)[0]
+    gear = read_mem_bytes(SYM_GEAR, 1)[0]
+    stat = read_mem_bytes(SYM_VEHICLE_STATUS, 1)[0]
+    assert_test(rev == 1 and gear == 2 and (stat & 0x04) != 0,
+                f"Reverse on: rev={rev}, gear={gear}, stat=0x{stat:02X} (Expected 1, 2, bit 2 set)")
+
+    inject_can_frame(0x1D0, [0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00])
     time.sleep(0.15)
     rev = read_mem_bytes(SYM_LAST_REVERSE, 1)[0]
-    gear = read_mem_bytes(SYM_GEAR_FIELD, 1)[0]
+    gear = read_mem_bytes(SYM_GEAR, 1)[0]
     stat = read_mem_bytes(SYM_VEHICLE_STATUS, 1)[0]
-    assert_test(rev == 1 and gear == 0x20 and (stat & 0x04) != 0,
-                f"Reverse Engaged: rev={rev}, gear=0x{gear:02X}, stat=0x{stat:02X} (Expected bit 2 set)")
+    assert_test(rev == 0 and gear == 4 and (stat & 0x04) == 0,
+                f"Drive: rev={rev}, gear={gear}, stat=0x{stat:02X} (Expected 0, 4, bit 2 clear)")
 
-    inject_can_frame(0x1D0, [0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00])
-    time.sleep(0.15)
-    rev = read_mem_bytes(SYM_LAST_REVERSE, 1)[0]
-    gear = read_mem_bytes(SYM_GEAR_FIELD, 1)[0]
-    stat = read_mem_bytes(SYM_VEHICLE_STATUS, 1)[0]
-    assert_test(rev == 0 and gear == 0x10 and (stat & 0x04) == 0,
-                f"Reverse Disengaged: rev={rev}, gear=0x{gear:02X}, stat=0x{stat:02X} (Expected bit 2 clear)")
-
-    # TEST 8: CAN Parking Radar (0x396) Distance Mapping & Middle Duplication
-    print("\n>>> 8. CAN Parking Radar (0x396) 6-Sensor Matrix & 8-Channel Map")
-    inject_can_frame(0x396, [0x00, 0x14, 0x23, 0x51, 0x00, 0x00, 0x00, 0x00])
+    # TEST 8: six sensors, one per half byte (opendbc CSR1S01)
+    print("\n>>> 8. CAN parking sensors (0x396)")
+    inject_can_frame(0x396, [0x00, 0x14, 0x20, 0x51, 0x00, 0x00, 0x00, 0x00])
     time.sleep(0.15)
     front = read_mem_bytes(SYM_FRONT_RADAR, 4)
     rear = read_mem_bytes(SYM_REAR_RADAR, 4)
-    expected_front = [1, 5, 5, 8]  # FL=1, FML=5, FMR=5, FR=8
-    expected_rear = [8, 5, 5, 1]   # RL=8, RML=5, RMR=5, RR=1
-    assert_test(front == expected_front, f"Front Radar Mapped: {front} (Expected {expected_front})")
-    assert_test(rear == expected_rear, f"Rear Radar Mapped: {rear} (Expected {expected_rear})")
+    expected_front = [1, 12, 12, 8]  # left 1, centre clear, right 4
+    expected_rear = [8, 5, 5, 1]     # left 5, centre 2, right 1
+    assert_test(front == expected_front, f"Front: {front} (Expected {expected_front})")
+    assert_test(rear == expected_rear, f"Rear: {rear} (Expected {expected_rear})")
 
-    # TEST 9: CAN Body Controller (0x622) Headlights & Doors
-    print("\n>>> 9. CAN Body Controller (0x622) Headlights & Door Debounce")
+    # TEST 9: parking lights (opendbc LIGHT_STALK) and indicators (BLINKERS_STATE)
+    print("\n>>> 9. CAN lights (0x622) and indicators (0x614)")
     inject_can_frame(0x622, [0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00])
     time.sleep(0.15)
     lights = read_mem_bytes(SYM_LAST_LIGHTS, 1)[0]
     stat = read_mem_bytes(SYM_VEHICLE_STATUS, 1)[0]
-    assert_test(lights == 1 and (stat & 0x02) != 0, f"Headlights ON: lights={lights}, stat=0x{stat:02X} (Expected bit 1 set)")
+    assert_test(lights == 1 and (stat & 0x02) != 0, f"Lights on: lights={lights}, stat=0x{stat:02X} (Expected bit 1 set)")
 
-    for _ in range(3):
-        inject_can_frame(0x622, [0x00, 0x00, 0x00, 0x10, 0x00, 0x10, 0x00, 0x00])
-        time.sleep(0.05)
-    time.sleep(0.1)
-    door = read_mem_bytes(SYM_DOOR_OPEN, 1)[0]
-    last_door = read_mem_bytes(SYM_LAST_DOOR, 1)[0]
-    assert_test(door == 1 and last_door == 1, f"Door Ajar Debounced & Latched: door={door}, last={last_door}")
+    got = []
+    for data3 in (0x10, 0x20, 0x38, 0x30):
+        inject_can_frame(0x614, [0x00, 0x00, 0x00, data3, 0x00, 0x00, 0x00, 0x00])
+        time.sleep(0.15)
+        got.append(read_mem_bytes(SYM_INDICATORS, 1)[0])
+    assert_test(got == [1, 2, 4, 0], f"Left, right, hazard, none: {got} (Expected [1, 2, 4, 0])")
 
     # TEST 10: Sustained Execution & Watchdog Stability (5.0s run)
     print("\n>>> 10. Sustained Execution & Watchdog (IWDG) Stability Run")

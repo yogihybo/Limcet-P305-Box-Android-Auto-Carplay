@@ -11,6 +11,16 @@ speed, gear, fuel and so on.
   any flash commands, so it can't erase the chip.
 - **It can't send.** The CAN controllers are in silent mode, and the MCU's transmit pins stay inputs.
 
+## Read protection
+
+The car's MCU is read-protected (level 1). That blocks the debug probe from the **flash**, not from the memory and the CAN controller, which are all
+the recorder uses.
+
+- **Never unlock the chip.** Unlocking erases it completely, the factory bootloader included. This tool has no unlock command.
+- With a probe connected, the chip can't run its own firmware until the power has been off. That's why the head unit goes dark.
+- **Not yet proven on a protected chip.** Reading the memory of one worked on the bench (findings, section 49); loading and running a program there hasn't
+  been tried. So try it on the bench board with protection switched on, before the car.
+
 ## What to expect
 
 - **The head unit is off while recording:** no screen, touch or reversing camera. If you record a drive, someone else must

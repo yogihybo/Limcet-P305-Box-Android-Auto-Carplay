@@ -77,7 +77,9 @@ No results were found for the two long soak tests, `tools/test_mcu_soak_live.py`
    run.
 3. **Clean-room build:** finish the camera outputs and the wired reverse input, and confirm its CAN IDs. Some
    came from the same guessed table.
-4. **Work through the [failsafe plan](../../docs/mcu/MCU_LIVE_UPDATE_FAILSAFE_PLAN.md),** with a tested way to
+4. **Rehearse the update, an interrupted one and the way back on a read-protected bench board,** like the car's chip. The runs so far
+   were on an unprotected one.
+5. **Work through the [failsafe plan](../../docs/mcu/MCU_LIVE_UPDATE_FAILSAFE_PLAN.md),** with a tested way to
    recover the chip.
 
 ## How it fits with the main project

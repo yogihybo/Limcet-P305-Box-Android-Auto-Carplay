@@ -2,6 +2,16 @@
 
 **Status: pre-flight planning only. No live-vehicle write action has been taken, approved, or scheduled as of 2026-09-16.** This document exists to satisfy the explicit project rule — reinforced repeatedly in this project — that nothing gets written to the live vehicle MCU until a deliberate, structured safety review has happened and every item below is either closed or explicitly accepted as an open risk by the user.
 
+
+> [!CAUTION]
+> **The car's MCU is already read-protected (level 1), and parts of this plan assume it isn't (noted December 2026).**
+> - An update over the serial line should still work, because the bootloader writes the flash itself. That was tested on an unprotected bench board only.
+> - The result can't be read back and compared in the car. Only the bootloader's own checks and the running firmware show whether it worked.
+> - The probe can't repair the application or the bootloader without unlocking, and unlocking erases the whole chip. Everything would then have
+>   to come from our reconstructed factory image, or our own bootloader and application.
+>
+> So before any car flash, rehearse the update, an interrupted update and the way back on a bench board **with protection on**.
+
 ## 1. What we already have as a backup, independent of anything below
 
 - `hardware/MCU/live_dumps/vehicle_live_2026-09-14/live_factory_bootloader_12k_raw.bin` and `live_factory_app_52k_raw.bin` — a **read-only, non-destructive** CVE-2020-8004 extraction taken directly from the physical vehicle's own MCU. 94-96% of both partitions are direct silicon reads, not reconstructed/guessed. This is the real, current, exact content of the live unit's flash.

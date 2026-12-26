@@ -18,6 +18,7 @@
 #include <vector>
 
 #include <fcntl.h>
+#include <poll.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -1248,7 +1249,7 @@ bool init_bluetooth(BluetoothHandle & out, const char * /*path*/) {
     ensure_bluetooth_daemon_running();
     start_bluez_watchdog();
 
-    std::printf("%s [BT] Initializing BlueZ 5.66 stack\n", core::log_timestamp().c_str());
+    std::printf("%s [BT] Initializing BlueZ\n", core::log_timestamp().c_str());
     
     // Poll for hci0 device node to appear (up to 6s) before initial config
     for (int i = 0; i < 30; ++i) {
@@ -1430,26 +1431,63 @@ bool list_paired_devices(BluetoothHandle & /*h*/, std::vector<std::string> & dev
     return true;
 }
 
+// Connects to the phone's service-discovery port, which every phone has, and holds that for a
+// while so the link stays up until the phone opens the Android Auto channel. Blocks while calling.
+static bool open_phone_link(const std::string & mac) {
+    struct sockaddr_l2_ {
+        sa_family_t family;
+        uint16_t psm;  // little-endian, like the processor
+        uint8_t bdaddr[6];
+        uint16_t cid;
+        uint8_t bdaddr_type;
+    } addr {};
+    static_assert(sizeof(addr) == 14, "must match the kernel's sockaddr_l2");
+    struct bt_security_ { uint8_t level, key_size; } security {2 /* BT_SECURITY_MEDIUM */, 0};
+    constexpr int kBtProtoL2cap = 0, kSolBluetooth = 274, kBtSecurity = 4, kPsmSdp = 1;
+    constexpr int kHoldMs = 60000;
+
+    unsigned int b[6];
+    if (std::sscanf(mac.c_str(), "%2x:%2x:%2x:%2x:%2x:%2x", &b[5], &b[4], &b[3], &b[2], &b[1], &b[0]) != 6) {
+        errno = EINVAL;
+        return false;
+    }
+    addr.family = AF_BLUETOOTH_;
+    addr.psm = kPsmSdp;
+    for (int i = 0; i < 6; ++i) addr.bdaddr[i] = static_cast<uint8_t>(b[i]);
+
+    int fd = socket(AF_BLUETOOTH_, SOCK_SEQPACKET | SOCK_CLOEXEC, kBtProtoL2cap);
+    if (fd < 0) return false;
+    struct timeval timeout {15, 0};
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
+    // Use the pairing key, so a phone that has forgotten the box refuses here.
+    if (setsockopt(fd, kSolBluetooth, kBtSecurity, &security, sizeof(security)) != 0 ||
+        connect(fd, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) != 0) {
+        int err = errno;
+        close(fd);
+        errno = err;
+        return false;
+    }
+    core::SizedThread(core::kDefaultThreadStackSize, [fd]() {
+        // No events asked for: poll() still reports the phone hanging up.
+        struct pollfd pfd {fd, 0, 0};
+        poll(&pfd, 1, kHoldMs);
+        close(fd);
+    }).detach();
+    return true;
+}
+
 bool connect_device(BluetoothHandle & /*h*/, const std::string & mac) {
     g_autoReconnectSuppressed.store(false, std::memory_order_release);
     std::string dev_path = "/org/bluez/hci0/" + mac_to_dbus_path(mac);
     std::printf("%s [BT] Initiating connection to device MAC=%s (D-Bus path: %s)\n",
                 core::log_timestamp().c_str(), mac.c_str(), dev_path.c_str());
-    std::string cmd = "dbus-send --system --dest=org.bluez --type=method_call " + dev_path + " org.bluez.Device1.Connect >/dev/null 2>&1";
-    bool ok = run_command_simple(cmd);
-    std::printf("%s [BT] Connection request to %s: %s\n", core::log_timestamp().c_str(), mac.c_str(), ok ? "sent (OK)" : "failed to dispatch");
-
-    // 2026-08-20: removed a second Device1.ConnectProfile(AA UUID) call
-    // here for the same reason as bluez_monitor_loop's own auto-fire
-    // (removed above, see its comment) -- ConnectProfile's UUID names a
-    // service the REMOTE device exposes (confirmed against the vendored
-    // BlueZ docs, device-api.txt), and a phone never runs an RFCOMM
-    // server for the AA UUID. This call could never succeed and wasn't
-    // moving the actual handshake forward; Device1.Connect() above is
-    // the real, useful part of this function (brings up the baseband
-    // ACL link so BlueZ can serve our already-registered AA Profile1 to
-    // the phone once it decides to dial in).
-
+    // Not Device1.Connect: it only connects sound profiles, and the box has none (Android Auto's
+    // sound goes over Wi-Fi, calls belong to the car's own head unit). Without one it returns
+    // without calling the phone. A plain link is enough: the phone sees the box and opens the
+    // Android Auto channel itself.
+    bool ok = open_phone_link(mac);
+    std::printf("%s [BT] Link to %s: %s\n", core::log_timestamp().c_str(), mac.c_str(),
+                ok ? "up" : std::strerror(errno));
     return ok;
 }
 

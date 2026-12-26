@@ -1,6 +1,9 @@
-# bt-agent (BlueZ pairing and Bluetooth sound)
+# bt-agent (BlueZ pairing)
 
-Accepts pairing requests for BlueZ (`NoInputNoOutput`) and plays Bluetooth sound (A2DP, SBC). Started by `custom_ui`.
+Accepts pairing requests for BlueZ (`NoInputNoOutput`). Started by `custom_ui`.
+
+It played Bluetooth music (A2DP) until 1.0.1. That was removed: Android Auto's sound goes over Wi-Fi, and the
+second sound link could take music away from the car's head unit.
 
 ## Purpose
 

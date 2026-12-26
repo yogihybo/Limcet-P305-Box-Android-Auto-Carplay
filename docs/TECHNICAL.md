@@ -308,6 +308,12 @@ Evidence: [audio investigation](reference/AUDIO_SUBSYSTEM_INVESTIGATION.md) ·
 - Wireless Android Auto needs BlueZ to hand an open connection to `custom_ui` through D-Bus. The
   stock D-Bus daemon is too old for that, so the image has a newer one.
 - The Android Auto service is `4de17a00-52cb-11e6-bdf4-0800200c9a66`.
+- **No Bluetooth sound, on purpose.** Android Auto's sound goes over Wi-Fi; calls and other phone sound belong to the
+  factory head unit. 1.0.0 also offered Bluetooth music (A2DP). It had to be switched off on the phone, and the
+  user reports it pausing Android Auto's sound after about 30 seconds.
+- BlueZ's `Device1.Connect` only connects sound profiles, so without A2DP it returns without calling the phone.
+  `custom_ui` opens a plain link to the phone's service-discovery port instead, and holds it for up to a minute while
+  the phone opens the Android Auto channel. Not yet tried in the car.
 
 **Wi-Fi**
 - The driver is the kernel's own `rtw88`. Without a country, 5 GHz channel 36 isn't allowed for an access

@@ -28,7 +28,7 @@ import time
 
 sys.path.insert(0, "tools")
 from test_mcu_rigorous import (
-    run_ocd_commands, read_mem_words, read_mem_bytes, inject_can_frame,
+    run_ocd_commands, restart_mcu, read_mem_words, read_mem_bytes, inject_can_frame,
     SYM_CAN_RING, SYM_CAN_HEAD, SYM_CAN_TAIL, SYM_POWER_STATE,
     SYM_ACC_MISSING, POWER_STATE_ACTIVE, SYM_SYSTEM_TICKS,
     SYM_GEAR, SYM_STEERING_MAG, SYM_STEERING_SIGN,
@@ -115,7 +115,7 @@ def main():
 
     # ---- Baseline: fresh reset, confirm zero faults before stressing it ----
     print("\n>>> 0. Fresh reset baseline")
-    run_ocd_commands(["init", "reset run", "exit"])
+    restart_mcu()
     time.sleep(0.3)
     cfsr, hfsr = read_faults()
     check(cfsr == 0 and hfsr == 0, f"Zero faults immediately after reset: CFSR={cfsr:#010x} HFSR={hfsr:#010x}")
@@ -159,7 +159,7 @@ def main():
     #    before the dispatcher gets a turn, exactly as real traffic would
     # ==================================================================
     print("\n>>> 2. CAN Ring-Buffer Burst/Flood (14 frames, single burst)")
-    run_ocd_commands(["init", "reset run", "exit"])
+    restart_mcu()
     time.sleep(0.2)
     burst = [
         (0x025, [0x08, 0x00]),               # steering left, extreme
@@ -203,7 +203,7 @@ def main():
     # 3. Adversarial / malformed frame robustness
     # ==================================================================
     print("\n>>> 3. Adversarial / Malformed Frame Robustness")
-    run_ocd_commands(["init", "reset run", "exit"])
+    restart_mcu()
     time.sleep(0.2)
 
     # DLC = 0 on a normally-2-byte steering frame: handler checks dlc<2 and
@@ -263,7 +263,7 @@ def main():
     # 4. Full simulated drive cycle
     # ==================================================================
     print("\n>>> 4. Full Simulated Drive Cycle (ignition -> driving)")
-    run_ocd_commands(["init", "reset run", "exit"])
+    restart_mcu()
     time.sleep(0.2)
 
     # "Ignition on" equivalent: burst of real-looking traffic, like a bus

@@ -85,6 +85,9 @@ No results were found for the two long soak tests, `tools/test_mcu_soak_live.py`
    were on an unprotected one.
 5. **Work through the [failsafe plan](../../docs/mcu/MCU_LIVE_UPDATE_FAILSAFE_PLAN.md),** with a tested way to
    recover the chip.
+6. **Run the application from memory first.** `make RAM=1` in `source/`, then `tools/run_mcu_in_ram.py`, runs it without touching the flash.
+   This works on the bench board. It still has to be tried on a read-protected board, then on a real box, where the test is whether the main
+   processor and screen start.
 
 ## How it fits with the main project
 
@@ -107,6 +110,7 @@ explains the messages.
 | `live_dumps/combined_factory_boot_factory_app_64k.bin` | Both reconstructed parts in one image, as used on the bench |
 | `source/build/can_app.bin` | The clean-room application, after you build it |
 | `source/build_bench/can_app.bin` | The same for the bench, with the ignition treated as always on. **Never for a car** |
+| `source/build_ram/can_app.bin` | The vehicle version, linked to run from memory (`make RAM=1`). Bench only so far |
 | [`live_dumps/superseded/`](live_dumps/superseded/README.md) | Early, less accurate dumps. Don't use them |
 | [`mixed_test_images/`](mixed_test_images/README.md) | Our bootloader with the stock application. Bench only |
 | [`other_vehicles/`](other_vehicles/README.md) | Firmware for **other cars**, such as Volvo. For comparison only |

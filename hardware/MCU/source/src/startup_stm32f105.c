@@ -112,8 +112,8 @@ void (* const g_pfnVectors[])(void) = {
 };
 
 void Reset_Handler(void) {
-    /* Relocate Vector Table to Application Base in Flash */
-    SCB->VTOR = FLASH_APP_BASE;
+    /* Vector table: the start of this program, in flash or (make RAM=1) in memory */
+    SCB->VTOR = APP_BASE;
 
     /* Copy .data segment from Flash to SRAM */
     uint32_t *src = &_sidata;

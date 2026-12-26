@@ -77,6 +77,8 @@ static inline void iwdg_feed(void) {
     IWDG->KR = 0xAAAA;
 }
 
+static volatile uint32_t g_system_ticks_ms = 0;
+
 static void gpio_hardware_init(void) {
     /* Enable GPIOA, GPIOB, GPIOC, AFIO clocks */
     RCC->APB2ENR |= (1UL << 2) | (1UL << 3) | (1UL << 4) | (1UL << 0);
@@ -142,19 +144,20 @@ static void gpio_hardware_init(void) {
     GPIOB->CRH &= ~(0x0FUL << 28);   /* PB15: pulsed together with PB14 */
     GPIOB->CRH |=  (0x02UL << 28);
 
-    /* Hold ArkMicro SoC in hardware reset for 50ms (factory 0x08009178: 0x08006B1C(2)) */
+    /* The factory's order, traced on the bench (section 54): hold the SoC in
+     * reset, switch the power outputs on, wait 50 ms, release the reset.
+     * Levels go first, so no output starts at the wrong one. */
     GPIOB->BSRR = (1UL << 14) | (1UL << 15);
-    for (volatile uint32_t i = 0; i < 360000; i++) {
-        __asm__ volatile("nop");
-    }
+    GPIOC->BRR  = (1UL << 13) | (1UL << 15);
+    GPIOC->BSRR = (1UL << 14) | (1UL << 12);
+    GPIOB->BSRR = (1UL << 4) | (1UL << 3) | (1UL << 2) | (1UL << 5);
+    GPIOC->CRH = (GPIOC->CRH & ~0xFFFF0000UL) | 0x22220000UL;  /* PC12-PC15 */
+    GPIOB->CRL = (GPIOB->CRL & ~0x00FFFF00UL) | 0x00222200UL;  /* PB2-PB5 */
 
-    /* Release ArkMicro SoC from hardware reset (factory 0x08009198: 0x08006B1C(0)) */
+    uint32_t start = g_system_ticks_ms;
+    while (g_system_ticks_ms - start < 50) {}
+
     GPIOB->BRR = (1UL << 14) | (1UL << 15);
-
-    /* Allow power rails & SoC PLL to stabilize (150ms), then unmute audio amplifier cleanly */
-    for (volatile uint32_t i = 0; i < 1080000; i++) {
-        __asm__ volatile("nop");
-    }
 
     /* PC13: CMD 0xA0 id=0x11's real target (GPIOC Pin 13) -- NOT the SoC
      * reset line (see above). Real firmware asserts this LOW as part of the
@@ -173,7 +176,6 @@ static void gpio_hardware_init(void) {
     GPIOC->BRR  =  (1UL << 13);
 }
 
-static volatile uint32_t g_system_ticks_ms = 0;
 
 void SysTick_Handler(void) {
     g_system_ticks_ms++;

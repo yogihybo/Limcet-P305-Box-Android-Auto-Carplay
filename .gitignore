@@ -30,6 +30,7 @@ firmware_source/mtd7_userdata/userdata.img
 # MCU firmware build outputs
 hardware/MCU/source/build/
 hardware/MCU/source/build_bench/
+hardware/MCU/source/build_ram/
 hardware/MCU/bootloader/build/*.o
 tools/mcu_builder/output/
 tools/can-sniffer/build/

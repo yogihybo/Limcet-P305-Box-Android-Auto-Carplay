@@ -90,6 +90,7 @@ Most of these drive a **bench board** through a Pico debug probe and OpenOCD. Re
 
 | Script | Purpose |
 |------|---------|
+| `run_mcu_in_ram.py` | Bench board: run our MCU firmware from the chip's memory, leaving its flash alone |
 | `vehicle_snapshot_readonly.py` | **Car, read-only.** One-attach snapshot of CAN filters, peripherals and SRAM |
 | `flash_live_vehicle.sh` | **Car, erases the chip.** Guarded RDP-unlock reflash (uses `flash_live_safe.tcl`) |
 | `run_bench_end_to_end_test.py` | Bench: factory boot, UART update to the clean-room app, restore, park |

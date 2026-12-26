@@ -14,6 +14,9 @@
  * sections 5 and 6. Not 0x08004000 (inherited from the unrelated Volvo
  * DCn32 reference firmware). */
 #define FLASH_APP_BASE        0x08003000UL
+#ifndef APP_BASE
+#define APP_BASE              FLASH_APP_BASE    /* make RAM=1 sets it to 0x20008000 */
+#endif
 #define SRAM_BASE             0x20000000UL
 #define PERIPH_BASE           0x40000000UL
 

@@ -56,7 +56,7 @@ import time
 
 sys.path.insert(0, "tools")
 from test_mcu_rigorous import (
-    run_ocd_commands, read_mem_words, read_mem_bytes, inject_can_frame,
+    run_ocd_commands, restart_mcu, read_mem_words, read_mem_bytes, inject_can_frame,
     SYM_REAR_RADAR, SYM_FRONT_RADAR, SYM_VEHICLE_STATUS,
     SYM_GEAR, SYM_STEERING_MAG, SYM_STEERING_SIGN,
     SYM_LAST_REVERSE, SYM_LAST_LIGHTS, SYM_POWER_STATE, POWER_STATE_ACTIVE,
@@ -81,7 +81,7 @@ def main():
     print("=" * 70)
 
     # Without ignition the MCU parks 5 s after its last activity and ignores the frames, so start it afresh.
-    run_ocd_commands(["init", "reset run"])
+    restart_mcu()
     time.sleep(1.0)
     state = read_mem_bytes(SYM_POWER_STATE, 1)[0]
     if state not in (1, 2, POWER_STATE_ACTIVE):

@@ -5129,3 +5129,31 @@ Probe only: the serial wires weren't connected, so the update tests (sections 38
 - **What the loopback doesn't show:** the CAN speed, the transceiver and the wiring. The messages never leave the chip.
 - **BOOT0 must be low.** With BOOT0 tied to 3.3 V, the chip runs ST's own bootloader: VTOR reads `0x1FFFB000`, and address 0 reads `0x20000FF0`.
 - Afterwards `stm32f1x unlock 0` erased the board, and it was reflashed and verified.
+
+### 54. Our app run from memory; the SoC power-up order was wrong (2026-12-27)
+
+**Running from memory.** `make -C hardware/MCU/source RAM=1` links the vehicle build at `0x20008000`, and `tools/run_mcu_in_ram.py` loads
+it with the probe. The probe configuration has no flash commands. On the unlocked bench board the full app ran this way without faults:
+`test_mcu_rigorous.py` 23/23, `test_mcu_deep_extended.py` 11/11 and `test_mcu_extreme_vehicle_sim.py` 15/15 (all with `MCU_RAM=1`).
+The factory image in flash still matched afterwards and ran again after a reset.
+
+**Power-up order.** Pins sampled over SWD every 6-7 ms from the start of each app, ignition on:
+
+| | Power outputs on (PC14, PB4, PC12, PB3, PB5, PB2) | SoC reset released (PB14/PB15 low) |
+|---|---|---|
+| Factory app | 36-42 ms | 89 ms, about 48 ms after the outputs |
+| Ours, before | 323 ms | 82 ms, **about 240 ms before the outputs** |
+| Ours, now | under 2 ms | 52 ms, about 50 ms after the outputs |
+
+The old order would have released the SoC before its power outputs were on. `gpio_hardware_init()` now follows the factory's order.
+The pins' levels and the order are measured; which supply each output switches isn't known.
+
+**Not tested:**
+- memory loading on a read-protected board (the CAN recorder, loaded the same way, worked on one);
+- a real SoC: the bench board has none, so starting the box and its screen is unproven;
+- the serial link while running from memory.
+
+**Limits in memory.** Any reset ends the test: power loss, the watchdog, or ignition off for 5 s and back on, because our app wakes with a
+reset. On a read-protected chip the factory firmware then needs its power cut before it starts again. Loading also resets the MCU, so
+the SoC loses power and starts again under our app.
+

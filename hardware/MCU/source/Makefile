@@ -19,6 +19,15 @@ BUILD_DIR = build_bench
 BENCH_DEFS = -DBENCH_FORCE_ACC_ON
 endif
 
+# make RAM=1: the vehicle build, linked to run from the chip's memory, written to build_ram/.
+# tools/run_mcu_in_ram.py loads it with the probe. A power cycle brings the flash firmware back.
+LDSCRIPT = stm32f105_app.ld
+ifeq ($(RAM),1)
+BUILD_DIR = build_ram
+BENCH_DEFS = -DAPP_BASE=0x20008000UL
+LDSCRIPT = build_ram/stm32f105_ram.ld
+endif
+
 # Source Files
 C_SOURCES = \
     src/startup_stm32f105.c \
@@ -38,7 +47,7 @@ INCLUDES = -Iinclude
 # Compiler Flags
 MCU_FLAGS = -mcpu=cortex-m3 -mthumb -mfloat-abi=soft
 CFLAGS    = $(MCU_FLAGS) $(INCLUDES) -Os -Wall -Wextra -ffreestanding -nostdlib -fdata-sections -ffunction-sections -fno-builtin -fno-pic -fno-pie $(BENCH_DEFS)
-LDFLAGS   = $(MCU_FLAGS) -Tstm32f105_app.ld -nostdlib -static -no-pie -Wl,--build-id=none -Wl,--gc-sections -Wl,-Map=$(BUILD_DIR)/$(TARGET).map
+LDFLAGS   = $(MCU_FLAGS) -T$(LDSCRIPT) -nostdlib -static -no-pie -Wl,--build-id=none -Wl,--gc-sections -Wl,-Map=$(BUILD_DIR)/$(TARGET).map
 
 # Object Files
 OBJECTS = $(addprefix $(BUILD_DIR)/,$(notdir $(C_SOURCES:.c=.o)))
@@ -54,7 +63,12 @@ $(BUILD_DIR)/%.o: %.c | $(BUILD_DIR)
 	@echo "  CC    $<"
 	@$(CC) -c $(CFLAGS) -o $@ $<
 
-$(BUILD_DIR)/$(TARGET).elf: $(OBJECTS)
+build_ram/stm32f105_ram.ld: stm32f105_app.ld | build_ram
+	@sed -e 's/ORIGIN = 0x08003000, LENGTH = 116K/ORIGIN = 0x20008000, LENGTH = 32K/' \
+	     -e 's/ORIGIN = 0x20000000, LENGTH = 64K/ORIGIN = 0x20000000, LENGTH = 32K/' $< > $@
+	@grep -q 0x20008000 $@
+
+$(BUILD_DIR)/$(TARGET).elf: $(OBJECTS) $(LDSCRIPT)
 	@echo "  LD    $@"
 	@$(CC) $(OBJECTS) $(LDFLAGS) -o $@
 

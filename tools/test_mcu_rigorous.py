@@ -4,6 +4,7 @@ Rigorous Hardware-In-The-Loop (HIL) Test Suite for STM32F105 Companion MCU Firmw
 Communicates directly with the live STM32F105RBT6 test board via OpenOCD SWD.
 """
 
+import os
 import sys
 import time
 import subprocess
@@ -12,7 +13,9 @@ import shutil
 import re
 
 CFG_FILE = "tools/pico_stm32.cfg"
-ELF_FILE = "hardware/MCU/source/build/can_app.elf"
+# MCU_RAM=1 tests the `make RAM=1` build, running from the chip's memory instead of flash.
+IN_RAM = os.environ.get("MCU_RAM") == "1"
+ELF_FILE = f"hardware/MCU/source/{'build_ram' if IN_RAM else 'build'}/can_app.elf"
 
 # ----------------------------------------------------------------------------
 # Symbol resolution: every SRAM address below is derived from the CURRENTLY
@@ -72,6 +75,12 @@ def run_ocd_commands(cmds):
     if res.returncode != 0:
         raise RuntimeError(f"OpenOCD failed (code {res.returncode}):\n{output}")
     return output
+
+def restart_mcu():
+    if IN_RAM:
+        subprocess.run([sys.executable, "tools/run_mcu_in_ram.py"], check=True, stdout=subprocess.DEVNULL)
+    else:
+        run_ocd_commands(["init", "reset run"])
 
 def read_mem_words(addr, count):
     """Reads 32-bit words from target memory."""
@@ -197,7 +206,7 @@ def main():
             print(f" [FAIL] Test {total:02d}: {desc} -- {details}")
 
     # Boot the MCU cleanly into application
-    run_ocd_commands(["init", "reset run"])
+    restart_mcu()
     time.sleep(0.15)
 
     # TEST 1: Core Health, Exception Flags, and Fault Registers

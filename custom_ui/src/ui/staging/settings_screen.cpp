@@ -161,6 +161,13 @@ std::string read_cpu_description() {
         }
     }
     std::fclose(f);
+    // The kernel only says "Arkmicro arm soc Family" and "ARMv7"; the device tree names the chip.
+    if (FILE * dt = std::fopen("/proc/device-tree/compatible", "rb")) {
+        char buf[256];
+        const size_t n = std::fread(buf, 1, sizeof(buf), dt);
+        std::fclose(dt);
+        if (std::string(buf, n).find("arkmicro,ark1668") != std::string::npos) return "ArkMicro ARK1668 (ARM Cortex-A5)";
+    }
     std::string out = hardware;
     if (!model.empty()) out += (out.empty() ? "" : " -- ") + model;
     if (cores > 1) out += " x" + std::to_string(cores);
@@ -977,11 +984,17 @@ lv_obj_t * create_settings_screen() {
             const int variant = hal::get_mcu_board_variant();
             const int profile = hal::get_mcu_display_profile();
             if (variant >= 0 || profile >= 0) {
-                char var_buf[8] = "?";
-                char prof_buf[8] = "?";
-                if (variant >= 0) std::snprintf(var_buf, sizeof(var_buf), "%d", variant);
-                if (profile >= 0) std::snprintf(prof_buf, sizeof(prof_buf), "0x%02X", profile);
-                board_cfg = std::string("Variant ") + var_buf + ", display profile " + prof_buf;
+                // The MCU doesn't always send both; show only what it sent.
+                char buf[32];
+                board_cfg.clear();
+                if (variant >= 0) {
+                    std::snprintf(buf, sizeof(buf), "Variant %d", variant);
+                    board_cfg = buf;
+                }
+                if (profile >= 0) {
+                    std::snprintf(buf, sizeof(buf), "%sisplay profile 0x%02X", variant >= 0 ? ", d" : "D", profile);
+                    board_cfg += buf;
+                }
             }
 
             lv_display_t * disp = lv_display_get_default();

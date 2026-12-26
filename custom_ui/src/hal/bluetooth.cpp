@@ -169,7 +169,7 @@ std::string format_mac_with_colons(const std::string & raw) {
 
 }  // namespace
 
-// Checks whether upstream BlueZ 5.66 is active (bluetoothd running AND hci0 exists in sysfs)
+// Checks whether BlueZ is active (bluetoothd running AND hci0 exists in sysfs)
 bool is_bluez_active() {
     struct stat st {};
     if (stat("/sys/class/bluetooth/hci0", &st) != 0) {
@@ -1842,6 +1842,14 @@ bool media_prev_track(BluetoothHandle & /*h*/) {
 }
 
 std::string get_bluetooth_hardware_info() {
+    // Ask the program itself, so this can't go out of date.
+    static const std::string bluez = [] {
+        std::vector<std::string> lines;
+        run_command_capture("/usr/sbin/bluetoothd --version 2>/dev/null", lines);
+        std::string v = lines.empty() ? "" : lines[0];
+        while (!v.empty() && std::isspace(static_cast<unsigned char>(v.back()))) v.pop_back();
+        return v.empty() ? std::string("BlueZ") : "BlueZ " + v;
+    }();
     std::string mac;
     FILE * f = fopen("/sys/class/bluetooth/hci0/address", "r");
     if (f) {
@@ -1855,9 +1863,9 @@ std::string get_bluetooth_hardware_info() {
         fclose(f);
     }
     if (!mac.empty()) {
-        return "Realtek RTL8821CS (BlueZ 5.66 / " + mac + ")";
+        return "Realtek RTL8761BTV (" + bluez + ", " + mac + ")";
     }
-    return "Realtek RTL8821CS (BlueZ 5.66 hci0)";
+    return "Realtek RTL8761BTV (" + bluez + ")";
 }
 
 }  // namespace hal

@@ -1,6 +1,6 @@
-// Bluetooth HAL -- Native Linux BlueZ 5.66 Subsystem
+// Bluetooth HAL -- Native Linux BlueZ Subsystem
 //
-// Interacts with standard Linux BlueZ 5.66 (bluetoothd / hci0) over
+// Interacts with standard Linux BlueZ (bluetoothd / hci0) over
 // D-Bus and bluetoothctl.
 #pragma once
 
@@ -17,7 +17,7 @@ struct BluetoothHandle {
 // Ensures the BlueZ subsystem is active (the chip driver and bluetoothd).
 void ensure_bluetooth_daemon_running();
 
-// Checks whether upstream BlueZ 5.66 is active (bluetoothd or hci0)
+// Checks whether BlueZ is active (bluetoothd or hci0)
 bool is_bluez_active();
 
 // Initializes the BlueZ Bluetooth interface (hci0).

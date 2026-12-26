@@ -231,7 +231,7 @@ int main() {
     });
 
     core::SizedThread(core::kDefaultThreadStackSize, []() {
-        // Starts BlueZ 5.66 subsystem and sidecar in parallel with UI rendering
+        // Starts BlueZ subsystem and sidecar in parallel with UI rendering
         hal::ensure_bluetooth_daemon_running();
         std::printf("%s [BT] BlueZ daemon launch requested\n", core::log_timestamp().c_str());
         hal::try_spawn_androidauto_sidecar();

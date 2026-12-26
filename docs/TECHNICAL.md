@@ -376,8 +376,10 @@ The factory firmware's six handlers, compared with the public Toyota definitions
 | `0x025` | Steering angle, 1.5° steps | Read from the chip | Match |
 | `0x1D0` | Gear: P, R, N, D (byte 2) | Read from the chip | Match |
 | `0x622` | Parking lights | Read from the chip | Match |
-| `0x614` | Left, right, hazard | Inferred: the ID wasn't readable, the bits were | Match |
-| `0x127` | Reverse, on hybrids | Inferred: the ID wasn't readable, the bits were | Match |
+| `0x614` | Left, right, hazard | Inferred: only its bit test was readable. A stock Tacoma decoder does the same test on this ID | Match |
+| `0x127` | Reverse, on hybrids | Inferred: only its bit test was readable. A stock Tacoma decoder does the same test on this ID | Match |
+
+That Tacoma decoder also reads speed (`0x0B4`), engine speed (`0x1C4`) and doors (`0x620`), so those are the first to look for in a recording.
 
 **The clean-room firmware decodes three of these wrongly**, reverse included; see
 [findings, section 52](mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md).
@@ -499,7 +501,7 @@ These still appear in older documents. Don't start from them.
 
 | Question | Why it matters |
 |---|---|
-| The two inferred CAN IDs (`0x614`, `0x127`) | Blocks putting our own MCU firmware in a car. Public Toyota data fits both; a read of the car's CAN filter registers would settle it |
+| The two inferred CAN IDs (`0x614`, `0x127`) | Blocks putting our own MCU firmware in a car. Public Toyota data and a stock Tacoma decoder fit both; a read of the car's CAN filter registers would settle it |
 | What caused the one hang on the U-Boot loading screen? | Our U-Boot has run well in the car for months, with one random hang and no serial log (reported 2026-12-24). It isn't known whether that was the 7 September or the 13 November 2026 build. Electrical noise used to open the U-Boot console; the August 2026 fixes target that |
 | Do the start counter and watchdog handover work on the box? | The fallback to stock depends on them, and they've never been tested on hardware |
 | Does an aftermarket camera work? | See [section 7](#7-reversing-camera) |

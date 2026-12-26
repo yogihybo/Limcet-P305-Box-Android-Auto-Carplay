@@ -121,6 +121,10 @@ open("stm32fw.bin","wb").write(fw)
 An **STM32 SPI-OSD display-controller** application — *not* a CAN decoder like the
 Prado's `DCn32-VOLVO can_app.bin`.
 
+> **Correction (2026-12-26):** it also decodes the Toyota CAN bus: nine IDs listed at file offset `0x90` of the Tacoma
+> build, decoded at `0x47DC`. See section 52 of
+> [the MCU findings](../../docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md).
+
 | Property | Value |
 |---|---|
 | Product string | `Toyota Crown-Carplay` |

@@ -5076,3 +5076,24 @@ same mistakes, so their CAN passes don't show that the decoding is right.
 **Candidates for Android Auto**, from opendbc and not seen on this car yet: speed `0x0B4` bytes 5-6 (0.01 km/h), wheel speeds
 `0x0AA`, engine speed `0x1C4` bytes 0-1 (0.78125 rpm), odometer `0x611` bytes 4-7, and parking brake, doors and driver's belt `0x620`.
 Gear can come from `0x1D0`, which the factory firmware already uses.
+
+#### Second source: a stock Toyota decoder from another maker (2026-12-26)
+
+`firmware_dumps/CarSyncTech Toyota/decrypted/stm32fw_TacomaUpdate_Aug2021.bin` (Tacoma) holds a list of 16-bit CAN IDs at file offset `0x90`:
+`0x127 0x1D0 0x025 0x396 0x622 0x620 0x614 0x0B4 0x1C4`. All six Prado IDs are in it, both inferred ones included. The decoder at file offset
+`0x47DC` branches on each:
+
+| ID | What it tests | Prado factory handler |
+|---|---|---|
+| `0x614` | byte 3 & `38`: `10`, `20`, `38`, and `30` for none | **Same test** as `0x0800956A` |
+| `0x127` | byte 5 & `F0`: `00` P, `10` R, `20` N, `30` D | **Same test** as `0x0800962C`, which only looks for R |
+| `0x1D0` | byte 2 & `1F`: `02` R, `09` P, `0C` N, `10` D | Same values as `0x080092B6` |
+| `0x396` | same nibbles; rear centre is the high half of byte 2 | Agrees with the reconstructed instruction |
+| `0x025` | same angle and sign bit | Same |
+| `0x622` | byte 3 & `70` (parking, low or high beam) | The Prado looks at bit 4 only |
+| `0x0B4` | bytes 5-6, divided by 91 | Not used. opendbc divides by 100 for km/h; 91 reads about 10% higher |
+| `0x1C4` | bytes 0-1 x 10 / 13 | Not used. Engine speed, close to opendbc's 0.78125 |
+| `0x620` | byte 5: doors `20`, `10`, `04`, `08` and boot `02`; byte 4 & `30`: a four-way state, probably the key position | Not used |
+
+So `0x614` and `0x127` now rest on two independent sources plus the Prado's own bit tests. It's still not a read of the Prado's IDs. The Volvo and Acura
+images in `firmware_dumps/MCU/` are for other makes and say nothing about these IDs. The clean-room app's mode 2 and 3 tables contain Volvo IDs.

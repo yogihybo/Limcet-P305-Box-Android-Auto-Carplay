@@ -468,7 +468,8 @@ What reading the stock files shows (2026-12-24):
 - **Apple's authentication is in a chip on the board,** not in the program: I2C bus 0, address `0x11`
   (stock writes it as `CARPLAY_I2C_ADDR=0x22`). See
   [the evidence](reference/HARDWARE_AND_SOC_REFERENCE.md#apple-authentication). Our kernel has
-  `/dev/i2c-N` support built in; reading the chip under it hasn't been tested.
+  `/dev/i2c-N` support built in. `tools/apple-chip` asks the chip for its version, and a development image does so at each
+  start (`boot-log/1/apple-chip.log`). It hasn't run on the box yet. OpenP2000 uses the same chip the same way.
 - **Its interface is D-Bus:** `requestLinkStatus`, `requestTouchStatus`, `requestKeyValue`,
   `requestWheelStatus`, `requestKnobStatus`, `requestSetPhoneBTAddr`, and the signal `onLinkStatusChange`.
 - **Our image lacks** the program, about 2.7 MB of its libraries, and also Qt 4 (Core, DBus, Network, Xml),

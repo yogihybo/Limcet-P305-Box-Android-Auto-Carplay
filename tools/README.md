@@ -20,6 +20,7 @@ Two kinds of thing live here:
 | `cpu-report.py` | Shows what used the processor, from a development image's recording |
 | `i2c-scan` | Scan I2C buses for ACKing devices |
 | `i2c-dump` | Dump registers off a specific I2C address |
+| `apple-chip` | Checks that Apple's authentication chip answers (bus 0, `0x11`), which CarPlay needs. Reads its version only |
 | `i2c-write` | Raw single-register I2C write, bypassing any kernel driver bound to that address |
 | `i2c-read-raw` | Plain multi-byte I2C read — no register-address write phase, no repeated start |
 | `i2c-gpio-bruteforce` | Bit-bangs every candidate pin pair as SCL/SDA to find a chip's real wiring when the DTS assignment is wrong |

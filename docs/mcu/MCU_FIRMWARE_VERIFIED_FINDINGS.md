@@ -5149,7 +5149,7 @@ The old order would have released the SoC before its power outputs were on. `gpi
 The pins' levels and the order are measured; which supply each output switches isn't known.
 
 **Not tested:**
-- memory loading on a read-protected board (the CAN recorder, loaded the same way, worked on one);
+- memory loading on a read-protected board (done later, section 57);
 - a real SoC: the bench board has none, so starting the box and its screen is unproven;
 - the serial link while running from memory.
 
@@ -5200,3 +5200,22 @@ functions listed in tables start where the table says, which finds the first err
 missed the CAN IDs because `make test-factory` calls the handlers directly.
 
 **To confirm in the car:** both CAN IDs (filter registers), PC12 and PB2 after HOME back to the factory picture, and `0x2000102C`.
+
+### 57. Both firmwares run from memory on a read-protected chip (2026-12-27)
+
+The bench board was locked to RDP level 1 (`FLASH_OBR = 0x03FFFFFE`, flash reads refused), like the car's chip. Everything was loaded through the
+read-only probe configuration.
+
+| Test, on the locked chip | Result |
+|---|---|
+| `run_mcu_in_ram.py`, ours and `--factory` | Both load and run without faults |
+| `compare_mcu_firmware.py` | 551 compared, no new differences |
+| `compare_mcu_firmware.py --power` | Outputs off after 5.4 s (factory) and 5.0 s (ours); asleep the same |
+| `test_mcu_rigorous.py`, `test_mcu_deep_extended.py` | 23/23, 11/11 |
+| `test_mcu_extreme_vehicle_sim.py` (before the touch bus fix below) | 15/15 |
+
+- **Ignition off and on ends a memory run of ours.** It wakes by restarting, and a protected chip can't run its flash while the probe is
+  attached, so everything stays off until the power is cut. In a car: unplug the box's power, remove the probe, reconnect.
+- **Fixed:** going to sleep during a touch read could leave I2C1 half way through a message. The bus is now reset first; idle in 7 of 7 tries.
+- **The chip ID can't be read** at `0x1FFFF7E8` while protected. Before unlocking, the board was identified by our test build still in its memory.
+- Afterwards the board was unlocked, which erased it, and the corrected factory image was written and verified. The wake check then passed too.

@@ -88,8 +88,8 @@ No results were found for the two long soak tests, `tools/test_mcu_soak_live.py`
    recover the chip.
 6. **Run the application from memory first.** `make RAM=1` in `source/`, then `tools/run_mcu_in_ram.py`, runs it without touching the flash.
    `--factory` runs the rebuilt factory app the same way, so the fallback can be tried on a real box too.
-   This works on the bench board. It still has to be tried on a read-protected board, then on a real box, where the test is whether the main
-   processor and screen start.
+   This works on the bench board, read-protected like the car's chip or not (27 December 2026). Next is a real box, where the test is whether
+   the main processor and screen start.
 
 ## How it fits with the main project
 

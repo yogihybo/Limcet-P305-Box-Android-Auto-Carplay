@@ -101,6 +101,8 @@ echo "SET asleep_clocks_on [format %08x [expr {{[read_memory 0x40021000 32 1] & 
 sleep 9000
 show asleep_10s
 echo "SET resets_so_far [format %08x [expr {{[read_memory 0x40021024 32 1] & 0xFC000000}}]]"
+echo "SET faults_asleep [read_memory 0xE000ED28 32 1]"
+echo "SET protected [expr {{[read_memory 0x4002201C 32 1] >> 1 & 1}}]"
 hold 3000
 show awake_again
 echo "SET faults_at_end [read_memory 0xE000ED28 32 1]"
@@ -181,6 +183,10 @@ def main():
     for key, value in MUST_SEE[power].items():
         if factory[key] != value:
             sys.exit(f"The factory app didn't do what this test needs: {key} is {factory[key]}")
+    if power and int(factory["protected"]):
+        # Ours wakes by restarting, and a protected chip can't run its flash with a probe attached
+        print("Protected chip: waking not compared. Cut the board's power to restart its own firmware.")
+        factory = {k: v for k, v in factory.items() if not k.startswith(("awake_again", "faults_at_end"))}
     timing = [r.pop("ms_until_power_off", None) for r in (factory, ours)]
     if power:
         print(f"power off after the ignition: factory {timing[0]} ms, ours {timing[1]} ms")

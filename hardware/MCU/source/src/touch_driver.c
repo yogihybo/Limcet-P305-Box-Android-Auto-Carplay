@@ -112,6 +112,11 @@ static void i2c1_hardware_init(void) {
     I2C1->CR1 = (1UL << 0) | (1UL << 10); /* PE | ACK */
 }
 
+/* Before sleeping: a read cut short would leave the bus lines held low. */
+void touch_bus_reset(void) {
+    i2c1_hardware_init();
+}
+
 void touch_init(void) {
     /* 1. Enable GPIOA, GPIOB, GPIOC clocks */
     RCC->APB2ENR |= (1UL << 2) | (1UL << 3) | (1UL << 4);

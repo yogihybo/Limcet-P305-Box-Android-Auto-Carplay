@@ -1,6 +1,7 @@
 #include "power_manager.h"
 #include "stm32f105.h"
 #include "gpio_driver.h"
+#include "touch_driver.h"
 
 /* Power management state struct (matches factory dump Task 4 at 0x08007C2C, struct 0x200007E8) */
 static power_state_t s_power_state = POWER_STATE_INIT;
@@ -29,6 +30,7 @@ static void enter_power_down_and_park(void) {
     /* 1. Disable USART1 and USART2 peripherals (UE = 0) */
     USART1->CR1 &= ~(1UL << 13);
     USART2->CR1 &= ~(1UL << 13);
+    touch_bus_reset();
 
     /* 2. Hold CAN in initialization mode while parked.
      * The factory leaves it running at the wrong clock rate on the car's bus.

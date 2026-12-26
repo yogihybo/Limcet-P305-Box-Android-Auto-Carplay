@@ -426,7 +426,7 @@ if [[ -d "$TOOLS_DIR" ]]; then
             [[ -d "$d" ]] || continue
             # Host-side only, nothing in them runs on the device.
             case "$(basename "$d")" in
-                __pycache__|rtk-hciattach-test|mcu_builder|can-sniffer|stm32f1-firmware-extractor) continue ;;
+                __pycache__|rtk-hciattach-test|mcu_builder|can-sniffer|stm32f1-firmware-extractor|ui-screenshot) continue ;;
             esac
             for f in "$d"*; do
                 [[ -f "$f" ]] || continue

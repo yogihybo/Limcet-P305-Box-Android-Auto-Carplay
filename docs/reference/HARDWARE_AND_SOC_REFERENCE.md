@@ -528,7 +528,7 @@ source in the buildable `linux-arkmicro` kernel tree — the stock 3.4
 disassembly work in this doc was about recovering **wiring/pin ground
 truth** (which the 4.9 *driver* code doesn't tell you), not about missing
 driver code. The two genuine gaps are IR (hardware not populated, moot) and
-GPIO 95's CarPlay/MFi chip (presence on this unit still unconfirmed).
+GPIO 95's CarPlay/MFi chip (it answers on this unit: see [Apple Authentication](#apple-authentication)).
 
 **Second net takeaway, from the "confirmed by operation" column**: source
 existing and a driver probing cleanly is a materially weaker claim than
@@ -1221,6 +1221,12 @@ which is very plausibly what the scan's *other* unidentified address,
 `0x10`, actually is -- either an alternate register bank on the same
 chip or the coprocessor responding on both addresses depending on
 boot/init state; not independently confirmed which).
+
+**Read in the car, 2026-12-27** (`tools/apple-chip`, Linux 6.18.71, separate write and
+read transfers): the chip at bus 0, `0x11` answers. Device version `05`, firmware version
+`01`, protocol `2.0`, device ID `00 00 02 00`, certificate length `03 8c` (908 bytes). It
+refused one read once and answered when asked again. The certificate wasn't read and
+signing wasn't tried.
 
 **Net conclusion**: the Apple MFi/CarPlay auth chip IS populated on
 this real unit, on hw `&i2c0` (`/dev/i2c-0` under Linux, DesignWare

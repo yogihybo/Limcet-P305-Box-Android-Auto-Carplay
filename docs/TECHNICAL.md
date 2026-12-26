@@ -469,7 +469,9 @@ What reading the stock files shows (2026-12-24):
   (stock writes it as `CARPLAY_I2C_ADDR=0x22`). See
   [the evidence](reference/HARDWARE_AND_SOC_REFERENCE.md#apple-authentication). Our kernel has
   `/dev/i2c-N` support built in. `tools/apple-chip` asks the chip for its version, and a development image does so at each
-  start (`boot-log/1/apple-chip.log`). It hasn't run on the box yet. OpenP2000 uses the same chip the same way.
+  start (`boot-log/1/apple-chip.log`). **It answered in the car on 2026-12-27, under Linux 6.18:** device version `05`,
+  firmware `01`, protocol 2.0, device ID `00 00 02 00`, certificate length 908 bytes. Signing hasn't been tried.
+  OpenP2000 uses the same kind of chip the same way.
 - **Its interface is D-Bus:** `requestLinkStatus`, `requestTouchStatus`, `requestKeyValue`,
   `requestWheelStatus`, `requestKnobStatus`, `requestSetPhoneBTAddr`, and the signal `onLinkStatusChange`.
 - **Our image lacks** the program, about 2.7 MB of its libraries, and also Qt 4 (Core, DBus, Network, Xml),

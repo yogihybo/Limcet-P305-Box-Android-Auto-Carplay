@@ -45,9 +45,21 @@ key in `root/.ssh/authorized_keys` there to log in without a password.
 For quick iteration, `custom_ui/scripts/run_on_device.sh` runs a new build without rewriting the
 card.
 
+## Screenshots
+
+The README's picture of the System Information page is drawn on the PC by the interface's own code, in an ARM emulator:
+
+```sh
+sudo apt install qemu-user-static
+make screenshot VERSION=v1.0.1      # -> docs/images/system-info.png
+```
+
+Make a new one when the page or the version changes, look at it, and commit it with the change.
+[`tools/ui-screenshot`](../../tools/ui-screenshot/README.md) explains how it works, which readings are supplied, and how to draw another page.
+
 ## Release
 
-1. Commit everything, in both repositories.
+1. Make a new [screenshot](#screenshots) with the release's version, then commit everything, in both repositories.
 2. Build and check the package:
 
    ```sh

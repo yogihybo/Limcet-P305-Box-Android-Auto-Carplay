@@ -150,6 +150,7 @@ the card, it's ignored. Nothing in the box has changed.
 | It fails to start with an extension cable | Put the card straight into the box. If that works, try a shorter or better cable |
 | The phone can't find the box | If another phone is already paired, turn on **Discoverable** in the box's Bluetooth settings. Otherwise, turn the ignition off and on, then search again |
 | The menus stay on screen after the phone connects | Open the Android Auto page from the menu on the left. Check that **Auto-open Phone Projection** is on in Settings |
+| Music pauses during Android Auto (1.0.0) | In the phone's Bluetooth settings for **Limcet Auto**, turn off **Media audio** once Android Auto is running. A fix is being tested for 1.0.1 |
 | It pairs, but Android Auto doesn't open | Check that Wi-Fi is on, then forget the box on the phone, delete the phone in the box's Bluetooth menu, and pair again |
 
 [Installation](docs/guide/INSTALL.md) covers the rest: writing the card from the Linux command line,
@@ -283,6 +284,10 @@ The result is `dist/prado-custom-ui-dev.img`. Write it to a card or stick as in
 | The kernel or a driver, in `linux-arkmicro` | `make kernel`, then `make image` |
 | U-Boot, in `linux-arkmicro` | `make uboot`, then `make image` |
 | The base system (Buildroot), in `linux-arkmicro` | `make rootfs`, then `make image` |
+| The System Information page, shown at the top of this README | `make screenshot VERSION=v1.0.1` |
+
+`make screenshot` draws the page on the PC, in an emulator, so you don't need a box or a camera.
+[How it works](tools/ui-screenshot/README.md) explains what it needs and which readings are supplied.
 
 `make` on its own lists every command. [Building and releasing](docs/guide/RELEASING.md) covers releases, and
 how to record a new `linux-arkmicro` version.

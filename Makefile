@@ -26,7 +26,7 @@ TC_KERNEL_SHA := ec079d95388d5313f73e67fd32859ccbe2369f280d74aa103c40323c8cc6bd5
 TC_UBOOT_SHA  := 7248bf105d0d468887a9b8a7120bb281ac8ad0223d9cb3d00dc7c2d498485d91
 
 .DEFAULT_GOAL := help
-.PHONY: help setup doctor base kernel uboot rootfs ui image release verify check clean
+.PHONY: help setup doctor base kernel uboot rootfs ui image release screenshot verify check clean
 
 help:
 	@echo "First time:"
@@ -37,6 +37,7 @@ help:
 	@echo "Everyday:"
 	@echo "  make ui         Compile custom_ui and the Android Auto program"
 	@echo "  make image      Compile, then build and check an SD card image"
+	@echo "  make screenshot Draw the README picture on this PC (VERSION=v1.0.1)"
 	@echo "  make check      Check scripts and documentation links (seconds)"
 	@echo "  make verify     Check an already built image (IMAGE=path)"
 	@echo "  make clean      Delete compiled custom_ui files"
@@ -88,6 +89,9 @@ release: check
 	@[ -n "$(VERSION)" ] || { echo "Usage: make release VERSION=1.0.0"; exit 1; }
 	image/build.sh --release "$(VERSION)"
 	image/verify.sh "dist/prado-custom-ui-$(VERSION).img" --release
+
+screenshot:
+	$(MAKE) -C custom_ui screenshot $(if $(VERSION),VERSION=$(VERSION)) $(if $(QEMU_ARM),QEMU_ARM=$(QEMU_ARM))
 
 verify:
 	image/verify.sh "$(IMAGE)"

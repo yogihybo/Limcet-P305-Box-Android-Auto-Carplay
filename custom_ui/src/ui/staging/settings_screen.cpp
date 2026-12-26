@@ -984,17 +984,13 @@ lv_obj_t * create_settings_screen() {
             const int variant = hal::get_mcu_board_variant();
             const int profile = hal::get_mcu_display_profile();
             if (variant >= 0 || profile >= 0) {
-                // The MCU doesn't always send both; show only what it sent.
-                char buf[32];
-                board_cfg.clear();
-                if (variant >= 0) {
-                    std::snprintf(buf, sizeof(buf), "Variant %d", variant);
-                    board_cfg = buf;
-                }
-                if (profile >= 0) {
-                    std::snprintf(buf, sizeof(buf), "%sisplay profile 0x%02X", variant >= 0 ? ", d" : "D", profile);
-                    board_cfg += buf;
-                }
+                // The MCU answers our hello with the variant only. It sends the profile once, when it
+                // reads the switches at power-up, and only if it isn't the default (0x6A).
+                char var_buf[8] = "?";
+                char prof_buf[16] = "not reported";
+                if (variant >= 0) std::snprintf(var_buf, sizeof(var_buf), "%d", variant);
+                if (profile >= 0) std::snprintf(prof_buf, sizeof(prof_buf), "0x%02X", profile);
+                board_cfg = std::string("Variant ") + var_buf + ", display profile " + prof_buf;
             }
 
             lv_display_t * disp = lv_display_get_default();

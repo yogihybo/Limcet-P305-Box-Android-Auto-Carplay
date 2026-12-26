@@ -4960,7 +4960,10 @@ This answers `docs/reference/DISPLAY_SUBSYSTEM.md`'s open question about how the
 **Still open:**
 - which physical switch drives which pin;
 - whether ON reads low (the bench board reads PC11/PA10 high, consistent with pull-ups and switch-to-ground);
-- the car's settings.
+- the car's display-profile switches (PA8, PC9, PC8). All 13 interface logs from the car (25-26 December 2026) have
+  `[0x00, 0x03]`, so the car is variant 3 like the bench board. None has a `[0x0C, ...]` message. The MCU sends that one only
+  when `n` changes from 0, and the reply to `0x81` has only the variant. So either `n` is 0 (default, `0x6A`), or it was sent
+  before Linux was listening. The positions of the switches on the box would settle it.
 
 The custom UI logs both frames on the car (`grep "cmd=0x30" /tmp/custom_ui.log`), and `tools/vehicle_snapshot_readonly.py` captures the variant byte.
 

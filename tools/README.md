@@ -32,6 +32,7 @@ Two kinds of thing live here:
 
 | Tool | Purpose |
 |------|---------|
+| `ui-screenshot` | On a PC: draws the System Information page for the README, with the interface's own code |
 | `lcd-test` | Raw `/dev/fb0` framebuffer test — info dump, then cycles fills/bars/gradient |
 | `fb-scan` | Locates solid-color rectangles in the live framebuffer and predicts the correct color for near-black cells |
 | `fb-alpha-test` | Paints labeled bands into `/dev/fb0` to determine the LCDC OSD1 layer's real alpha-blend/channel-order behavior |

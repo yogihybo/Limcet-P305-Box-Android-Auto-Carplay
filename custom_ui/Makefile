@@ -200,3 +200,20 @@ clean:
 	$(MAKE) -C micro_aap clean
 
 -include $(shell find $(BUILD_DIR) -name '*.d' 2>/dev/null)
+
+# --- README picture of the System Information page, drawn on the PC. See tools/ui-screenshot/README.md ---
+comma     := ,
+SHOT_DIR  := ../tools/ui-screenshot
+SHOT_OUT  ?= ../docs/images/system-info.png
+QEMU_ARM  ?= qemu-arm-static
+VERSION   ?= $(GIT_REV)
+SHOT_WRAP := open fopen popen pclose system uname _ZN4core13build_git_revEv _ZN3hal21get_mcu_board_variantEv _ZN3hal15get_mcu_versionB5cxx11Ev
+SHOT_DEFS  = -DKERNEL_VERSION='"$(shell cat $(ARKMICRO_DIR)/kernel/build/include/config/kernel.release)"' \
+             -DBLUEZ_VERSION='"$(shell sed -n 's|.*/bluez-\([0-9.]*\)\.tar\.xz$$|\1|p' ../tools/build-bluez.sh)"'
+
+.PHONY: screenshot
+screenshot: $(UI_OBJS) $(UI_C_OBJS) $(LVGL_OBJS)
+	$(CXX) $(filter-out -MMD -MP,$(CXXFLAGS)) $(SHOT_DEFS) $(addprefix -Wl$(comma)--wrap=,$(SHOT_WRAP)) -o $(BUILD_DIR)/ui-screenshot \
+		$(SHOT_DIR)/main.cpp $(filter-out %/main.o,$(UI_OBJS)) $(UI_C_OBJS) $(LVGL_OBJS) $(DBUS_LIBS) $(LIBS)
+	$(QEMU_ARM) -L $(BUILDROOT_OUTPUT_DIR)/target $(BUILD_DIR)/ui-screenshot "$(VERSION)" $(BUILD_DIR)/screenshot.ppm
+	python3 $(SHOT_DIR)/ppm2png.py $(BUILD_DIR)/screenshot.ppm $(SHOT_OUT)

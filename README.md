@@ -12,10 +12,10 @@ Auto, running from a microSD card or a USB stick.
   sessions, running from a USB stick. A long drive, and running this version from the microSD card alone, haven't been
   tried yet.
 
-![System Information screen on real hardware](docs/images/device_system_info.jpg)
+![The System Information page](docs/images/system-info.png)
 
-*The System Information page in an earlier version. Some of the details it shows were wrong and have since
-changed.*
+*The System Information page as it will look in version 1.0.1. Drawn on a PC by the interface's own code, with readings from the test
+car.*
 
 > [!WARNING]
 > This is unofficial software for a device wired into a car. You use it at your own risk. Don't

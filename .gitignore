@@ -32,6 +32,7 @@ hardware/MCU/source/build/
 hardware/MCU/source/build_bench/
 hardware/MCU/bootloader/build/*.o
 tools/mcu_builder/output/
+tools/can-sniffer/build/
 
 # custom_ui build outputs
 custom_ui/build/

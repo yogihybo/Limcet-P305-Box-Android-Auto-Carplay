@@ -1,5 +1,10 @@
 # Real Prado CAN Bus Sniffing via SWD — No App Code, No Extra Hardware
 
+> [!CAUTION]
+> **Don't follow the steps below in a car (found December 2026).** After `reset halt` the chip runs at 8 MHz, not the 36 MHz that the bit timing
+> `0x004B0003` assumes, so it would listen at 111 kbit/s on a 500 kbit/s bus. The steps also join the bus in normal mode, so the MCU could send
+> error signals to the car's other modules. Use [`tools/can-sniffer`](../../tools/can-sniffer/README.md), which only listens.
+
 **Status**: plan only, not yet executed. Directly addresses this project's
 long-standing open question — real Toyota Prado CAN IDs for steering wheel
 controls / steering angle / gear — without needing a separate dev board or

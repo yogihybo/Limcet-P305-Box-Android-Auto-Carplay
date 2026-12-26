@@ -382,6 +382,15 @@ external decoder. It's switched off on this product.
 Evidence: [CANBUS](reference/CANBUS.md) ·
 [rear DVD investigation](reference/REAR_DVD_CANBUS_INVESTIGATION.md)
 
+**Plan: car readings for Android Auto, through our own MCU firmware (December 2026, not built yet).** Android Auto can be offered speed, engine
+speed, fuel, gear, parking brake, odometer and more; `androidauto-sidecar` offers only night mode and driving status today. The factory firmware
+accepts only the CAN IDs it uses, so this needs the clean-room firmware, which already accepts all of them.
+
+1. **Find the messages:** record the bus with [`tools/can-sniffer`](../tools/can-sniffer/README.md), which only listens and leaves the flash alone.
+   It is tested on a PC only.
+2. **Send them to Linux:** a new MCU message, then new sensors in `androidauto-sidecar`. What the phone does with them isn't known.
+3. **Flash it in a car** only after everything in [MCU firmware](../hardware/MCU/README.md#before-either-could-go-in-a-car) is done.
+
 ## 12. Kernel
 
 Linux 6.18.71 from kernel.org, with our patches, in `linux-arkmicro/kernel/`. In use since December 2026; before

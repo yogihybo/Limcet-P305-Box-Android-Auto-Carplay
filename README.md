@@ -9,8 +9,9 @@ Auto, running from a microSD card or a USB stick.
 - **No CarPlay:** use the stock firmware if you need it. See [what works and what doesn't](#what-works-and-what-doesnt).
 - **Tested on one car:** a Toyota Prado 150 with a Limcet P306. Other cars and boxes may not work.
 - **First release:** [1.0.0](https://github.com/yogihybo/Limcet-P305-Box-Android-Auto-Carplay/releases), December 2026. Tested in the car in short
-  sessions, running from a USB stick. A long drive, and running this version from the microSD card alone, haven't been
-  tried yet.
+  sessions, running from a USB stick. Running it from the microSD card alone hasn't been tried yet.
+- **Next release:** 1.0.1 is being tested in the car. It fixes music pausing during Android Auto, and has done a longer drive
+  without problems. A phone call during Android Auto still has to be checked.
 
 ![The System Information page](docs/images/system-info.png)
 
@@ -168,7 +169,7 @@ updating, SSH and logs.
 | Starting from the microSD card alone | ![Not confirmed](docs/images/status-not-confirmed.svg) | Earlier versions did. Version 1.0.0 finds and reads the card, but starting from it hasn't been tried |
 | Falling back to stock after three failed starts in a row | ![Not confirmed](docs/images/status-not-confirmed.svg) | Written, but not yet tested on a box |
 | Aftermarket reversing camera | ![Not confirmed](docs/images/status-not-confirmed.svg) | The software is there, but it hasn't been shown to work on the Prado. The camera chip shares pins with the screen, so its picture can't be adjusted after startup |
-| CarPlay, wired or wireless | ![Not supported](docs/images/status-not-supported.svg) | The interface has a CarPlay option, but it can't connect a phone yet. The box has Apple's authentication chip, but only the vendor's closed `carplay` program is known to use it, and that isn't in the image. Never tested in this project |
+| CarPlay, wired or wireless | ![Not supported](docs/images/status-not-supported.svg) | The interface has a CarPlay option, but it can't connect a phone yet. The box has the Apple authentication chip CarPlay needs, and it answers under our kernel. The CarPlay software itself still has to be added: see [the plan](docs/TECHNICAL.md#what-carplay-would-need). Never tested in this project |
 | Wired Android Auto | ![Not supported](docs/images/status-not-supported.svg) | Our Android Auto program only connects over Wi-Fi, so plugging a phone into USB won't start it |
 | Phone calls through the box | ![Not supported](docs/images/status-not-supported.svg) | Calls stay on the factory head unit's own Bluetooth, which already handles them. The steering-wheel call buttons are passed to Android Auto |
 | Factory (roof) microphone | ![Not supported](docs/images/status-not-supported.svg) | The Prado's microcontroller has no way to select it, so the switch in Settings does nothing. Use a microphone in the 3.5 mm jack |

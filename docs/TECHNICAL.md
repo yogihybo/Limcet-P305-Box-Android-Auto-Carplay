@@ -314,7 +314,9 @@ Evidence: [audio investigation](reference/AUDIO_SUBSYSTEM_INVESTIGATION.md) ·
 - **The music link can't just be removed.** Without it, the phone never offered Android Auto and never asked for the
   Wi-Fi details, even with a plain Bluetooth link open (tried in the car, 26 December 2026). So `bt-agent` offers one
   and doesn't play it, and `custom_ui` drops it about 5 seconds after Android Auto starts. The Android Auto channel
-  keeps the Bluetooth connection up. Not yet tried in the car.
+  keeps the Bluetooth connection up. This works in the car: the link was dropped at each recorded start on 26 and
+  27 December, and Android Auto's sound kept playing for a whole 19-minute recording. A phone call hasn't been
+  checked yet.
 
 **Wi-Fi**
 - The driver is the kernel's own `rtw88`. Without a country, 5 GHz channel 36 isn't allowed for an access
@@ -478,10 +480,22 @@ What reading the stock files shows (2026-12-24):
   `libpng15` and `libjpeg.so.9`. It decodes with `libmfc.so`, which needs the vendor's
   `/dev/hx170dec` and `/dev/memalloc`; our kernel has neither, so its video would need another way.
 
-Can be checked without an iPhone: whether the chip answers under our kernel (stock has a test program,
-`usr/lib/MFITest`), and whether `carplay` starts. A real session needs an iPhone.
+**The plan is to port OpenP2000's CarPlay instead of the stock program.**
+[OpenP2000](https://github.com/gozmanyoni/OpenP2000) has CarPlay working on the same SoC, using
+[LIVI](https://github.com/f-io/LIVI) with its own patches. That avoids the closed files and the old libraries above. It
+would start as a separate test image after 1.0.1, keeping the credits and licence terms of both projects. The order its
+author suggests:
 
-Unknown: whether it runs on our root filesystem, how it gets its Bluetooth link without `blueware`, and
+1. The Apple chip, Bluetooth, and the Wi-Fi access point with IPv6, which LIVI's CarPlay listener needs. Only the chip's
+   version details have been read here so far.
+2. LIVI's core, helper and media host, with no interface.
+3. Video, then sound and the microphone.
+4. Touch and buttons, then our own interface on top. Wired CarPlay last.
+
+Its screen size, display output, knob and MCU keys, sound routing and start-up scripts are specific to the P2000 and
+would need replacing. A real session, including signing in with the Apple chip, needs an iPhone.
+
+Unknown about the stock program: whether it runs on our root filesystem, how it gets its Bluetooth link without `blueware`, and
 whether its video and sound can share the hardware with `custom_ui`. These are closed vendor files, so
 including them in a public image is also a licensing question.
 
@@ -512,9 +526,9 @@ These still appear in older documents. Don't start from them.
 | Do the start counter and watchdog handover work on the box? | The fallback to stock depends on them, and they've never been tested on hardware |
 | Does an aftermarket camera work? | See [section 7](#7-reversing-camera) |
 | Does Bluetooth come back after a restart that keeps the power on? | It didn't with a short reset (25 December 2026). With a longer one it did, two times out of two (26 December 2026). More restarts would make this certain. See [section 9](#9-bluetooth-wi-fi-and-usb) |
-| Does Linux 6.18 hold up over long drives and many starts? | In use since 25 December 2026, so far only in short sessions |
+| Does Linux 6.18 hold up over long drives and many starts? | In use since 25 December 2026, including a longer drive on 26 December (two recordings, 16 and 19 minutes, with no crashes or USB errors). More weeks of driving are under way |
 | Does OpenSSH 10.6p2 work in the box? | It replaced 7.9p1. It has no OpenSSL, so it accepts only Ed25519 keys and passwords. Logins pass on a PC |
-| Can the stock `carplay` program run beside `custom_ui`? | It's the likeliest way to get CarPlay. See [section 13](#what-carplay-would-need) |
+| Does OpenP2000's CarPlay work on the P305? | It's the planned way to get CarPlay. See [section 13](#what-carplay-would-need) |
 | What is on `/dev/ttyS2`? | Stock software talks to something there at 4800 baud |
 | What corrupted the SD card in July 2026? | Until it's known, treat unidentified pins as unsafe |
 

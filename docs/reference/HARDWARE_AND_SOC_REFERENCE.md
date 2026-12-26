@@ -515,7 +515,7 @@ as "unknown, leaning slightly more hopeful than NOT CONFIRMED" — not as
 | SPI | `arkmicro,ark-ecspi` (ARK1668, non-`e` variant) | `drivers/spi/spi-ark.c` | NOT CONFIRMED | no evidence any SPI-attached device has been tested |
 | `ark_carback` (reverse-gear trigger, GPIO 5) | `arkmicro,ark-carback` | `drivers/soc/arkmicro/ark-carback.c` | NOT CONFIRMED | no `carback` probe line found in the latest boot log; GPIO 5 wiring itself is triple-confirmed (stock disasm, Ghidra, and this driver's own `devm_gpiod_get(pdev, "detect")` source), but an actual reverse-gear trigger test hasn't been evidenced this session |
 | `ark_nec_sw_remote` (IR) | n/a | n/a | **N/A** | no IR sensor populated on this hardware revision — confirmed by the user, 2026-07-13 |
-| GPIO 95 `apple_encpy_ic_rst` | none (no DT node) | none | **N/A** | stock-3.4-only board-init GPIO poke; not modeled in the 4.9 DTS at all, chip presence on this unit unconfirmed |
+| GPIO 95 `apple_encpy_ic_rst` | none (no DT node) | none | **N/A** | stock-3.4-only board-init GPIO poke; not modeled in the 4.9 DTS at all, chip confirmed present on this unit |
 | GPIO 91 `BTEN` (Bluetooth enable) | none (plain sysfs) | none | **CONFIRMED** | `wireless_and_init_documentation.md` documents this as part of an already-working, tested Bluetooth setup |
 | Bluetooth stack (RTL8762BTV/BT825 over `/dev/ttyHS1`) | n/a (userspace) | Feasycom/`rtkbt` userspace BT stack (rootfs, not kernel) | **CONFIRMED** | see uart5 row above |
 | WiFi (RTL8811CU, USB) | n/a (USB autoload) | `drivers/net/wireless/realtek/rtl8811cu/` | **CONFIRMED** | user-confirmed working; boot log: `wlan0: interface state UNINITIALIZED->ENABLED`, `wlan0: AP-ENABLED`, SSID `carplay_wifi`. **Default boot behavior changed 2026-07-14**: `rc.d/rcS` now calls `etc/wifi_client.sh` (join a local network, for easier SSH/testing access) instead of `etc/wifi_ap.sh` (the `carplay_wifi` AP) — a deliberate choice, since one radio can't do both at once. The AP script is untouched and still works if run manually; see its own header comment. |
@@ -1177,9 +1177,8 @@ and `USB1 SOCKET`. Matches `usb0`/`usb1` in
 
 I2C to `ARK1668` -- the MFi/CarPlay licensing chip. Already tracked in
 this doc as `GPIO 95` (`apple_encpy_ic_rst`, section 5/10 above),
-presence on the actual unit still unconfirmed. The schematic confirms
-it's I2C-attached, not just reset-line-attached -- worth an I2C bus
-scan if wired CarPlay's MFi handshake is ever investigated.
+and confirmed present on the actual unit (below). The schematic shows
+it's I2C-attached, not just reset-line-attached.
 
 **Presence and I2C address confirmed, 2026-07-31.** Three previously
 separate pieces of evidence in this project connect into one clear

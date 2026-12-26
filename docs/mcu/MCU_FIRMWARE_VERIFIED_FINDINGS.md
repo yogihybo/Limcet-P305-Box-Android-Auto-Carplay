@@ -5036,3 +5036,43 @@ ID `0x11`, the microphone setting, is therefore ignored on the Prado. That match
 - ID `0x09`'s PB9 wired reverse input. The clean-room app polls PC0 as a "mic sense" instead, but only when ID `0x09` = 1, which `custom_ui` never sends.
 
 **Why the factory microphone never worked:** the Prado MCU has no microphone switching at all. The stock app's microphone row sends ID `0x00` (camera type), `custom_ui`'s sends ID `0x11` (ignored), and the Volvo microphone mux (ID `0x09`, PB6) is a wired reverse input on the Prado.
+
+### 52. The CAN handlers compared with public Toyota data; clean-room decode errors (2026-12-26)
+
+Compared: the disassembled handlers in `combined_factory_boot_factory_app_64k.bin`, and opendbc commit `96c175e`
+(`toyota_2017_ref_pt.dbc`, `generator/toyota/_toyota_2017.dbc`). The IDs were checked against the raw car dump: entries 2 and 5
+of the table at `0x0800B9F4` are unread (`FFFFFFFF`), the other four IDs are silicon. Bytes are numbered from 0. In the
+receive ring, `data[0]` is at `+0x0B`.
+
+| ID | Handler | What the factory code tests | opendbc |
+|---|---|---|---|
+| `0x396` | `0x080093D8` | byte 1 = front left / front right, byte 2 = **rear centre / front centre**, byte 3 = rear left / rear right (high / low nibble) | `CSR1S01`: `FL`, `FR`, `RB`, `FC`, `RL`, `RR_INFO`, same nibbles |
+| `0x025` | `0x080091E0` | 12-bit signed angle, halved, limited to 127 | `STEER_ANGLE`, 1.5° per count. So the MCU works in 3° steps, up to 381° |
+| `0x1D0` | `0x080092B6` | byte 2: `02` = R (two frames), `09` = P, `0C` = N, `10` = D | `ECT1F03`: `XRMET` 02, `XPMET` 01, `XNMET` 04, `XNTSW` 08, `XDMET` 10 |
+| `0x622` | `0x080095E4` | byte 3 bit 4 | `PARKING_LIGHT`. A Lexus RX350 (2011) list agrees |
+| unread, `0x614` inferred | `0x0800956A` | byte 3 & `38`: `10`, `20`, `38` | `TURN_SIGNALS` (1 left, 2 right, 3 none) and `HAZARD_LIGHT`: left, right, hazard only |
+| unread, `0x127` inferred | `0x0800962C` | byte 5 high nibble = 1, three frames; sets the same reverse flag as `0x1D0` | `GEAR_PACKET_HYBRID`: 1 = R |
+
+The rear-centre read (`0x0800941C`-`0x08009423`) is a reconstructed part of `0x080093D8`; `RB_INFO` supports it.
+`0x127` is a hybrid message, so an ordinary Prado may never send it. Reverse then comes from `0x1D0`.
+
+**Correction to section 23:** byte 2 isn't shared between front and rear. The high nibble is rear centre and the low nibble is front centre.
+Each is copied to both middle channels of its own end.
+
+**Errors in the clean-room app** (`vehicle_profiles.c`, `uart_protocol.c`), not fixed yet. The first three were reproduced by compiling
+`vehicle_profiles.c` on a PC and feeding it frames in the opendbc layout:
+
+1. **Reverse is never reported.** The indicator test (byte 3 & `38` = `20`) runs on `0x1D0`, where the gear is in byte 2.
+2. **Indicators aren't handled.** Nothing is registered for `0x614`.
+3. **Middle parking sensors are mixed.** An obstacle at rear centre also shows at front centre, and the other way round.
+4. **"Door open" is invented.** It uses the `0x127` reverse test on `0x622`. Bit 4 of byte 0 in CMD `0x03` is the reverse flag
+   (`+0x02`), not a door, and bits 0-2 of byte 1 are left, right and hazard, not gears.
+5. **Steering is mirrored in CMD `0x03`.** The factory sends 128 minus the angle when CAN bit 3 is clear (`0x0800A89C`); ours adds it. The
+   angle is in 3° steps, not tenths of a degree.
+
+The bench scripts (`test_mcu_rigorous.py`, `test_mcu_deep_extended.py`, `test_mcu_extreme_vehicle_sim.py`) send frames built from the
+same mistakes, so their CAN passes don't show that the decoding is right.
+
+**Candidates for Android Auto**, from opendbc and not seen on this car yet: speed `0x0B4` bytes 5-6 (0.01 km/h), wheel speeds
+`0x0AA`, engine speed `0x1C4` bytes 0-1 (0.78125 rpm), odometer `0x611` bytes 4-7, and parking brake, doors and driver's belt `0x620`.
+Gear can come from `0x1D0`, which the factory firmware already uses.

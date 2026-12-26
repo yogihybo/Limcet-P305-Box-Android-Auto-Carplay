@@ -75,8 +75,10 @@ No results were found for the two long soak tests, `tools/test_mcu_soak_live.py`
 1. **Repeat the bench run on the current versions.** Both changed after the last one.
 2. **Stock dump:** read the two missing CAN IDs from a car's chip. They're guesses now, so two functions don't
    run.
-3. **Clean-room build:** finish the camera outputs and the wired reverse input, and confirm its CAN IDs. Some
-   came from the same guessed table.
+3. **Clean-room build:** finish the camera outputs and the wired reverse input, and correct its CAN decoding. It
+   would never report reverse from real frames, and the parking sensors and steering are partly wrong
+   ([findings, section 52](../../docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md)). The bench tests missed this because they sent
+   frames built from the same mistake.
 4. **Rehearse the update, an interrupted one and the way back on a read-protected bench board,** like the car's chip. The runs so far
    were on an unprotected one.
 5. **Work through the [failsafe plan](../../docs/mcu/MCU_LIVE_UPDATE_FAILSAFE_PLAN.md),** with a tested way to

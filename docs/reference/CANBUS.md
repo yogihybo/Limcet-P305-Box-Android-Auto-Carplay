@@ -71,6 +71,8 @@ Toyota Prado 150 series (2009–2021) uses the body CAN bus for steering wheel c
 
 ### SWC frame layout (Toyota — community reference)
 
+**Not used by this box:** the Prado's factory MCU firmware doesn't accept `0x3C4`, and `0x025` is the steering angle.
+
 Frame ID `0x3C4` (may vary by model year and market):
 
 | Byte 0 | Byte 1 | Button |

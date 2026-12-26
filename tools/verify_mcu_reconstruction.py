@@ -33,6 +33,8 @@ sections 32-33):
    0x200). Catches patches written as a whole instruction one halfword too
    late, which leaves `F88D F88D` (`strb.w pc, [sp, #0x88d]`) -- four such
    words were found this way (section 51).
+7. Pointer-table check: check 3's rule, for functions that silicon-read tables
+   point at. Found a function that began one halfword early (section 56).
 
 Exit status 0 = clean. Needs `capstone` (pip install capstone).
 
@@ -278,6 +280,16 @@ def check_calls(img, raw, base, pmap):
                     is_push(hw(t0 - base)) or ends_before(hw, t0 - base)):
                 bad.append(f"0x{base + o:08X}: BL to 0x{t0:08X}, which no silicon-read code calls "
                            f"and which isn't a function entry")
+    tables = {}
+    for o in range(0x150, len(img) - 3, 4):
+        w = struct.unpack_from("<I", img, o)[0]
+        if not any(gap[o:o + 4]) and w & 1 and base < w < base + len(img):
+            tables.setdefault(w & ~1, o)
+    for t, at in sorted(tables.items()):
+        o = t - base - 2
+        if any(gap[o:o + 2]) and not ends_before(hw, o + 2) and not is_data(base + o, pmap):
+            bad.append(f"0x{t:08X}: a silicon-read table (0x{base + at:08X}) points here, but the "
+                       f"reconstructed halfword before it (0x{hw(o):04X}) doesn't end a function")
     for t in sorted(known):
         o = t - base - 2
         if o >= 0 and any(gap[o:o + 2]) and not ends_before(hw, o + 2) and not is_data(base + o, pmap):

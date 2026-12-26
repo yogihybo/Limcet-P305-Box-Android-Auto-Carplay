@@ -46,6 +46,7 @@
 /* Bitfield definitions for MCU_CMD_ILLUMINATION_STATUS (0x01) */
 #define MCU_STATUS_BASE_FLAGS       0x11 /* Base resting state: bit 0 and bit 4 asserted */
 #define MCU_STATUS_BIT_ILLUM        0x02 /* Bit 1: Headlights / Illumination (0=Off, 1=On) */
+#define MCU_STATUS_BIT_WIRED_CAM    0x80 /* Bit 7: camera type 2, reverse wire active */
 #define MCU_STATUS_BIT_REVERSE      0x04 /* Bit 2: Reverse gear engaged (0=Off, 1=On) */
 
 /* Button state definitions for MCU_CMD_INPUT_EVENT (0x02) */
@@ -133,23 +134,13 @@ typedef struct {
                              * write, no reader anywhere else via that addressing form.
                              * Caveat: doesn't rule out a register-indexed read. */
     uint8_t  flag_39;      /* id=0x08: same write-only finding/caveat as id=0x07 above. */
-    uint8_t  mic_mux_38;   /* id=0x09: Volvo mic mux; on the Prado it selects the PB9 wired reverse input (findings 51) */
+    uint8_t  wired_reverse_38; /* id=0x09: 1 = reverse comes from the PB9 wire */
     uint8_t  value_3c;     /* id=0x0a: same write-only finding/caveat as id=0x07 above. */
-    uint8_t  group_3d;     /* id=0x0b: clears to 0 -> fires PA15/PB8/PB9 HIGH together */
-    uint16_t value_40;     /* id=0x0c: REAL READER FOUND (0x08005D8E, same poll function
-                             * as id=0x0b's PA15/PB8/PB9 group above) -- used as a
-                             * threshold compared against a counter/timer at struct
-                             * offset 0x4c (not modeled here), gating that SAME 3-pin
-                             * group together with struct offset 0x13 (must equal 4 or
-                             * 5 -- likely a vehicle-profile/mode field) and 0x3d being
-                             * nonzero. Reveals id=0x0b and id=0x0c work together as one
-                             * coordinated subsystem, not independent settings -- real
-                             * finding, but the physical GPIO effect is still the same
-                             * PA15/PB8/PB9 group already deliberately left unwired for
-                             * id=0x0b (see below), so no new pin toggle added here. */
+    uint8_t  group_3d;     /* id=0x0b/0x0c: 1 = keep the camera up for value_40 ms after reversing into Drive */
+    uint16_t value_40;     /* id=0x0c: that time in ms */
     uint8_t  flag_42;      /* id=0x0d: same write-only finding/caveat as id=0x07 above. */
-    uint8_t  value_43;     /* id=0x0f: plain stored value, confirmed NO GPIO effect */
-    uint8_t  value_44;     /* id=0x10: plain stored value, confirmed NO GPIO effect */
+    uint8_t  value_43;     /* id=0x0f: 1 = always show the side camera */
+    uint8_t  value_44;     /* id=0x10: 1 = side camera with the left indicator */
 } McuSettings;
 
 typedef void (*UartCmdHandlerFunc)(const UartPacket *packet);
@@ -167,11 +158,10 @@ void uart_send_key_event(uint8_t key_code, uint8_t state);
 void uart_send_touch_coordinates(uint16_t x, uint16_t y, uint8_t state);
 void uart_send_reverse_state(bool reverse_active);
 void uart_send_headlights_state(bool lights_on);
-void uart_send_lcd_source(uint8_t mode);
+void uart_send_status(void);        /* CMD 0x01, and CMD 0x12 unless reversing */
 void uart_send_version_report(void);
 void uart_send_dip_report(uint8_t subtype, uint8_t value);
 void uart_process_rx(void);
-uint8_t uart_get_app_mode(void);   /* 0 = not set yet, 1 = aftermarket, 2 = factory */
 void uart_trigger_bootloader_reset(void);
 const McuSettings *mcu_settings_get(void);
 

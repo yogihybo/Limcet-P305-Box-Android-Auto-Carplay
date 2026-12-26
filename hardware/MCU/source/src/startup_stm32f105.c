@@ -12,6 +12,8 @@ extern int main(void);
 extern void CAN1_RX0_IRQHandler(void);
 extern void USART2_IRQHandler(void);
 extern void USART3_IRQHandler(void);
+extern void I2C2_EV_IRQHandler(void);
+extern void I2C2_ER_IRQHandler(void);
 
 void Reset_Handler(void);
 void Default_Handler(void);
@@ -80,8 +82,8 @@ void (* const g_pfnVectors[])(void) = {
     Default_Handler,                        /* IRQ 30: TIM4 */
     Default_Handler,                        /* IRQ 31: I2C1_EV */
     Default_Handler,                        /* IRQ 32: I2C1_ER */
-    Default_Handler,                        /* IRQ 33: I2C2_EV */
-    Default_Handler,                        /* IRQ 34: I2C2_ER */
+    I2C2_EV_IRQHandler,                     /* IRQ 33: I2C2_EV */
+    I2C2_ER_IRQHandler,                     /* IRQ 34: I2C2_ER */
     Default_Handler,                        /* IRQ 35: SPI1 */
     Default_Handler,                        /* IRQ 36: SPI2 */
     Default_Handler,                        /* IRQ 37: USART1 */

@@ -1,3 +1,6 @@
+#include "screen_switch.h"
+#include "touch_relay.h"
+#include "sound.h"
 #include "stm32f105.h"
 #include "can_driver.h"
 #include "uart_protocol.h"
@@ -51,6 +54,7 @@ static void clock_init(void) {
      * PLLMUL = 7 (x9) -> 8 MHz * 9 = 72 MHz SYSCLK
      * Matches OEM 0x080002EC */
     RCC->CFGR = (RCC->CFGR & ~0x003F0000UL) | 0x001D0000UL;
+    RCC->CFGR = (RCC->CFGR & ~(3UL << 14)) | (1UL << 14);   /* ADC clock 18 MHz, as the factory */
 
     /* Enable Main PLL and wait for lock */
     RCC->CR |= (1UL << 24); /* PLLON */
@@ -223,6 +227,8 @@ int main(void) {
     /* Initialize Vehicle Profiles (Toyota Prado 150 CAN Matrix) */
     vehicle_profiles_init();
 
+    screen_init();
+
     /* Initialize UART to SoC (/dev/ttyHS0 @ 38400 baud) */
     uart_protocol_init(38400);
 
@@ -238,14 +244,15 @@ int main(void) {
 
     /* Broadcast initial status announcements to SoC (matches real firmware boot sequence) */
     uart_send_version_report();
-    uart_send_reverse_state(false);
-    uart_send_lcd_source(MCU_LCD_SOURCE_AFTERMARKET);
+    uart_send_status();
 
     uint32_t last_knob_tick = 0;
     uint32_t last_swc_tick = 0;
     uint32_t last_touch_tick = 0;
     uint32_t last_gpio_tick = 0;
     uint32_t last_power_tick = 0;
+    uint32_t last_screen_in_tick = 0;
+    uint32_t last_screen_out_tick = 0;
 
     /* Main Event Loop */
     while (1) {
@@ -283,6 +290,18 @@ int main(void) {
             last_gpio_tick = now;
             gpio_poll_senses();
         }
+
+        /* Ignition and reverse wire (35 ms), then the picture outputs (50 ms) */
+        if ((now - last_screen_in_tick) >= SCREEN_INPUT_INTERVAL_MS) {
+            last_screen_in_tick = now;
+            screen_input_task();
+        }
+        if ((now - last_screen_out_tick) >= SCREEN_OUTPUT_INTERVAL_MS) {
+            last_screen_out_tick = now;
+            screen_output_task();
+        }
+        touch_relay_task();
+        sound_task();
 
         /* Task 4: MCU Power Management & Sleep Executive (100 ms interval, matches 0x08007C2C) */
         if ((now - last_power_tick) >= POWER_TASK_INTERVAL_MS) {

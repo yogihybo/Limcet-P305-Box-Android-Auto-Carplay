@@ -1,3 +1,5 @@
+#include "screen_switch.h"
+#include "vehicle_profiles.h"
 #include "uart_protocol.h"
 #include "can_driver.h"
 #include "tea_crypto.h"
@@ -137,7 +139,8 @@ void uart_send_byte(uint8_t byte) {
     USART2->DR = byte;
 }
 
-void uart_send_packet(uint8_t cmd, const uint8_t *payload, uint8_t len) {
+/* weak so tests/compare_screen.c can catch what is sent */
+__attribute__((weak)) void uart_send_packet(uint8_t cmd, const uint8_t *payload, uint8_t len) {
     uart_send_byte(UART_HEADER_SIG);
     uart_send_byte(cmd);
     uart_send_byte(len);
@@ -171,36 +174,33 @@ void uart_send_touch_coordinates(uint16_t x, uint16_t y, uint8_t state) {
     uart_send_packet(MCU_CMD_STATUS_QUERY, payload, 5);
 }
 
-static uint8_t g_vehicle_status_byte = MCU_STATUS_BASE_FLAGS; /* 0x11 resting state */
-
 /* CMD 0xA0 settings mirror of the factory's 0x200001BC struct (handler below). */
 static McuSettings g_settings;
 
-void uart_send_reverse_state(bool reverse_active) {
-    /* Prado factory (0x080066D4): the reverse bit is only reported while
-     * the camera mode (CMD 0xA0 ID 0x00) is 0, aftermarket camera. */
-    if (reverse_active && g_settings.mode_3b == 0) {
-        g_vehicle_status_byte |= MCU_STATUS_BIT_REVERSE; /* Bit 2 -> 0x15 (reversing) */
-    } else {
-        g_vehicle_status_byte &= ~MCU_STATUS_BIT_REVERSE; /* Clear Bit 2 -> 0x11 */
-    }
-    uint8_t payload[6] = { g_vehicle_status_byte, 0x00, 0x00, 0x00, 0x00, 0x00 };
+static bool s_lights;
+static volatile uint8_t g_vehicle_status_byte = MCU_STATUS_BASE_FLAGS;    /* last one sent; the bench tests read it */
+
+/* Factory 0x080066D4. */
+void uart_send_status(void) {
+    uint8_t status = MCU_STATUS_BASE_FLAGS;
+    if (s_lights) status |= MCU_STATUS_BIT_ILLUM;
+    if (vehicle_reverse() && g_settings.mode_3b == 0) status |= MCU_STATUS_BIT_REVERSE;
+    if (screen_wired_camera() && g_settings.mode_3b == 2) status |= MCU_STATUS_BIT_WIRED_CAM;
+
+    g_vehicle_status_byte = status;
+    uint8_t payload[6] = { status, 0x00, 0x00, 0x00, 0x00, 0x00 };
     uart_send_packet(MCU_CMD_ILLUMINATION_STATUS, payload, 6);
+    if (!(status & (MCU_STATUS_BIT_REVERSE | MCU_STATUS_BIT_WIRED_CAM))) screen_send_report();
+}
+
+void uart_send_reverse_state(bool reverse_active) {
+    (void)reverse_active;       /* vehicle_reverse() already has it */
+    uart_send_status();
 }
 
 void uart_send_headlights_state(bool lights_on) {
-    if (lights_on) {
-        g_vehicle_status_byte |= MCU_STATUS_BIT_ILLUM; /* Bit 1 -> 0x13 (headlights ON) */
-    } else {
-        g_vehicle_status_byte &= ~MCU_STATUS_BIT_ILLUM; /* Clear Bit 1 -> 0x11 */
-    }
-    uint8_t payload[6] = { g_vehicle_status_byte, 0x00, 0x00, 0x00, 0x00, 0x00 };
-    uart_send_packet(MCU_CMD_ILLUMINATION_STATUS, payload, 6);
-}
-
-void uart_send_lcd_source(uint8_t mode) {
-    uint8_t payload[3] = { mode, 0x04, 0x00 };
-    uart_send_packet(MCU_CMD_LCD_SOURCE_REPORT, payload, 3);
+    s_lights = lights_on;
+    uart_send_status();
 }
 
 /* CMD 0x30 [sub-type, value]: the factory's sender is 0x08006908. */
@@ -229,56 +229,20 @@ void uart_trigger_bootloader_reset(void) {
 /* Inbound Command Handlers */
 static void handle_init_handshake(const UartPacket *p) {
     (void)p;
-    /* On init handshake (CMD 0x81), broadcast current vehicle status, LCD source, and version */
-    uint8_t status_payload[6] = { g_vehicle_status_byte, 0x00, 0x00, 0x00, 0x00, 0x00 };
-    uart_send_packet(MCU_CMD_ILLUMINATION_STATUS, status_payload, 6);
-
-    uint8_t lcd_payload[3] = { MCU_LCD_SOURCE_AFTERMARKET, 0x04, 0x00 };
-    uart_send_packet(MCU_CMD_LCD_SOURCE_REPORT, lcd_payload, 3);
-
+    /* Factory 0x0800643C. */
     uart_send_version_report();
-
-    /* The factory's CMD 0x81 reply also carries CMD 0x30 [0x00, variant]
-     * (bench capture: 2E 30 02 00 03 ..). */
+    uart_send_status();
+    uint8_t ignition = screen_ignition_on();
+    uart_send_packet(MCU_CMD_STARTUP_BURST, &ignition, 1);
     uart_send_dip_report(MCU_DIP_REPORT_VARIANT, gpio_get_board_variant());
 }
 
-/* 0x82: App mode change (e.g. CarPlay/Android Auto active vs OEM head unit
- * active). CORRECTED (2026-09-14): an earlier version of this handler drove
- * GPIOB->BSRR/BRR on pins 0 and 6 directly ("TOUCH_SEL"/"MIC_SEL" relays).
- * That was never actually in the real firmware -- direct disassembly of the
- * real handler (0x08008bd4, docs/mcu/MCU_COMMAND_REFERENCE.md's "CMD 0x82 real
- * MCU-side trace") shows it only writes an internal struct (0x20000282:
- * payload[0]==1 -> {1,4}, else -> {2,1}) that feeds a CAN-bus mode-
- * announcement / MCU->SoC status message -- it never drives any GPIO
- * output. GPIOB Pin 0 (TOUCH_SEL) is driven entirely autonomously elsewhere
- * (touch_driver.c's touch_process_digitizer(), based on real PA0/PC4
- * sensing), and GPIOB Pin 6 was never a real output at all -- see
- * gpio_driver.h's GPIO_PIN_MIC_SENSE comment and
- * docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md section 28. Reimplemented here
- * to match: track the mode locally (so mcu_settings_get()-style future
- * consumers have it available) with no direct hardware side effect,
- * consistent with what the real firmware actually does. */
-static uint8_t g_app_mode = 0;
-
+/* 0x82: which picture to show. 1 = the box, anything else = the factory unit. */
 static void handle_app_state(const UartPacket *p) {
     if (p->len < 1) {
         return;
     }
-    uint8_t mode = p->payload[0];
-    if (mode == 0 && p->len >= 3 && p->payload[2] != 0) {
-        mode = p->payload[2];
-    }
-    g_app_mode = mode;
-}
-
-/* Factory CMD 0x82 handler (0x080065D8): payload[0] == 1 -> mode 1 ("aftermarket",
- * touch polled), anything else -> mode 2. 0 until the SoC has sent CMD 0x82. */
-uint8_t uart_get_app_mode(void) {
-    if (g_app_mode == 0) {
-        return 0;
-    }
-    return (g_app_mode == 1) ? 1 : 2;
+    screen_select(p->payload[0] == 1);
 }
 
 /* 0x84: Audio Route. Real firmware (0x08008808) is NOT a simple PA1 mute
@@ -428,42 +392,36 @@ static void handle_sync_settings(const UartPacket *p) {
             g_settings.flag_39 = value;
             break;
 
-        case 0x09: /* Prado: 1 = reverse comes from the PB9 wire and the CAN reverse
-                    * handlers stand down. Not implemented: CAN reverse always counts here. */
-            g_settings.mic_mux_38 = value;
+        case 0x09: /* 1 = reverse comes from the PB9 wire; 1 and 2 both silence the CAN gear */
+            g_settings.wired_reverse_38 = (value == 1 || value == 2) ? value : 0;
+            vehicle_ignore_can_reverse(g_settings.wired_reverse_38 != 0);
             break;
 
         case 0x0a:
-            g_settings.value_3c = (value < 10) ? value : 9;
+            if (value < 10) g_settings.value_3c = value;
             break;
 
-        case 0x0b: /* coordinated 3-pin enable when cleared to 0 (real finding) */
-            g_settings.group_3d = value;
-            if (value == 0) {
-                GPIOA->BSRR = (1UL << 15);
-                GPIOB->BSRR = (1UL << 8);   /* PB9 dropped: a floating input in the factory */
-            } else {
-                GPIOA->BRR = (1UL << 15);
-                GPIOB->BRR = (1UL << 8);
+        case 0x0b: /* 0x08006526 */
+            g_settings.group_3d = (value > 1);
+            if (value <= 1) screen_camera_off();
+            break;
+
+        case 0x0c: /* 0x08006576: about a second per step */
+            if (value < 60) {
+                g_settings.value_40 = (uint16_t)(value << 10);
+                g_settings.group_3d = 1;
             }
             break;
 
-        case 0x0c:
-            g_settings.value_40 = value;
-            break;
-
         case 0x0d:
-            g_settings.flag_42 = value;
+            g_settings.flag_42 = (value == 1);
             break;
 
-        case 0x0f: /* real firmware (0x08008B46): plain store to struct offset 0x43,
-                    * no GPIO effect at all -- corrects an earlier, wrong "feeds a
-                    * PA15 threshold compare" guess; re-traced precisely this session */
+        case 0x0f: /* side camera, see screen_switch.c */
             g_settings.value_43 = value;
             break;
 
-        case 0x10: /* real firmware (0x08008B52): plain store to offset 0x44, same
-                    * correction as 0x0f -- no GPIO effect */
+        case 0x10:
             g_settings.value_44 = value;
             break;
 

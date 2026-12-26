@@ -5157,3 +5157,46 @@ The pins' levels and the order are measured; which supply each output switches i
 reset. On a read-protected chip the factory firmware then needs its power cut before it starts again. Loading also resets the MCU, so
 the SoC loses power and starts again under our app.
 
+
+### 55. Picture switching, HOME, sound and power saving in our app (2026-12-27)
+
+Before this, our app would have shown only the factory picture: it never switched to the box and ignored HOME. Added, following the factory code:
+
+- **Picture** (factory `0x0800700C`, `0x08008934`). Mode 1 is the box, 2 the factory unit. The box picture needs ignition on and a 6 s wait, then
+  PC12 low and PB8 high. The factory picture is PC12 high, PB8 low. PC15, PC10 and PA15 select the camera. A held HOME swaps once per press,
+  ignition off returns to the factory picture, and message `0x82` selects either.
+- **Touch.** I2C2 answers as a slave at `0xBA` (`0x98` on variant 2) with fixed "no touch" data, as the factory does. Probably this keeps the
+  factory unit's touch quiet (inferred).
+- **Sound** (`0x0800A3AC`-`0x0800A660`). 4 s after start the BD37033 gets 19 settings on I2C1. Choosing the box picture mutes (PB2 high), selects
+  input 2, and unmutes 2 s later. The factory picture mutes the box. The code read from the chip does this set-up on board type 1, and
+  the reconstruction also on 2 and 3, not only on 3 as `docs/reference/BD37033.md` says.
+- **Does the sound chip answer?** Not known. The scan that got no answer (BD37033.md section 16) was on the main processor's buses. The factory app
+  counts failed writes at `0x2000102C`: 57 on the bench, which has no chip (19 settings, 3 tries). 0 in the car means it answers;
+  `vehicle_snapshot_readonly.py` prints it. Without the chip both apps carry on, and the PB2 mute still works.
+- **ADC clock** 18 MHz as in the factory app; it was 36. **CAN2** is no longer started: nothing is connected to it (the user, from the board),
+  and the factory app never starts it. **CAN1** now stores only the messages we use. It stored all of them, with room for 15.
+
+**Compared on the chip.** `tools/compare_mcu_firmware.py` runs the factory app, moved to `0x20005400`, and then ours from memory with the same
+events. CAN messages go through the real controller in loopback. All output pins match in every phase; the 20 other differences are listed in the script
+with reasons. With `--power`: outputs cut 5.2-5.4 s (factory) and 5.0-5.1 s (ours) after ignition off, both at 2 MHz, no reset in 10 s
+asleep, and both wake. A 3 s ignition dip doesn't turn either off. The factory app wakes in place; ours restarts, so in a memory run the flash
+firmware takes over. **Not measured:** current while parked.
+
+`compare_screen.c` (part of `make test-factory`) runs the factory's picture code beside ours: 400,000 random steps the same.
+
+### 56. Errors found in the reconstructed factory image (2026-12-27)
+
+This image is the fallback for the car, so each of these mattered. All were in words that couldn't be read from the chip.
+
+| Where | Was | Now | Effect |
+|---|---|---|---|
+| `0x0800A824`, `0x0800A828` | a function starting 2 bytes early | matches the table at `0x0800D298`, read from the chip | With the ignition on it crashed at about 4 s and restarted every 6 s |
+| `0x0800BA04`, `0x0800BA1C` | CAN IDs `0x1D0`, `0x622` as placeholders | `0x614`, `0x127` (inferred) | The first hid the gear message, so the CAN reverse signal did nothing |
+| `0x0800A61C`-`0x0800A628` | invented code | the same test as in DCn32 Volvo and Acura; the mute call is inferred | The box's sound input was never selected |
+| `0x08007220`, `0x08007224` | a test that is never true | "mode is 2" (inferred) | The factory picture wasn't selected again after HOME |
+
+Now it runs for 22 s with the ignition on without a fault or reset; before, it never passed 6 s. `tools/verify_mcu_reconstruction.py` also checks that
+functions listed in tables start where the table says, which finds the first error. Earlier runs missed the crash because they were short or parked, and
+missed the CAN IDs because `make test-factory` calls the handlers directly.
+
+**To confirm in the car:** both CAN IDs (filter registers), PC12 and PB2 after HOME back to the factory picture, and `0x2000102C`.

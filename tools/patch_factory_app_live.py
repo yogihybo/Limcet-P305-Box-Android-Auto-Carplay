@@ -460,8 +460,8 @@ FACTORY_APP_PATCH_MAP = {
     0x08007200: (0x28017800, "ldrb r0, [r0] / cmp r0, #1 (Check 0x2000025A channel 0 state == 1)"),
     0x08007204: (0x4813D10C, "bne #0x8007220 / ldr r0, [pc, #0x4c] (Branch channel 1 / Load 0x200001BC)"),
     0x0800721C: (0xE011FE16, "bl #0x8006e4a hw2 / b.n #0x8007244 (Complete PB8 call & branch exit)"),
-    0x08007220: (0x7880480E, "ldr r0, [pc, #0x38] / ldrb r0, [r0, #2] (Load 0x2000025A channel 1 state)"),
-    0x08007224: (0xD1002801, "cmp r0, #1 / bne #0x800722a (Check channel 1 == 1 / fail branch)"),
+    0x08007220: (0x7800480E, "ldr r0, [pc, #0x38] / ldrb r0, [r0, #0] (load the mode byte 0x2000025A; inferred, section 56)"),
+    0x08007224: (0xD1002802, "cmp r0, #2 / bne #0x800722a (mode 2, factory picture; inferred, section 56)"),
     0x08007228: (0xE005E000, "b.n #0x800722c / b.n #0x8007238 (Bridge to camera off / default reset)"),
     0x08007234: (0xFD00F7FF, "bl #0x8006c38 (Enable PB2 video mute line)"),
 
@@ -697,10 +697,10 @@ FACTORY_APP_PATCH_MAP = {
     # --- BLOCK 59 (0x0800A600 - 0x0800A634): Audio Mute Restore & Power Control Handler ---
     0x0800A600: (0xFB1AF7FC, "bl #0x8006c38 (Handler 1: restore mute_control state from 0x20001016)"),
     0x0800A604: (0xB510BD70, "pop {r4, r5, r6, pc} / push {r4, lr} (Handler 1 exit / Handler 2 entry 0x0800A607)"),
-    0x0800A61C: (0x28017800, "ldrb r0, [r0] / cmp r0, #1 (Handler 2: check g_PowerState == 1)"),
-    0x0800A620: (0x4930D1FA, "bne #0x800a618 / ldr r1, [pc, #0xc0] (Handler 2: exit on inactive & load &g_Audio)"),
-    0x0800A624: (0xB2E4700C, "strb r4, [r1] / uxtb r4, r4 (Handler 2: store g_Audio[0]=power & zero-extend)"),
-    0x0800A628: (0xD0F22C00, "cmp r4, #0 / beq #0x800a612 (Handler 2: if power==0, branch to mute & exit)"),
+    0x0800A61C: (0x28047840, "ldrb r0, [r0, #1] / cmp r0, #4 (mode change handler, as in DCn32 Volvo and Acura; section 56)"),
+    0x0800A620: (0x2001D11A, "bne #0x800a658 / movs r0, #1 (as in DCn32 Volvo and Acura; section 56)"),
+    0x0800A624: (0x7208492F, "ldr r1, [pc, #0xbc] / strb r0, [r1, #8] (as in DCn32 Volvo and Acura; section 56)"),
+    0x0800A628: (0xFB06F7FC, "bl #0x8006c38 (mute, PB2 high; inferred, section 56)"),
     0x0800A634: (0x814860FA, "mov.w r0, #0x7d0 hw2 / strh r0, [r1, #0xa] (Handler 2: 2000 ms unmute delay store)"),
 
     # --- BLOCK 60 (0x0800A800 - 0x0800A834): UART TX Checksum & HVAC/Radar Telemetry Preamble ---
@@ -708,8 +708,8 @@ FACTORY_APP_PATCH_MAP = {
     0x0800A804: (0x1C688005, "strb.w hw2 / adds r0, r5, #1 (Store checksum hw2 & increment total len)"),
     0x0800A81C: (0xF7FC2003, "movs r0, #3 / bl #0x8007764 hw1 (Status 3 broadcast: arg0=3 & call hw1)"),
     0x0800A820: (0xBD10FFA1, "bl #0x8007764 hw2 / pop {r4, pc} (Complete status 3 call & return)"),
-    0x0800A824: (0x2500B57C, "push {r2, r3, r4, r5, r6, lr} / movs r5, #0 (HVAC/radar reporter entry 0x0800A825)"),
-    0x0800A828: (0xBF002600, "movs r6, #0 / nop (Zero r6 & 4-byte align payload buffer)"),
+    0x0800A824: (0xB57C4770, "bx lr / push {r2, r3, r4, r5, r6, lr} (the table at 0x0800D298 has entries for both 0x0800A825 and 0x0800A827; section 56)"),
+    0x0800A828: (0x25004606, "mov r6, r0 / movs r5, #0 (guess: neither value is used before it is replaced)"),
     0x0800A834: (0x0000F89D, "ldrb.w r0, [sp] (Load payload[0] for base flag OR 0x03)"),
 
     # --- BLOCK 61 (0x0800AA00 - 0x0800AA34): Rear Radar Channels 1 & 2 Bit-Packing ---
@@ -788,8 +788,8 @@ FACTORY_APP_PATCH_MAP = {
     # BLOCK 69: CAN Dispatch Table & Master Audio Attenuation Curve (0x0800BA00 - 0x0800BA34)
     # =========================================================================
     0x0800BA00: (0x080091E1, "CAN ID 0x025 Steering Wheel Angle Handler (0x080091E0)"),
-    0x0800BA04: (0x000001D0, "CAN ID 0x1D0 Transmission Gear Status (Handler 0x0800956B)"),
-    0x0800BA1C: (0x00000622, "CAN ID 0x622 Body / Door Status & Camera Trigger (Handler 0x0800962D)"),
+    0x0800BA04: (0x00000614, "CAN ID for the indicators (inferred, read it from a car's filters; the earlier 0x1D0 here hid the gear message, section 56)"),
+    0x0800BA1C: (0x00000127, "CAN ID for the hybrid gear (inferred, read it from a car's filters; section 56)"),
     0x0800BA20: (0x0800962D, "CAN ID 0x622 Secondary Camera / Door Trigger Handler (0x0800962C)"),
     0x0800BA24: (0x7FFFFFFF, "Master Audio Curve Step 0 [0x7FFFFF] (0 dB full scale)"),
     0x0800BA28: (0xF67FFFFF, "DSP blob cos table j=0..1 [0x7FFFFF, 0x7FF620]: floor(0x800000*cos(j*2pi/256)/16)*16, matches all 61 silicon entries"),

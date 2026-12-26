@@ -29,6 +29,9 @@ extern uint8_t g_vehicle_gear;
 extern uint8_t g_vehicle_indicators;
 
 void vehicle_profiles_init(void);
+bool vehicle_reverse(void);
+void vehicle_set_wired_reverse(bool reverse);   /* from the PB9 wire; sends nothing */
+void vehicle_ignore_can_reverse(bool ignore);   /* the wire is in charge */
 const CanDispatchEntry* vehicle_get_dispatch_table(uint8_t mode, uint8_t *out_count);
 
 #endif /* VEHICLE_PROFILES_H */

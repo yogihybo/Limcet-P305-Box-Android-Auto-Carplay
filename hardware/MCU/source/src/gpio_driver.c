@@ -1,4 +1,5 @@
 #include "gpio_driver.h"
+#include "screen_switch.h"
 #include "stm32f105.h"
 #include "uart_protocol.h"
 
@@ -53,12 +54,6 @@ void gpio_driver_init(void) {
     configure_pin_mode(GPIOD, GPIO_PIN_ACC_SENSE, 0x08);
     GPIOD->BSRR = (1UL << GPIO_PIN_ACC_SENSE);
 
-    /* PC0: Mic-mux sense input (Floating: CNF=01, MODE=00 -> 0x04). Real
-     * firmware only reads this pin (see gpio_driver.h's GPIO_PIN_MIC_SENSE
-     * comment) -- no confirmed pull direction from disassembly, so left
-     * floating rather than guessing pull-up/down. */
-    configure_pin_mode(GPIOC, GPIO_PIN_MIC_SENSE, 0x04);
-
     /* 4. Configure Output Pins (General Purpose Output Push-Pull 2MHz -> 0x02) */
     /* PB2: Video Relay Mux (0x08006C3A) */
     configure_pin_mode(GPIOB, 2, 0x02);
@@ -111,8 +106,8 @@ void gpio_set_run_mode_outputs(void) {
  *   - PB6/PB7: the touch driver's I2C1 (it bit-bangs and re-moods them);
  * Deliberately not the factory's, because the clean-room app does not run the
  * peripheral behind them and an unclocked alternate-function pin can sit low:
- *   - PB10/PB11 (factory I2C2) and PA9 (factory USART1 TX): floating inputs,
- *     so those lines are left to their external pull-ups. */
+ *   - PA9 (factory USART1 TX): floating input, left to its external pull-up.
+ * PB10/PB11 (I2C2) stay inputs until touch_relay.c starts that bus. */
 void gpio_apply_factory_run_config(void) {
     uint32_t keep_crl_b = GPIOB->CRL & 0xFF000000UL;      /* PB6/PB7 modes */
     uint32_t keep_odr_b = GPIOB->ODR & 0x000000C0UL;      /* PB6/PB7 levels */
@@ -223,8 +218,20 @@ bool gpio_get_acc_status(void) {
 #endif
 }
 
-bool gpio_get_mic_sense(void) {
-    return (GPIOC->IDR & (1UL << GPIO_PIN_MIC_SENSE)) != 0;
+bool gpio_get_reverse_wire(void) {
+    return (GPIOB->IDR & (1UL << 9)) == 0;
+}
+
+void gpio_screen_pin(screen_pin_t pin, bool high) {
+    static const struct { GPIO_TypeDef *port; uint8_t bit; } k_pins[] = {
+        [SCREEN_PIN_PC12] = { GPIOC, 12 }, [SCREEN_PIN_PB8]  = { GPIOB, 8 },
+        [SCREEN_PIN_PB2]  = { GPIOB, 2 },  [SCREEN_PIN_PC13] = { GPIOC, 13 },
+        [SCREEN_PIN_PC15] = { GPIOC, 15 }, [SCREEN_PIN_PC10] = { GPIOC, 10 },
+        [SCREEN_PIN_PA15] = { GPIOA, 15 },
+    };
+    uint32_t mask = 1UL << k_pins[pin].bit;
+    if (high) k_pins[pin].port->BSRR = mask;
+    else      k_pins[pin].port->BRR  = mask;
 }
 
 uint8_t gpio_get_board_variant(void) {

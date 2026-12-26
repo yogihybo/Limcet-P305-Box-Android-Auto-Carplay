@@ -11,6 +11,7 @@
 
 static bool    g_last_reverse_state = false;
 static bool    g_last_lights_state = false;
+static bool    g_ignore_can_reverse = false;
 static uint8_t g_reverse_count_1d0 = 0;
 static uint8_t g_reverse_count_127 = 0;
 static uint8_t g_steering_sign = 0;
@@ -34,6 +35,10 @@ void vehicle_profiles_init(void) {
     g_vehicle_gear = VEHICLE_GEAR_UNKNOWN;
     g_vehicle_indicators = 0;
 }
+
+bool vehicle_reverse(void)                     { return g_last_reverse_state; }
+void vehicle_set_wired_reverse(bool reverse)   { g_last_reverse_state = reverse; }
+void vehicle_ignore_can_reverse(bool ignore)   { g_ignore_can_reverse = ignore; }
 
 /* Factory 0x080093A6. */
 static uint8_t map_radar_distance(uint8_t raw_val) {
@@ -95,7 +100,7 @@ static void handle_steering(const CanFrame *f) {
 /* 0x1D0, factory 0x080092B6: gear in byte 2. Reverse needs two frames in a row;
  * anything else clears it at once. */
 static void handle_gear(const CanFrame *f) {
-    if (f->dlc < 3) return;
+    if (f->dlc < 3 || g_ignore_can_reverse) return;
 
     uint8_t gear = f->data[2];
     if (gear == 0x02) {
@@ -115,7 +120,7 @@ static void handle_gear(const CanFrame *f) {
 /* 0x127 (ID inferred), factory 0x0800962C: hybrids' gear, byte 5 high half, 1 = R.
  * Three frames in a row. */
 static void handle_gear_hybrid(const CanFrame *f) {
-    if (f->dlc < 6) return;
+    if (f->dlc < 6 || g_ignore_can_reverse) return;
 
     if ((f->data[5] & 0xF0) == 0x10) {
         if (++g_reverse_count_127 < 3) return;

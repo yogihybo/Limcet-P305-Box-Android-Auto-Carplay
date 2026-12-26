@@ -1,5 +1,6 @@
 #include "swc_driver.h"
 #include "uart_protocol.h"
+#include "screen_switch.h"
 
 /* DMA target buffer for ADC1 conversions:
  * Index 0: Channel 1 (PA1 / SW1)
@@ -188,7 +189,7 @@ void swc_process(void) {
                     ch->active_key = detected_key;
                     ch->state = SWC_STATE_PRESS;
                     ch->hold_timer_ms = 0;
-                    uart_send_key_event(ch->active_key, SWC_STATE_PRESS);
+                    screen_key(ch->active_key, SWC_STATE_PRESS);
                 } else if (ch->active_key == detected_key) {
                     /* Button Held: increment hold counter */
                     ch->hold_timer_ms += SWC_POLL_INTERVAL_MS;
@@ -201,14 +202,14 @@ void swc_process(void) {
                         uint16_t hold_elapsed = ch->hold_timer_ms - SWC_HOLD_DELAY_MS;
                         if ((hold_elapsed % SWC_REPEAT_INTERVAL_MS) == 0) {
                             ch->state = SWC_STATE_HELD;
-                            uart_send_key_event(ch->active_key, SWC_STATE_HELD);
+                            screen_key(ch->active_key, SWC_STATE_HELD);
                         }
                     }
                 }
             } else {
                 /* Button Released: voltage returned to resting pull-up */
                 if (ch->active_key != SWC_KEY_NONE) {
-                    uart_send_key_event(ch->active_key, SWC_STATE_RELEASE);
+                    screen_key(ch->active_key, SWC_STATE_RELEASE);
                     ch->active_key = SWC_KEY_NONE;
                     ch->state = SWC_STATE_RELEASE;
                     ch->hold_timer_ms = 0;

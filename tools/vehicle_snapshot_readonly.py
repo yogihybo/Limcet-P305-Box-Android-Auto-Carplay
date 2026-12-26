@@ -188,7 +188,7 @@ def decode_sram(path):
     # 0x80 when the PC11/PA10 straps give variant 3 (docs/reference/BD37033.md 17-21).
     u16 = lambda a: b[a] | b[a + 1] << 8
     variant = b[0x1F2]
-    print(f"  BD37033: variant {variant} ({'MCU drives it' if variant == 3 else 'MCU does not drive it'})"
+    print(f"  BD37033: variant {variant} ({'MCU sets it up' if variant in (1, 2, 3) else 'type not read, MCU leaves it alone'})"
           f"   audio step 0x2000007D = {b[0x7D]}   settle ticks 0x2000007E = {u16(0x7E)}")
     print(f"           last write reg 0x{b[0x1022]:02X} = 0x{b[0x1023]:02X}   "
           f"failed attempts 0x2000102C = {b[0x102C]} (0 with writes done = chip ACKs)")

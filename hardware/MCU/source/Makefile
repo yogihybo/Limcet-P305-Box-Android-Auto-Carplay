@@ -38,6 +38,9 @@ C_SOURCES = \
     src/tea_crypto.c \
     src/swc_driver.c \
     src/touch_driver.c \
+    src/touch_relay.c \
+    src/screen_switch.c \
+    src/sound.c \
     src/gpio_driver.c \
     src/power_manager.c
 
@@ -102,5 +105,7 @@ test-factory: | $(BUILD_DIR)
 	@test -n "$(QEMU_ARM)" || { echo "qemu-arm not found: install qemu-user-static"; exit 1; }
 	@arm-linux-gnueabihf-gcc -static -marm -O1 -Wall -Wextra $(INCLUDES) -o $(BUILD_DIR)/compare_with_factory tests/compare_with_factory.c src/vehicle_profiles.c
 	@$(QEMU_ARM) $(BUILD_DIR)/compare_with_factory $(DUMPS)/combined_factory_boot_factory_app_64k.bin $(DUMPS)/bench_snapshot_reconstructed_factory_2026-11-15/sram.bin
+	@arm-linux-gnueabihf-gcc -static -marm -O1 -Wall -Wextra $(INCLUDES) -o $(BUILD_DIR)/compare_screen tests/compare_screen.c src/screen_switch.c src/vehicle_profiles.c src/uart_protocol.c
+	@$(QEMU_ARM) $(BUILD_DIR)/compare_screen $(DUMPS)/combined_factory_boot_factory_app_64k.bin $(DUMPS)/bench_snapshot_reconstructed_factory_2026-11-15/sram.bin
 
 .PHONY: all clean test test-factory

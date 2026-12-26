@@ -1,5 +1,6 @@
 #include "touch_driver.h"
 #include "uart_protocol.h"
+#include "screen_switch.h"
 #include "gpio_driver.h"
 
 /* State storage for touch coordinates matching disassembly at 0x2000025A:
@@ -15,6 +16,7 @@ static int8_t   g_rotary_accum = 0;
 /* Timeout for I2C bus transactions (prevents lockup if hardware is absent) */
 #define I2C_TIMEOUT_CYCLES  5000
 
+extern uint32_t system_millis(void);
 static void i2c1_hardware_init(void);
 
 /* Real-world bug this addresses: a GT911 (or any I2C slave) that glitches
@@ -180,6 +182,32 @@ void touch_process_knob(void) {
     }
 }
 
+/* One register write, factory 0x0800980A. Gives up at once if nothing answers. */
+bool i2c1_write_register(uint8_t dev_addr, uint8_t reg, uint8_t value) {
+    const uint32_t wait_for[] = { 1UL << 0, 1UL << 1, 1UL << 7, 1UL << 2 };  /* SB, ADDR, TXE, BTF */
+    const uint8_t send[] = { dev_addr, reg, value };
+    bool ok = true;
+
+    I2C1->CR1 |= (1UL << 8);    /* START */
+    for (uint8_t i = 0; i < 4 && ok; i++) {
+        uint32_t timeout = I2C_TIMEOUT_CYCLES;
+        while (!(I2C1->SR1 & wait_for[i])) {
+            if ((I2C1->SR1 & (1UL << 10)) || --timeout == 0) { ok = false; break; }  /* AF */
+        }
+        if (!ok) break;
+        if (i == 1) (void)I2C1->SR2;    /* clears ADDR */
+        if (i < 3) I2C1->DR = send[i];
+    }
+    I2C1->SR1 &= ~(1UL << 10);
+    I2C1->CR1 |= (1UL << 9);    /* STOP */
+    uint32_t timeout = I2C_TIMEOUT_CYCLES;
+    while ((I2C1->SR2 & (1UL << 1)) && --timeout) {}
+    if (!ok) i2c1_hardware_init();  /* else a failed write can leave both lines held low */
+    uint32_t start = system_millis();
+    while (system_millis() - start < 2) {}  /* at least 1 ms */
+    return ok;
+}
+
 static bool i2c1_read_bytes(uint8_t dev_addr, uint16_t reg_addr, uint8_t reg_len, uint8_t *data, uint8_t len) {
     uint32_t timeout;
 
@@ -280,9 +308,7 @@ err:
  * Deliberately different from the factory: a failed read is not decoded (the
  * factory decodes its stale buffer), and 3 failures in a row run a bus
  * recovery (the factory has none -- the touch lockup, section 30.5). */
-extern uint32_t system_millis(void);
 
-#define TOUCH_HOLDOFF_MS        6000U   /* 0x200001BC+0x14, loaded at power-up */
 #define TOUCH_POLL_MS           20U     /* 0x0800A27C */
 
 static uint8_t  s_task_state;           /* 0x2000025A+0x12 */
@@ -394,6 +420,11 @@ static void touch_poll(uint32_t now) {
 void touch_process_digitizer(void) {
     uint32_t now = system_millis();
 
+    if (!screen_ignition_on()) {    /* start again when it comes back */
+        s_task_state = 0;
+        return;
+    }
+
     /* Factory states 1-3: 200 ms, one poll, 100 ms, 200 ms; then running. */
     switch (s_task_state) {
         case 0:
@@ -418,8 +449,8 @@ void touch_process_digitizer(void) {
             break;
     }
 
-    /* Running: only in aftermarket mode, after the power-up hold-off. */
-    if (uart_get_app_mode() != 1 || now < TOUCH_HOLDOFF_MS) {
+    /* Running: only while the box's picture is on, 6 s after the ignition. */
+    if (screen_mode() != SCREEN_BOX || !screen_holdoff_done()) {
         return;
     }
     if ((now - s_task_since) >= TOUCH_POLL_MS) {

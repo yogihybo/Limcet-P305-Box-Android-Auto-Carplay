@@ -24,6 +24,7 @@
 void touch_init(void);
 void touch_process_knob(void);
 void touch_process_digitizer(void);
+bool i2c1_write_register(uint8_t dev_addr, uint8_t reg, uint8_t value);
 void touch_set_relay(bool soc_mode);
 
 /* Diagnostic accessors */

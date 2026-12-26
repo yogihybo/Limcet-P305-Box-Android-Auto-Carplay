@@ -240,8 +240,8 @@ def main():
     delta = t2 - t1
     assert_test(abs(delta - elapsed_ms) < 250, f"SysTick Progressed Linearly (~1000 Hz): delta = {delta} ms (elapsed = {elapsed_ms:.0f} ms)", f"t1={t1}, t2={t2}")
 
-    # TEST 4: Dual bxCAN Peripheral States (CAN1 & CAN2)
-    print("\n>>> 4. Dual bxCAN Peripheral Registers (CAN1 & CAN2)")
+    # TEST 4: bxCAN states
+    print("\n>>> 4. bxCAN registers (CAN1 runs; CAN2 isn't connected and stays off, as in the factory app)")
     can1_msr = read_mem_words(REG_CAN1_MSR, 1)[0]
     can1_btr = read_mem_words(REG_CAN1_BTR, 1)[0]
     can1_ier = read_mem_words(REG_CAN1_IER, 1)[0]
@@ -253,11 +253,11 @@ def main():
     fa1r = read_mem_words(REG_CAN_FA1R, 1)[0]
     
     assert_test((can1_msr & 0x03) == 0, "CAN1 in Normal Operating Mode (Not Sleep/Init)", f"MSR=0x{can1_msr:08X}")
-    assert_test((can2_msr & 0x03) == 0, "CAN2 in Normal Operating Mode (Not Sleep/Init)", f"MSR=0x{can2_msr:08X}")
+    assert_test((can2_msr & 0x02) != 0, "CAN2 left asleep", f"MSR=0x{can2_msr:08X}")
     assert_test(can1_btr == 0x00140008, "CAN1 500 kbps @ 75% Sample Point Timing", f"BTR=0x{can1_btr:08X}")
-    assert_test(can2_btr == 0x00140008, "CAN2 500 kbps @ 75% Sample Point Timing", f"BTR=0x{can2_btr:08X}")
-    assert_test((can1_ier & 0x02) != 0 and (can2_ier & 0x02) != 0, "CAN1 & CAN2 FMPIE0 Interrupts Active", f"IER1=0x{can1_ier:08X}, IER2=0x{can2_ier:08X}")
-    assert_test((fa1r & (1 << 0)) != 0 and (fa1r & (1 << 14)) != 0, "CAN Filter Bank 0 (CAN1) & Bank 14 (CAN2) Active", f"FA1R=0x{fa1r:08X}")
+    assert_test(can2_btr == 0x01230000, "CAN2 timing left at its reset value", f"BTR=0x{can2_btr:08X}")
+    assert_test((can1_ier & 0x02) != 0 and can2_ier == 0, "CAN1 receive interrupt on, CAN2's off", f"IER1=0x{can1_ier:08X}, IER2=0x{can2_ier:08X}")
+    assert_test(fa1r == 1, "CAN filter bank 0 (CAN1) active, no others", f"FA1R=0x{fa1r:08X}")
 
     # TEST 5: AFIO Remap & Power Manager Active State
     print("\n>>> 5. AFIO Pin Remap & Power Manager Executive")

@@ -20,18 +20,6 @@
 #define GPIO_PIN_ACC_SENSE          2   /* GPIOD Pin 2: ACC / ignition, ACTIVE LOW (0x08006EAC). Read
                                           * by the factory power state machine (0x08007CD2) and ACC
                                           * gate (0x080088B0); MCU_FIRMWARE_VERIFIED_FINDINGS.md 30.3. */
-#define GPIO_PIN_MIC_SENSE          0   /* GPIOC Pin 0: mic-mux (CMD 0xA0 id=0x09) sense input.
-                                          * Real firmware's own apply chain for this setting
-                                          * (0x08006B28 -> 0x080085F0 -> 0x0800598C, traced from
-                                          * hardware/MCU/other_vehicles/volvo_dcn32_v2.10_20240909_can_app.bin) READS this pin -- it never
-                                          * writes a GPIO output to switch mic audio. This
-                                          * corrects an earlier clean-room implementation that
-                                          * wrongly drove GPIOB Pin 6 as an output here (which
-                                          * also collided with touch_driver.c's I2C1 SCL use of
-                                          * that same pin -- see docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md
-                                          * section 28). Pin polarity not independently confirmed
-                                          * from disassembly alone; configured floating rather
-                                          * than guessing a pull direction. */
 
 /* ==============================================================================
  * Discrete Output / Relay Control Pins (Reversed from factory dump 0x08006C1A - 0x08006CDE)
@@ -62,7 +50,6 @@ void gpio_set_run_mode_outputs(void);
 void gpio_set_powerdown_outputs(void);
 void gpio_apply_factory_run_config(void);
 bool gpio_get_acc_status(void);
-bool gpio_get_mic_sense(void);
 /* Board variant 0-3 from DIP switches 0/1 (0 until the first stable sample). */
 uint8_t gpio_get_board_variant(void);
 /* Display profile byte sent as CMD 0x30 [0x0C, profile] (0 = not set). */

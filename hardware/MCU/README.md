@@ -19,9 +19,9 @@ project, and nothing here is part of the image or needed to use it.
 | **Form** | Binary files | C source code |
 | **Where** | [`live_dumps/`](live_dumps/README.md) | [`source/`](source/README.md) (application), [`bootloader/`](bootloader/README.md) |
 | **Whose** | The vendor's | This project's, GPL-3.0 |
-| **Complete?** | About 95% was read directly. The rest was worked out and filled in | It has the Prado's five commands, but not all of its camera outputs |
+| **Complete?** | About 95% was read directly. The rest was worked out and filled in | It does what the factory app does on the bench, except the link to the audio module |
 | **Bench board** | Passed 15 November 2026 | Passed 15 November 2026 |
-| **Changed since that run** | Yes, four corrections on 17 November. Runs and parks on the bench (26 December) | Yes, several fixes, and new CAN decoding in December. Bench checks passed (26 December) |
+| **Changed since that run** | Yes. Four corrections in November, and on 27 December a crash, the sound input and the CAN reverse signal | Yes. In December: CAN decoding, power-up order, picture switching, HOME, sound. Bench checks passed (27 December) |
 | **Serial update with the current version** | Not run yet | Not run yet |
 | **In a car** | Never flashed | Never flashed |
 
@@ -77,15 +77,17 @@ No results were found for the two long soak tests, `tools/test_mcu_soak_live.py`
 
 1. **Repeat the full bench run on the current versions,** including the serial update. Both changed after the last one. The parts that need only the
    probe passed on 26 December 2026.
-2. **Stock dump:** read the two missing CAN IDs from a car's chip. They're guesses now, so two functions don't
-   run.
-3. **Clean-room build:** finish the camera outputs and the wired reverse input. Its CAN decoding was corrected in December 2026 and matches
-   the factory code on a PC (`make test`, `make test-factory`) and passes on the bench board.
+2. **Stock dump:** read the two missing CAN IDs from a car's chip. They're estimates now (`0x614`, `0x127`), so the indicators and a
+   hybrid's reverse signal may not work. The same visit shows whether the sound chip answers and which picture outputs are used.
+3. **Clean-room build:** add a way to fall back into update mode if it doesn't run properly, and decide whether the audio module link is needed.
+   It matches the factory code on a PC (`make test`, `make test-factory`) and on the bench board, where
+   `tools/compare_mcu_firmware.py` runs both from memory and compares every pin, including while asleep.
 4. **Rehearse the update, an interrupted one and the way back on a read-protected bench board,** like the car's chip. The runs so far
    were on an unprotected one.
 5. **Work through the [failsafe plan](../../docs/mcu/MCU_LIVE_UPDATE_FAILSAFE_PLAN.md),** with a tested way to
    recover the chip.
 6. **Run the application from memory first.** `make RAM=1` in `source/`, then `tools/run_mcu_in_ram.py`, runs it without touching the flash.
+   `--factory` runs the rebuilt factory app the same way, so the fallback can be tried on a real box too.
    This works on the bench board. It still has to be tried on a read-protected board, then on a real box, where the test is whether the main
    processor and screen start.
 

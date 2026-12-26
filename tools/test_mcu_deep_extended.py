@@ -59,7 +59,7 @@ from test_mcu_rigorous import (
     run_ocd_commands, read_mem_words, read_mem_bytes, inject_can_frame,
     SYM_REAR_RADAR, SYM_FRONT_RADAR, SYM_VEHICLE_STATUS,
     SYM_GEAR, SYM_STEERING_MAG, SYM_STEERING_SIGN,
-    SYM_LAST_REVERSE, SYM_LAST_LIGHTS,
+    SYM_LAST_REVERSE, SYM_LAST_LIGHTS, SYM_POWER_STATE, POWER_STATE_ACTIVE,
     REG_CFSR, REG_HFSR,
 )
 
@@ -79,6 +79,13 @@ def main():
     print("=" * 70)
     print(" STM32F105 Companion MCU -- Extended Deep I/O Simulation Suite")
     print("=" * 70)
+
+    # Without ignition the MCU parks 5 s after its last activity and ignores the frames, so start it afresh.
+    run_ocd_commands(["init", "reset run"])
+    time.sleep(1.0)
+    state = read_mem_bytes(SYM_POWER_STATE, 1)[0]
+    if state not in (1, 2, POWER_STATE_ACTIVE):
+        sys.exit(f"The MCU isn't running its application (power state {state}): nothing tested.")
 
     # ---- 1. Steering angle: exact clamp boundary from both directions ----
     print("\n>>> 1. Steering Angle Boundary Values (CAN 0x025)")

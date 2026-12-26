@@ -133,7 +133,10 @@ def main():
     CHECK_INTERVAL = 5
     elapsed_checks = 0
     while time.time() - t0 < SOAK_SECONDS:
-        time.sleep(CHECK_INTERVAL)
+        # Hold the ignition input (PD2) low, or the MCU parks after 5 s and the soak tests nothing.
+        for _ in range(CHECK_INTERVAL):
+            run_ocd_commands(["init", "mww 0x40011414 4"])
+            time.sleep(1)
         elapsed_checks += 1
         cfsr, hfsr = read_faults()
         if cfsr != 0 or hfsr != 0:
@@ -147,6 +150,8 @@ def main():
         print(f"   t=+{elapsed_checks*CHECK_INTERVAL:>3}s  ticks={ticks_now:>10}  CFSR={cfsr:#010x}")
     check(not faults_seen, f"No faults raised across {SOAK_SECONDS}s continuous soak")
     check(not stall_detected, "SysTick never stalled during soak (watchdog/scheduler alive throughout)")
+    ran_ms, wall_ms = last_tick_val - ticks_start, (time.time() - t0) * 1000
+    check(ran_ms > 0.8 * wall_ms, f"MCU was running, not parked, during the soak ({ran_ms} ms of {wall_ms:.0f} ms)")
     check(last_tick_val > ticks_start, f"System ticks advanced monotonically ({ticks_start} -> {last_tick_val}, no watchdog reset)")
 
     # ==================================================================

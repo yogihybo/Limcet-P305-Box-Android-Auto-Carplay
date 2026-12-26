@@ -2,8 +2,8 @@
 
 Accepts pairing requests for BlueZ (`NoInputNoOutput`). Started by `custom_ui`.
 
-It played Bluetooth music (A2DP) until 1.0.1. That was removed: Android Auto's sound goes over Wi-Fi, and the
-second sound link could take music away from the car's head unit.
+It also offers a music link (A2DP) without playing it: phones only start Android Auto once a sound link connects.
+`custom_ui` drops that link when Android Auto is running. Until 1.0.1, bt-agent kept it open and played it.
 
 ## Purpose
 

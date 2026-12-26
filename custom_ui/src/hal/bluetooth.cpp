@@ -18,7 +18,6 @@
 #include <vector>
 
 #include <fcntl.h>
-#include <poll.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -232,6 +231,7 @@ struct DeviceSnapshot {
 // in the outer loop, not nested inside Device1's own property dict) --
 // extracted here in the same pass rather than a second D-Bus round-trip.
 struct PlayerSnapshot {
+    std::string music_device;  // object path of the phone with a music link (A2DP), or empty
     std::string title;
     std::string artist;
     std::string album;
@@ -329,6 +329,10 @@ bool fetch_managed_devices(DBusConnection * conn, std::vector<DeviceSnapshot> & 
                     }
                     dbus_message_iter_next(&props);
                 }
+            } else if (player_out && isDevice && ifaceName &&
+                       std::strcmp(ifaceName, "org.bluez.MediaTransport1") == 0) {
+                // .../dev_XX_XX_XX_XX_XX_XX/sepN/fdN, or .../dev_XX_XX_XX_XX_XX_XX/fdN
+                player_out->music_device = pathStr.substr(0, pathStr.find('/', std::strlen("/org/bluez/hci0/")));
             } else if (player_out && ifaceName && std::strcmp(ifaceName, "org.bluez.MediaPlayer1") == 0) {
                 DBusMessageIter props;
                 dbus_message_iter_recurse(&ifaceEntry, &props);
@@ -429,6 +433,9 @@ struct BluezMonitorState {
     size_t last_device_count = 0;
 };
 
+// The phone's object path while it has a music link; see drop_music_link_loop(). Under g_telemetry_mtx.
+std::string g_musicDevice;
+
 void refresh_bluez_telemetry(DBusConnection * conn, BluezMonitorState & state) {
     std::vector<DeviceSnapshot> devices;
     PlayerSnapshot player;
@@ -439,10 +446,12 @@ void refresh_bluez_telemetry(DBusConnection * conn, BluezMonitorState & state) {
             state.last_connected = false;
         }
         g_telemetry.connected = false;
+        g_musicDevice.clear();
         return;
     }
 
     std::lock_guard<std::mutex> lock(g_telemetry_mtx);
+    g_musicDevice = player.music_device;
     bool connected = false;
     std::string connected_mac, connected_name;
     int rssi = -1;
@@ -525,6 +534,32 @@ DBusHandlerResult bluez_signal_filter(DBusConnection *, DBusMessage * msg, void 
         g_bluezTelemetryDirty.store(true, std::memory_order_relaxed);
     }
     return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
+}
+
+// The music link is only there to make the phone start Android Auto. Once that has run for a few
+// seconds, drop the link: Android Auto's sound goes over Wi-Fi, and phones that kept the link open
+// paused it. The rest of the Bluetooth connection stays. Repeats if the phone brings it back.
+void drop_music_link_loop() {
+    int running = 0;
+    while (true) {
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+        bool aa = cached_android_auto_status().status_line.rfind("STATE Connected", 0) == 0;
+        running = aa ? running + 1 : 0;
+        if (running < 5) continue;
+        std::string device;
+        {
+            std::lock_guard<std::mutex> lock(g_telemetry_mtx);
+            device = g_musicDevice;
+        }
+        if (device.empty()) continue;
+        // The UUID names the phone's side of the link: a music source.
+        bool ok = run_command_simple("dbus-send --system --print-reply --dest=org.bluez " + device +
+                                     " org.bluez.Device1.DisconnectProfile"
+                                     " string:0000110a-0000-1000-8000-00805f9b34fb >/dev/null 2>&1");
+        std::printf("%s [BT] Android Auto is running: dropping the music link: %s\n",
+                    core::log_timestamp().c_str(), ok ? "OK" : "failed");
+        std::this_thread::sleep_for(std::chrono::seconds(ok ? 10 : 30));
+    }
 }
 
 void bluez_monitor_loop(BluetoothHandle * h) {
@@ -1269,6 +1304,7 @@ void start_bluetooth_reader(BluetoothHandle & h) {
     if (rs.started) return;
     rs.started = true;
     core::SizedThread(core::kDefaultThreadStackSize, bluez_monitor_loop, &h).detach();
+    core::SizedThread(core::kDefaultThreadStackSize, drop_music_link_loop).detach();
 }
 
 void watch_bluetooth_broadcasts(std::function<void(const std::string &)> callback) {
@@ -1431,63 +1467,17 @@ bool list_paired_devices(BluetoothHandle & /*h*/, std::vector<std::string> & dev
     return true;
 }
 
-// Connects to the phone's service-discovery port, which every phone has, and holds that for a
-// while so the link stays up until the phone opens the Android Auto channel. Blocks while calling.
-static bool open_phone_link(const std::string & mac) {
-    struct sockaddr_l2_ {
-        sa_family_t family;
-        uint16_t psm;  // little-endian, like the processor
-        uint8_t bdaddr[6];
-        uint16_t cid;
-        uint8_t bdaddr_type;
-    } addr {};
-    static_assert(sizeof(addr) == 14, "must match the kernel's sockaddr_l2");
-    struct bt_security_ { uint8_t level, key_size; } security {2 /* BT_SECURITY_MEDIUM */, 0};
-    constexpr int kBtProtoL2cap = 0, kSolBluetooth = 274, kBtSecurity = 4, kPsmSdp = 1;
-    constexpr int kHoldMs = 60000;
-
-    unsigned int b[6];
-    if (std::sscanf(mac.c_str(), "%2x:%2x:%2x:%2x:%2x:%2x", &b[5], &b[4], &b[3], &b[2], &b[1], &b[0]) != 6) {
-        errno = EINVAL;
-        return false;
-    }
-    addr.family = AF_BLUETOOTH_;
-    addr.psm = kPsmSdp;
-    for (int i = 0; i < 6; ++i) addr.bdaddr[i] = static_cast<uint8_t>(b[i]);
-
-    int fd = socket(AF_BLUETOOTH_, SOCK_SEQPACKET | SOCK_CLOEXEC, kBtProtoL2cap);
-    if (fd < 0) return false;
-    struct timeval timeout {15, 0};
-    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
-    // Use the pairing key, so a phone that has forgotten the box refuses here.
-    if (setsockopt(fd, kSolBluetooth, kBtSecurity, &security, sizeof(security)) != 0 ||
-        connect(fd, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) != 0) {
-        int err = errno;
-        close(fd);
-        errno = err;
-        return false;
-    }
-    core::SizedThread(core::kDefaultThreadStackSize, [fd]() {
-        // No events asked for: poll() still reports the phone hanging up.
-        struct pollfd pfd {fd, 0, 0};
-        poll(&pfd, 1, kHoldMs);
-        close(fd);
-    }).detach();
-    return true;
-}
-
 bool connect_device(BluetoothHandle & /*h*/, const std::string & mac) {
     g_autoReconnectSuppressed.store(false, std::memory_order_release);
     std::string dev_path = "/org/bluez/hci0/" + mac_to_dbus_path(mac);
     std::printf("%s [BT] Initiating connection to device MAC=%s (D-Bus path: %s)\n",
                 core::log_timestamp().c_str(), mac.c_str(), dev_path.c_str());
-    // Not Device1.Connect: it only connects sound profiles, and the box has none (Android Auto's
-    // sound goes over Wi-Fi, calls belong to the car's own head unit). Without one it returns
-    // without calling the phone. A plain link is enough: the phone sees the box and opens the
-    // Android Auto channel itself.
-    bool ok = open_phone_link(mac);
-    std::printf("%s [BT] Link to %s: %s\n", core::log_timestamp().c_str(), mac.c_str(),
-                ok ? "up" : std::strerror(errno));
+    // This connects the music link that bt-agent offers. Phones only start Android Auto after a
+    // sound link connects (a plain link was tried in the car: nothing happened). The phone then
+    // opens the Android Auto channel itself, and drop_music_link_loop() drops the music link.
+    std::string cmd = "dbus-send --system --dest=org.bluez --type=method_call " + dev_path + " org.bluez.Device1.Connect >/dev/null 2>&1";
+    bool ok = run_command_simple(cmd);
+    std::printf("%s [BT] Connection request to %s: %s\n", core::log_timestamp().c_str(), mac.c_str(), ok ? "sent (OK)" : "failed to dispatch");
     return ok;
 }
 

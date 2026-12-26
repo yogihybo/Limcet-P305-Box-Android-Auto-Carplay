@@ -4960,10 +4960,14 @@ This answers `docs/reference/DISPLAY_SUBSYSTEM.md`'s open question about how the
 **Still open:**
 - which physical switch drives which pin;
 - whether ON reads low (the bench board reads PC11/PA10 high, consistent with pull-ups and switch-to-ground);
-- the car's display-profile switches (PA8, PC9, PC8). All 13 interface logs from the car (25-26 December 2026) have
-  `[0x00, 0x03]`, so the car is variant 3 like the bench board. None has a `[0x0C, ...]` message. The MCU sends that one only
-  when `n` changes from 0, and the reply to `0x81` has only the variant. So either `n` is 0 (default, `0x6A`), or it was sent
-  before Linux was listening. The positions of the switches on the box would settle it.
+
+**The box's settings (December 2026): all five the same, so variant 3 and the default display profile, `0x6A`.**
+- All 13 interface logs from the car (25-26 December 2026) have `[0x00, 0x03]`: PC11 and PA10 read high.
+- In `hardware/board_photo_05`, `08`, `10` and `11.jpg` (26 June 2026), all five levers of the red switch are in the same position. If the
+  other three are wired the same way, PA8, PC9 and PC8 read high too, and `n = 7 - 7 = 0`.
+- The MCU sends `[0x0C, 0x6A + n]` only when `n` changes from 0, and its reply to `0x81` has only the variant. None of the 13 logs has a
+  `[0x0C, ...]` message, which fits `n = 0`.
+- The wiring of the three is an inference, not a measurement. The photos are from above, so they don't show whether the position is ON or OFF.
 
 The custom UI logs both frames on the car (`grep "cmd=0x30" /tmp/custom_ui.log`), and `tools/vehicle_snapshot_readonly.py` captures the variant byte.
 

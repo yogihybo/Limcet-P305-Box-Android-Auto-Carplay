@@ -5080,7 +5080,7 @@ The unused Volvo tables (modes 2 and 3) and the Volvo microphone poll are gone t
   called with the two inferred IDs, so this doesn't prove those IDs.
 - Five deliberate errors were each caught by both.
 - The bench scripts (`test_mcu_rigorous.py`, `test_mcu_deep_extended.py`, `test_mcu_extreme_vehicle_sim.py`) used to send frames built from the
-  same mistakes. They're corrected but **not run on a board yet**.
+  same mistakes. They're corrected, and passed on a board the same day (section 53).
 
 **Still different from the factory:** it follows most `0x01` messages with a `0x12`; ours doesn't. CAN reverse always counts in ours; the
 factory ignores it when setting `0x09` selects the wired input.
@@ -5109,3 +5109,23 @@ Gear can come from `0x1D0`, which the factory firmware already uses.
 
 So `0x614` and `0x127` now rest on two independent sources plus the Prado's own bit tests. It's still not a read of the Prado's IDs. The Volvo and Acura
 images in `firmware_dumps/MCU/` are for other makes and say nothing about these IDs. The clean-room app's mode 2 and 3 tables contain Volvo IDs.
+
+### 53. Current versions on the bench board; the recorder works on a read-protected chip (2026-12-26)
+
+Probe only: the serial wires weren't connected, so the update tests (sections 38 and 40) **weren't repeated**.
+
+| Test | Result |
+|---|---|
+| Current factory image (with section 51's four corrections) | Verified after flashing, no faults, reached state 3, parked in state 5 |
+| Clean-room vehicle build: `test_mcu_rigorous.py` | 23 of 23 |
+| `test_mcu_deep_extended.py` | 11 of 11 |
+| `test_mcu_extreme_vehicle_sim.py` | 15 of 15, running for 63 s of the 65 s soak |
+| `tools/can-sniffer/test_loopback.py`, unprotected chip | 120 of 120 messages identical, 60 on each controller |
+| `vehicle_snapshot_readonly.py`, RDP level 1 | Self-check passed. Flash refused, `FLASH_OBR = 0x03FFFFFE` |
+| `can_record.py` and `test_loopback.py`, RDP level 1, straight after that snapshot | Loaded and ran; 120 of 120 identical |
+
+- **Two bench scripts were testing a parked chip.** Without ignition the MCU parks after 5 s. `test_mcu_deep_extended.py` didn't restart it, and the
+  soak passed while it was parked for most of the minute. Both are fixed, and the soak now fails if the chip isn't running.
+- **What the loopback doesn't show:** the CAN speed, the transceiver and the wiring. The messages never leave the chip.
+- **BOOT0 must be low.** With BOOT0 tied to 3.3 V, the chip runs ST's own bootloader: VTOR reads `0x1FFFB000`, and address 0 reads `0x20000FF0`.
+- Afterwards `stm32f1x unlock 0` erased the board, and it was reflashed and verified.

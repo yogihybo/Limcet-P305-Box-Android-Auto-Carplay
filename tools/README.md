@@ -105,5 +105,5 @@ Most of these drive a **bench board** through a Pico debug probe and OpenOCD. Re
 | `diagnose_bootloader_hang.py`, `inspect_block.py` | One-off diagnostics from the bootloader-hang investigation |
 | `test_bd37033_*.tcl`, `run_rigorous_tests.tcl` | OpenOCD scripts used by the bench tests |
 | `mcu_builder/` | Disassemble, patch and package `can_app.bin` images |
-| `can-sniffer/` | Records the car's CAN messages through the MCU, listening only, without flashing. Tested on a PC only |
+| `can-sniffer/` | Records the car's CAN messages through the MCU, listening only, without flashing. Works on the bench board, not tried in the car yet |
 | `stm32f1-firmware-extractor/` | Exception-vector flash extraction |

@@ -21,7 +21,8 @@ project, and nothing here is part of the image or needed to use it.
 | **Whose** | The vendor's | This project's, GPL-3.0 |
 | **Complete?** | About 95% was read directly. The rest was worked out and filled in | It has the Prado's five commands, but not all of its camera outputs |
 | **Bench board** | Passed 15 November 2026 | Passed 15 November 2026 |
-| **Changed since that run** | Yes, four corrections on 17 November | Yes, camera, reverse and DIP-switch fixes on 17 November |
+| **Changed since that run** | Yes, four corrections on 17 November. Runs and parks on the bench (26 December) | Yes, several fixes, and new CAN decoding in December. Bench checks passed (26 December) |
+| **Serial update with the current version** | Not run yet | Not run yet |
 | **In a car** | Never flashed | Never flashed |
 
 ## What the bench tests showed
@@ -48,6 +49,8 @@ To repeat it: `python3 tools/run_bench_end_to_end_test.py`. **It erases the conn
 | Interrupted update, clean-room bootloader | At first it could get stuck in update mode for good. Now fixed, and it does the same as the stock one | 38 |
 | Ignition off and on again | The clean-room build sleeps and wakes. While asleep, its pins are set exactly like the factory firmware's | 39, 41, 42 |
 | Reading a locked chip without writing to it, as planned for the car | Works, but the chip then stops until its power is cut | 49 |
+| Clean-room build with the corrected CAN decoding, frames written into its memory (26 December) | All checks passed: main 23, edge cases 11, stress and 60-second run 15 | 53 |
+| Listen-only CAN recorder, on an unprotected and a protected chip | Received all 120 test messages, made inside the chip | 53 |
 | Simulated drive: ignition, CAN messages, sleep and wake (September) | 23 of 23 checks passed, on an early clean-room version | [Hang trace](../../docs/mcu/BOOTLOADER_HANG_TRACE_2026-09-14.md), 27 |
 
 ### Serious faults the bench caught
@@ -58,7 +61,7 @@ These are why "it runs" isn't enough to put it in a car:
   started, and only a debug probe could have fixed it. Fixed on 15 November.
 - **Stock dump:** one wrongly filled-in instruction made it run about nine times too slowly. Fixed on 15 November.
 - **Stock dump:** a check of every filled-in part found 33 more errors, and then another four. All corrected, but
-  the last four haven't been run yet.
+  the last four have only had a short run (26 December).
 
 ## What the bench can't show
 
@@ -72,11 +75,12 @@ No results were found for the two long soak tests, `tools/test_mcu_soak_live.py`
 
 ## Before either could go in a car
 
-1. **Repeat the bench run on the current versions.** Both changed after the last one.
+1. **Repeat the full bench run on the current versions,** including the serial update. Both changed after the last one. The parts that need only the
+   probe passed on 26 December 2026.
 2. **Stock dump:** read the two missing CAN IDs from a car's chip. They're guesses now, so two functions don't
    run.
 3. **Clean-room build:** finish the camera outputs and the wired reverse input. Its CAN decoding was corrected in December 2026 and matches
-   the factory code on a PC (`make test`, `make test-factory`), but hasn't been on a board since.
+   the factory code on a PC (`make test`, `make test-factory`) and passes on the bench board.
 4. **Rehearse the update, an interrupted one and the way back on a read-protected bench board,** like the car's chip. The runs so far
    were on an unprotected one.
 5. **Work through the [failsafe plan](../../docs/mcu/MCU_LIVE_UPDATE_FAILSAFE_PLAN.md),** with a tested way to
@@ -135,4 +139,4 @@ The output should show `self-check: PASS`, both missing IDs as `CONFIRMED`, and 
 frames. Repeat with the right indicator if left and right look swapped.
 
 It can't show speed, engine speed or doors: the factory firmware doesn't accept those messages. That needs the
-[listen-only recorder](../../tools/can-sniffer/README.md), which hasn't been tried on a protected chip yet.
+[listen-only recorder](../../tools/can-sniffer/README.md), which works on a protected bench chip but hasn't been on a real CAN bus yet.

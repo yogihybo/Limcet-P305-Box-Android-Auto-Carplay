@@ -3,7 +3,8 @@
 Records the messages on the car's CAN bus through the box's own microcontroller (MCU) and a debug probe, to find which ones carry
 speed, gear, fuel and so on.
 
-**Tried so far:** on a PC only, with simulated chip registers (`make test`). Not yet on a bench board or in the car.
+**Tried so far:** on a PC (`make test`) and on the bench board, both unprotected and read-protected like the car's chip
+(`test_loopback.py`, 26 December 2026). Not yet on a real CAN bus or in the car.
 
 ## Why it's safe for the car
 
@@ -18,8 +19,8 @@ the recorder uses.
 
 - **Never unlock the chip.** Unlocking erases it completely, the factory bootloader included. This tool has no unlock command.
 - With a probe connected, the chip can't run its own firmware until the power has been off. That's why the head unit goes dark.
-- **Not yet proven on a protected chip.** Reading the memory of one worked on the bench (findings, section 49); loading and running a program there hasn't
-  been tried. So try it on the bench board with protection switched on, before the car.
+- **It works on a protected chip.** On the bench board with protection on, it loaded, ran and received all 120 test messages (findings,
+  section 53).
 
 ## What to expect
 

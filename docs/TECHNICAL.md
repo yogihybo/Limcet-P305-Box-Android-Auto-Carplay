@@ -295,7 +295,8 @@ Evidence: [audio investigation](reference/AUDIO_SUBSYSTEM_INVESTIGATION.md) ·
 - One 100 ms reset isn't always enough. After a restart that kept the power on, the chip was still
   sending at its old 1.5 Mbps (the serial port logged thousands of parity errors) and didn't answer
   for three minutes. Our kernel patch uses the factory software's sequence: low for about a second,
-  high, low, high. `bluetooth-chip` also tries three times. Neither has been tried in the car yet.
+  high, low, high. `bluetooth-chip` also tries three times. With both in place, the phone reconnected after two out of two
+  such restarts in the car (26 December 2026).
 - The firmware is Realtek's own, 9DC6_D922, from Linux's firmware collection. Until December 2026 it was the
   factory's, 6CA9_434D, which is kept in `tools/rtk-hciattach-test/device-firmware/`. Both work in the car;
   Realtek doesn't say what differs. The settings file, `rtl8761b_config.bin`, is still the factory's: it has
@@ -480,8 +481,7 @@ These still appear in older documents. Don't start from them.
 | What caused the one hang on the U-Boot loading screen? | Our U-Boot has run well in the car for months, with one random hang and no serial log (reported 2026-12-24). It isn't known whether that was the 7 September or the 13 November 2026 build. Electrical noise used to open the U-Boot console; the August 2026 fixes target that |
 | Do the start counter and watchdog handover work on the box? | The fallback to stock depends on them, and they've never been tested on hardware |
 | Does an aftermarket camera work? | See [section 7](#7-reversing-camera) |
-| Does Bluetooth come back after a restart that keeps the power on? | It didn't with a short reset (25 December 2026). A longer one is in place but untested. See [section 9](#9-bluetooth-wi-fi-and-usb) |
-| Does the factory reversing camera work on Linux 6.18? | It worked on 4.19. Not checked since |
+| Does Bluetooth come back after a restart that keeps the power on? | It didn't with a short reset (25 December 2026). With a longer one it did, two times out of two (26 December 2026). More restarts would make this certain. See [section 9](#9-bluetooth-wi-fi-and-usb) |
 | Does Linux 6.18 hold up over long drives and many starts? | In use since 25 December 2026, so far only in short sessions |
 | Does OpenSSH 10.6p2 work in the box? | It replaced 7.9p1. It has no OpenSSL, so it accepts only Ed25519 keys and passwords. Logins pass on a PC |
 | Can the stock `carplay` program run beside `custom_ui`? | It's the likeliest way to get CarPlay. See [section 13](#what-carplay-would-need) |

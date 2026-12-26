@@ -89,7 +89,7 @@ goes straight to the stock firmware. It doesn't try the card in that case.
   other one, you'll need to pair again.
 - **A stick with only music or files on it is fine.** The box tries it, then starts from the card.
 - **It uses the box's only USB port,** on the end of the cable harness. Wireless Android Auto doesn't need that port.
-- **Not yet tried with this exact image.** Earlier versions have been run from a stick in a car.
+- **This is how the current version is tested in the car,** with the card supplying U-Boot.
 
 ## Going back to stock
 

@@ -8,7 +8,9 @@ Auto, running from a microSD card or a USB stick.
   stock firmware is back.
 - **No CarPlay:** use the stock firmware if you need it. See [what works and what doesn't](#what-works-and-what-doesnt).
 - **Tested on one car:** a Toyota Prado 150 with a Limcet P306. Other cars and boxes may not work.
-- **Not released yet:** the first release is being tested. Until then, you have to build the image.
+- **First release:** [1.0.0](https://github.com/yogihybo/Limcet-P305-Box-Android-Auto-Carplay/releases), December 2026. Tested in the car in short
+  sessions, running from a USB stick. A long drive, and running this version from the microSD card alone, haven't been
+  tried yet.
 
 ![System Information screen on real hardware](docs/images/device_system_info.jpg)
 
@@ -34,8 +36,7 @@ or remove the card later without getting behind the box again.
 
 ### 1. Get the image
 
-The first release isn't out yet, so for now [build it yourself](#building-it). Once it's out, download
-the file ending in `.img.xz` from the
+Download the file ending in `.img.xz` from the
 [Releases page](https://github.com/yogihybo/Limcet-P305-Box-Android-Auto-Carplay/releases).
 
 ### 2. Write it to the microSD card
@@ -149,7 +150,7 @@ the card, it's ignored. Nothing in the box has changed.
 | It fails to start with an extension cable | Put the card straight into the box. If that works, try a shorter or better cable |
 | The phone can't find the box | If another phone is already paired, turn on **Discoverable** in the box's Bluetooth settings. Otherwise, turn the ignition off and on, then search again |
 | The menus stay on screen after the phone connects | Open the Android Auto page from the menu on the left. Check that **Auto-open Phone Projection** is on in Settings |
-| It pairs, but Android Auto doesn't open | Check that Wi-Fi is on, then forget the box on the phone and pair again |
+| It pairs, but Android Auto doesn't open | Check that Wi-Fi is on, then forget the box on the phone, delete the phone in the box's Bluetooth menu, and pair again |
 
 [Installation](docs/guide/INSTALL.md) covers the rest: writing the card from the Linux command line,
 updating, SSH and logs.
@@ -159,10 +160,11 @@ updating, SSH and logs.
 | Feature | Status&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Notes |
 |---|---|---|
 | Wireless Android Auto | ![Works](docs/images/status-works.svg) | Picture, sound, touch, rotary knob and steering-wheel buttons |
-| Bluetooth pairing and automatic Wi-Fi | ![Works](docs/images/status-works.svg) | The phone gets the Wi-Fi details from the box, and reconnects at later starts. If it can't reconnect after the box restarts itself, turn the ignition off, wait for the box to power down, and turn it on again |
-| Factory reversing camera | ![Not confirmed](docs/images/status-not-confirmed.svg) | Worked before the move to Linux 6.18 in December 2026. Not checked in the car since, so check it while parked |
+| Bluetooth pairing and automatic Wi-Fi | ![Works](docs/images/status-works.svg) | The phone gets the Wi-Fi details from the box, and reconnects at later starts. If it ever doesn't, turn the ignition off, wait for the box to power down, and turn it on again |
+| Factory reversing camera | ![Works](docs/images/status-works.svg) | The picture appears in reverse, and Android Auto comes back afterwards |
 | Vehicle settings and equaliser | ![Works](docs/images/status-works.svg) | |
 | Starting from a USB stick | ![Works](docs/images/status-works.svg) | How the current version is tested in the car. The microSD card has to stay in |
+| Starting from the microSD card alone | ![Not confirmed](docs/images/status-not-confirmed.svg) | Earlier versions did. Version 1.0.0 finds and reads the card, but starting from it hasn't been tried |
 | Falling back to stock after three failed starts in a row | ![Not confirmed](docs/images/status-not-confirmed.svg) | Written, but not yet tested on a box |
 | Aftermarket reversing camera | ![Not confirmed](docs/images/status-not-confirmed.svg) | The software is there, but it hasn't been shown to work on the Prado. The camera chip shares pins with the screen, so its picture can't be adjusted after startup |
 | CarPlay, wired or wireless | ![Not supported](docs/images/status-not-supported.svg) | The interface has a CarPlay option, but it can't connect a phone yet. The box has Apple's authentication chip, but only the vendor's closed `carplay` program is known to use it, and that isn't in the image. Never tested in this project |
@@ -192,7 +194,7 @@ Other boxes and cars may differ in panel, camera and CAN wiring.
 
 ## Building it
 
-You only need this to change something, or to make an image before the first release is out.
+You only need this to change something, or to make your own image.
 
 ### Two repositories, one image
 

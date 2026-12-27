@@ -209,7 +209,7 @@ bool sendConnectFd(int rfcommFd) {
     cmsg->cmsg_len = CMSG_LEN(sizeof(int));
     std::memcpy(CMSG_DATA(cmsg), &rfcommFd, sizeof(int));
 
-    ssize_t sent = sendmsg(connFd, &msg, 0);
+    ssize_t sent = sendmsg(connFd, &msg, MSG_NOSIGNAL);
     // rfcommFd's kernel-level ownership is transferred to the receiving
     // process as soon as sendmsg() succeeds (a dup, not a move -- our
     // own copy of the fd number is still valid until we close it, but
@@ -313,7 +313,7 @@ bool AndroidAutoClient::ensureConnected(bool allow_spawn) {
 
 bool AndroidAutoClient::sendCommand(const std::string & line, std::string & reply) {
     std::string withNewline = line + "\n";
-    if (write(fd_, withNewline.data(), withNewline.size()) !=
+    if (send(fd_, withNewline.data(), withNewline.size(), MSG_NOSIGNAL) !=
         static_cast<ssize_t>(withNewline.size())) {
         return false;
     }
@@ -339,7 +339,7 @@ bool AndroidAutoClient::sendCommand(const std::string & line, std::string & repl
 
 bool AndroidAutoClient::sendInput(const std::string & line) {
     std::string withNewline = line + "\n";
-    if (write(fd_, withNewline.data(), withNewline.size()) !=
+    if (send(fd_, withNewline.data(), withNewline.size(), MSG_NOSIGNAL) !=
         static_cast<ssize_t>(withNewline.size())) {
         return false;
     }

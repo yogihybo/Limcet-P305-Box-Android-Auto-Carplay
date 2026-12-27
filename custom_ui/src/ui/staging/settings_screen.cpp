@@ -1053,8 +1053,6 @@ lv_obj_t * create_settings_screen() {
             lv_obj_t * cpu_val_lbl = add_info_row(modal, "CPU Usage", cpu_buf);
             lv_obj_t * mem_val_lbl = add_info_row(modal, "Free Memory (RAM)", mem_buf);
             add_info_row(modal, "Display & UI", ui_buf);
-            // LIVI's licence asks for this line where the program shows information about itself.
-            add_info_row(modal, "CarPlay", "Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)");
 
             struct SysInfoTimerData {
                 lv_obj_t * cpu_lbl = nullptr;
@@ -1115,6 +1113,18 @@ lv_obj_t * create_settings_screen() {
                 close_modal(static_cast<lv_obj_t *>(lv_event_get_user_data(ev)));
             }, LV_EVENT_CLICKED, overlay);
             modal_add_focusable(overlay, close_btn, /*focus=*/true);
+
+            // Whose work this contains. LIVI's licence asks for exactly this line on such a page.
+            lv_obj_t * sources = lv_label_create(modal);
+            lv_label_set_text(sources, "Sources - CarPlay: Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)");
+            lv_obj_set_style_text_font(sources, &lv_font_montserrat_12, 0);
+            lv_obj_set_style_text_color(sources, theme::text_secondary(), 0);
+            lv_obj_set_style_border_width(sources, 1, 0);
+            lv_obj_set_style_border_color(sources, theme::surface_border(), 0);
+            lv_obj_set_style_radius(sources, 6, 0);
+            lv_obj_set_style_pad_hor(sources, 8, 0);
+            lv_obj_set_style_pad_ver(sources, 3, 0);
+            lv_obj_set_style_margin_top(sources, 4, 0);
         }, LV_EVENT_CLICKED, scr);
 
         if (core::navigation::focus_group()) {

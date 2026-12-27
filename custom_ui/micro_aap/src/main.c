@@ -1,3 +1,4 @@
+#define _GNU_SOURCE /* accept4 */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -253,8 +254,10 @@ static void *wifi_setup_thread(void *arg) {
     return NULL;
 }
 
+/* CLOEXEC here and on every socket: hostapd and udhcpd are started from here and outlive us. With
+ * our lock and ports in their hands, no new copy could start until a reboot. */
 static int acquire_lock(void) {
-    int fd = open(SIDECAR_LOCK_PATH, O_CREAT | O_RDWR, 0644);
+    int fd = open(SIDECAR_LOCK_PATH, O_CREAT | O_RDWR | O_CLOEXEC, 0644);
     if (fd < 0) return -1;
     if (flock(fd, LOCK_EX | LOCK_NB) != 0) {
         close(fd);
@@ -274,7 +277,7 @@ static ssize_t recv_ancillary_fd(int sock_fd, char *buf, size_t buf_len, int *ou
     msg.msg_control = ctrl_buf;
     msg.msg_controllen = sizeof(ctrl_buf);
 
-    ssize_t n = recvmsg(sock_fd, &msg, 0);
+    ssize_t n = recvmsg(sock_fd, &msg, MSG_CMSG_CLOEXEC);
     if (n <= 0) return n;
 
     for (struct cmsghdr *cmsg = CMSG_FIRSTHDR(&msg); cmsg != NULL; cmsg = CMSG_NXTHDR(&msg, cmsg)) {
@@ -402,7 +405,7 @@ int main(int argc, char **argv) {
 
     unlink(SIDECAR_SOCK_PATH);
 
-    int ipc_listen_fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    int ipc_listen_fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
     if (ipc_listen_fd < 0) {
         perror("socket(AF_UNIX)");
         return 1;
@@ -420,7 +423,7 @@ int main(int argc, char **argv) {
     listen(ipc_listen_fd, 8);
 
     /* Open AAP TCP server socket on port 5277 */
-    int tcp_listen_fd = socket(AF_INET, SOCK_STREAM, 0);
+    int tcp_listen_fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
     if (tcp_listen_fd >= 0) {
         int opt = 1;
         setsockopt(tcp_listen_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
@@ -509,7 +512,7 @@ int main(int argc, char **argv) {
 
         /* Handle new IPC connection */
         if (fds[idx_ipc_listen].revents & POLLIN) {
-            int new_client = accept(ipc_listen_fd, NULL, NULL);
+            int new_client = accept4(ipc_listen_fd, NULL, NULL, SOCK_CLOEXEC);
             if (new_client >= 0) {
                 int placed = 0;
                 for (int i = 0; i < MAX_IPC_CLIENTS; i++) {
@@ -532,7 +535,7 @@ int main(int argc, char **argv) {
 
         /* Handle incoming AAP TCP connection */
         if (idx_tcp_listen >= 0 && (fds[idx_tcp_listen].revents & POLLIN)) {
-            int new_tcp = accept(tcp_listen_fd, NULL, NULL);
+            int new_tcp = accept4(tcp_listen_fd, NULL, NULL, SOCK_CLOEXEC);
             if (new_tcp >= 0) {
                 int opt = 1;
                 setsockopt(new_tcp, IPPROTO_TCP, TCP_NODELAY, &opt, sizeof(opt));

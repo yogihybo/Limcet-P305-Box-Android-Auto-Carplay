@@ -471,8 +471,8 @@ What reading the stock files shows (2026-12-24):
   [the evidence](reference/HARDWARE_AND_SOC_REFERENCE.md#apple-authentication). Our kernel has
   `/dev/i2c-N` support built in. `tools/apple-chip` asks the chip for its version, and a development image does so at each
   start (`boot-log/1/apple-chip.log`). **It answered in the car on 2026-12-27, under Linux 6.18:** device version `05`,
-  firmware `01`, protocol 2.0, device ID `00 00 02 00`, certificate length 908 bytes. Signing hasn't been tried on the
-  box; the CarPlay self-test does that.
+  firmware `01`, protocol 2.0, device ID `00 00 02 00`, certificate length 908 bytes. The same day the CarPlay
+  self-test had it sign something: that worked, and the signature fits its certificate.
   OpenP2000 uses the same kind of chip the same way.
 - **Its interface is D-Bus:** `requestLinkStatus`, `requestTouchStatus`, `requestKeyValue`,
   `requestWheelStatus`, `requestKnobStatus`, `requestSetPhoneBTAddr`, and the signal `onLinkStatusChange`.
@@ -489,7 +489,8 @@ libraries above. LIVI itself is written in Rust and brings GStreamer, PipeWire a
 1. **On a PC: pairing, encryption and message formats, compared with LIVI.** Done on 2026-12-27. A simulated iPhone pairs
    with our code, and it gives the same answers as LIVI to thousands of random questions. The code is about 33 KB.
 2. **On the box, without an iPhone: the Apple chip, the Bluetooth service, announcing CarPlay on the network, IPv6.**
-   Written on 2026-12-27, not yet run on the box. On a PC the program goes through all of it with a simulated iPhone, a
+   Done on 2026-12-27: every part of the self-test passed in the car, and the chip took 231 ms to give its certificate and
+   sign. No phone was involved. On a PC the program goes through all of it with a simulated iPhone, a
    pretended chip and a stand-in for BlueZ. Development images run `carplay-sidecar --check` a minute after each start and
    keep the result in `boot-log/1/carplay-check.log`.
 3. **On a PC: a simulated phone runs a whole session with video, sound and touch.** Done on 2026-12-27, also with the
@@ -498,6 +499,11 @@ libraries above. LIVI itself is written in Rust and brings GStreamer, PipeWire a
    box's processor it needs isn't measured. Phone calls are an open question, see its README.
 4. In the car, with a borrowed iPhone and a separate test image. `custom_ui` is ready for it: Settings, "Phone Projection"
    chooses between Android Auto and CarPlay, and only the chosen program runs.
+
+   The first switch to CarPlay and back in the car (2026-12-27) left Android Auto "unreachable" until a reboot. Its program
+   had started `hostapd`, which inherited its lock file and kept it, so each new copy thought another was running. Now
+   nothing is inherited. `custom_ui` also switches Wi-Fi on for CarPlay if it's off, because CarPlay's program
+   needs it from the start. Both corrections still have to be tried in the car.
 
 Wired CarPlay isn't part of this. Only step 4 can show that a real iPhone accepts us.
 

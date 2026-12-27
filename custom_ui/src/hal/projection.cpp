@@ -54,6 +54,14 @@ void run(const Projection & p, const std::string & path) {
     chmod(path.c_str(), 0755);  // one copied to /data for a test may lack it
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
     if (&selected_projection() != &p) return;
+    // Android Auto's program switches Wi-Fi on when a phone comes, and off afterwards. CarPlay's needs it
+    // to be there from the start.
+    if (p.carplay && std::system("pidof hostapd >/dev/null 2>&1") != 0) {
+        std::printf("%s [PHONE] Switching Wi-Fi on for CarPlay\n", core::log_timestamp().c_str());
+        if (std::system("/etc/wifi_ap.sh >/dev/null 2>&1") != 0)
+            std::fprintf(stderr, "%s [PHONE] Wi-Fi didn't start\n", core::log_timestamp().c_str());
+        if (&selected_projection() != &p) return;
+    }
     std::printf("%s [PHONE] Starting %s\n", core::log_timestamp().c_str(), path.c_str());
     FILE * out = popen((path + " 2>&1").c_str(), "r");
     if (!out) {

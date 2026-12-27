@@ -536,6 +536,7 @@ def test_custom_ui(box):
         say("select 1")
         becomes("CarPlay STATE Idle Waiting for phone")
         assert not running("androidauto-sidecar") and len(running("carplay-sidecar")) == 1
+        assert "Switching Wi-Fi on" in box.output()
         phone = Iphone()
         phone.control = Control(cp_address(), 7000)
         phone.box_id = None

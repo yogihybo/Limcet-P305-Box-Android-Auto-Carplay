@@ -480,8 +480,8 @@ What reading the stock files shows (2026-12-24):
   `libpng15` and `libjpeg.so.9`. It decodes with `libmfc.so`, which needs the vendor's
   `/dev/hx170dec` and `/dev/memalloc`; our kernel has neither, so its video would need another way.
 
-**The plan is our own small CarPlay program in C,** [`micro_carplay`](../custom_ui/micro_carplay/README.md), on the branch
-`carplay`. It's a rewrite of what is needed from [LIVI](https://github.com/f-io/LIVI), which
+**The plan is our own small CarPlay program in C,** [`micro_carplay`](../custom_ui/micro_carplay/README.md).
+It's a rewrite of what is needed from [LIVI](https://github.com/f-io/LIVI), which
 [OpenP2000](https://github.com/gozmanyoni/OpenP2000) has working on the same SoC. That avoids the closed files and old
 libraries above. LIVI itself is written in Rust and brings GStreamer, PipeWire and Avahi, which is a lot for a box with
 166 MB of memory; on the PC it serves as the reference to test against. The steps:

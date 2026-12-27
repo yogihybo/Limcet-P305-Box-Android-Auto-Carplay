@@ -6,7 +6,8 @@ Auto, running from a microSD card or a USB stick.
 
 - **Easy to undo:** it never writes to the box's internal flash. Remove the microSD card and the
   stock firmware is back.
-- **No CarPlay:** use the stock firmware if you need it. See [what works and what doesn't](#what-works-and-what-doesnt).
+- **CarPlay is ready for testing:** no real iPhone has been tried yet, and it isn't in the releases.
+  [Help test it](#test-carplay-with-an-iphone), or use the stock firmware if you need CarPlay now.
 - **Tested on one car:** a Toyota Prado 150 with a Limcet P306. Other cars and boxes may not work.
 - **First release:** [1.0.0](https://github.com/yogihybo/Limcet-P305-Box-Android-Auto-Carplay/releases), December 2026. Tested in the car in short
   sessions, running from a USB stick. Running it from the microSD card alone hasn't been tried yet.
@@ -169,14 +170,15 @@ updating, SSH and logs.
 | Starting from the microSD card alone | ![Not confirmed](docs/images/status-not-confirmed.svg) | Earlier versions did. Version 1.0.0 finds and reads the card, but starting from it hasn't been tried |
 | Falling back to stock after three failed starts in a row | ![Not confirmed](docs/images/status-not-confirmed.svg) | Written, but not yet tested on a box |
 | Aftermarket reversing camera | ![Not confirmed](docs/images/status-not-confirmed.svg) | The software is there, but it hasn't been shown to work on the Prado. The camera chip shares pins with the screen, so its picture can't be adjusted after startup |
-| CarPlay, wired or wireless | ![Not supported](docs/images/status-not-supported.svg) | The interface has a CarPlay option, but it can't connect a phone yet. The box has the Apple authentication chip CarPlay needs, and it answers under our kernel. The CarPlay software itself still has to be added: see [the plan](docs/TECHNICAL.md#what-carplay-would-need). Never tested in this project |
+| Wireless CarPlay | ![Ready for testing](docs/images/status-ready-for-testing.svg) | **Needs someone with an iPhone.** Written and tested with a simulated iPhone, but no real one has been tried. In the car, the box passes its own CarPlay check, including the Apple authentication chip. Not in the releases yet: see [Test CarPlay](#test-carplay-with-an-iphone) |
+| Wired CarPlay | ![Not supported](docs/images/status-not-supported.svg) | Only wireless CarPlay has been written |
 | Wired Android Auto | ![Not supported](docs/images/status-not-supported.svg) | Our Android Auto program only connects over Wi-Fi, so plugging a phone into USB won't start it |
 | Phone calls through the box | ![Not supported](docs/images/status-not-supported.svg) | Calls stay on the factory head unit's own Bluetooth, which already handles them. The steering-wheel call buttons are passed to Android Auto |
 | Factory (roof) microphone | ![Not supported](docs/images/status-not-supported.svg) | The Prado's microcontroller has no way to select it, so the switch in Settings does nothing. Use a microphone in the 3.5 mm jack |
 | New microcontroller firmware | ![Not supported](docs/images/status-not-supported.svg) | The least finished part of the project. The factory dump and our clean-room build both run on a bench board, but neither has been flashed in a car. The factory firmware stays in place, and nothing else here needs it changed. See [MCU firmware](hardware/MCU/README.md) |
 | Parking-sensor display | ![Not supported](docs/images/status-not-supported.svg) | The box receives the sensor data, but nothing draws it |
 
-For CarPlay or wired Android Auto, go back to the stock firmware by removing the microSD card.
+For CarPlay you can rely on, or for wired Android Auto, go back to the stock firmware by removing the microSD card.
 Technical background is in the [technical reference](docs/TECHNICAL.md).
 
 The box used for development has board `DC_LIMCET_MB_REV_003` and an ArkMicro ARK1668 processor.
@@ -277,6 +279,21 @@ a Linux virtual machine.
 The result is `dist/prado-custom-ui-dev.img`. Write it to a card or stick as in
 [step 2 of the installation](#2-write-it-to-the-microsd-card).
 
+### Test CarPlay with an iPhone
+
+Only images you build yourself have CarPlay, so follow the steps above first. Then:
+
+1. Start the box and open **Settings**. Under **Phone Projection**, choose CarPlay. Wait until the CarPlay screen says
+   "Ready to connect".
+2. Turn off Bluetooth on any Android phone the box knows, so it doesn't get in the way.
+3. Pair the iPhone from the box's Bluetooth screen, and accept CarPlay if the iPhone asks.
+4. Try the picture, sound, touch, knob, steering-wheel buttons and Siri. Phone calls are an open question.
+5. Leave the box on for another minute, so it saves its log. It only records the first 15 minutes after a start.
+
+Please [open an issue](https://github.com/yogihybo/Limcet-P305-Box-Android-Auto-Carplay/issues) with your iPhone model,
+its iOS version and how far it got, also if nothing happened. The log is `boot-log/1/custom_ui.log` on the `userdata`
+partition of the card or stick. It contains your phone's name and Bluetooth address, so remove those before you post it.
+
 ### After a change
 
 | You changed | Run |
@@ -349,7 +366,7 @@ There's no warranty.
 - **Open-source components** keep their own licences. Linux, U-Boot, BusyBox and BlueZ are GPL, LVGL is
   MIT, nanopb is zlib and OpenSSL 3.5 is Apache 2.0. The CarPlay code also uses FFmpeg's AAC decoder (LGPL 2.1 or
   later) and Opus (BSD).
-- **The unfinished CarPlay code** in `custom_ui/micro_carplay/` is based on LIVI by Lasse Heitgres
+- **The CarPlay code** in `custom_ui/micro_carplay/` is based on LIVI by Lasse Heitgres
   (https://github.com/f-io/LIVI), GPL version 3 or later. See its [NOTICE](custom_ui/micro_carplay/NOTICE).
 
 The Android Auto message definitions come from the `aasdk` project, which is also GPL version 3.

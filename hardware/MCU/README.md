@@ -22,7 +22,7 @@ project, and nothing here is part of the image or needed to use it.
 | **Complete?** | About 95% was read directly. The rest was worked out and filled in | It does what the factory app does on the bench, except the link to the audio module |
 | **Bench board** | Passed 15 November 2026 | Passed 15 November 2026 |
 | **Changed since that run** | Yes. Four corrections in November, and on 27 December a crash, the sound input and the CAN reverse signal | Yes. In December: CAN decoding, power-up order, picture switching, HOME, sound. Bench checks passed (27 December) |
-| **Serial update with the current version** | Not run yet | Not run yet |
+| **Serial update with the current version** | Passed 27 December 2026, also on a locked chip | Passed 27 December 2026, also on a locked chip |
 | **In a car** | Never flashed | Never flashed |
 
 ## What the bench tests showed
@@ -39,6 +39,8 @@ The bench board has the same chip, with a Raspberry Pi Pico as debug probe and s
 | 4. Read the flash back | Matched the original image exactly |
 | 5. Switch the ignition signal off | Went into its low-power state after 5 seconds, like the factory firmware |
 
+Repeated with the current versions on 27 December 2026: all five phases passed again.
+
 To repeat it: `python3 tools/run_bench_end_to_end_test.py`. **It erases the connected chip. Bench board only.**
 
 ### Other bench results
@@ -47,6 +49,9 @@ To repeat it: `python3 tools/run_bench_end_to_end_test.py`. **It erases the conn
 |---|---|---|
 | Interrupted update, stock bootloader | Asks for the missing data again after 20 seconds. If an update never starts, it gives up after 6 minutes and starts the application | 38 |
 | Interrupted update, clean-room bootloader | At first it could get stuck in update mode for good. Now fixed, and it does the same as the stock one | 38 |
+| Update cut off by a power cut: while erasing, early, half way, before the last block (27 December) | The bootloader asks for a new update and never starts the half-written application. The next update worked every time | 58 |
+| The same on a read-protected chip, like the car's, in both directions | Passed. A cut before the first block changes nothing: the old application starts again | 58 |
+| The sender stops but the chip keeps its power | `mcu_update_sender.py --resume` goes on with the same file. Without it, the chip gives up after about 5 minutes and the tool starts over | 58 |
 | Ignition off and on again | The clean-room build sleeps and wakes. While asleep, its pins are set exactly like the factory firmware's | 39, 41, 42 |
 | Reading a locked chip without writing to it, as planned for the car | Works, but the chip then stops until its power is cut | 49 |
 | Clean-room build with the corrected CAN decoding, frames written into its memory (26 December) | All checks passed: main 23, edge cases 11, stress and 60-second run 15 | 53 |
@@ -75,15 +80,14 @@ No results were found for the two long soak tests, `tools/test_mcu_soak_live.py`
 
 ## Before either could go in a car
 
-1. **Repeat the full bench run on the current versions,** including the serial update. Both changed after the last one. The parts that need only the
-   probe passed on 26 December 2026.
+1. ~~Repeat the full bench run on the current versions, including the serial update.~~ Done 27 December 2026. Repeat it after every change.
 2. **Stock dump:** read the two missing CAN IDs from a car's chip. They're estimates now (`0x614`, `0x127`), so the indicators and a
    hybrid's reverse signal may not work. The same visit shows whether the sound chip answers and which picture outputs are used.
 3. **Clean-room build:** add a way to fall back into update mode if it doesn't run properly, and decide whether the audio module link is needed.
    It matches the factory code on a PC (`make test`, `make test-factory`) and on the bench board, where
    `tools/compare_mcu_firmware.py` runs both from memory and compares every pin, including while asleep.
-4. **Rehearse the update, an interrupted one and the way back on a read-protected bench board,** like the car's chip. The runs so far
-   were on an unprotected one.
+4. ~~Rehearse the update, an interrupted one and the way back on a read-protected bench board, like the car's chip.~~ Done 27 December 2026.
+   It was sent from a PC. Sending it from the box's own main processor hasn't been tried.
 5. **Work through the [failsafe plan](../../docs/mcu/MCU_LIVE_UPDATE_FAILSAFE_PLAN.md),** with a tested way to
    recover the chip.
 6. **Run the application from memory first.** `make RAM=1` in `source/`, then `tools/run_mcu_in_ram.py`, runs it without touching the flash.
@@ -120,7 +124,7 @@ explains the messages.
 **To build the clean-room firmware,** run `make` in `source/` or `bootloader/`, or `make BENCH=1` in `source/` for
 the bench version. The main `Makefile` never builds it.
 
-**More detail:** [verified findings](../../docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md) (sections 37 to 51 cover the
+**More detail:** [verified findings](../../docs/mcu/MCU_FIRMWARE_VERIFIED_FINDINGS.md) (sections 37 to 58 cover the
 bench work) · [command reference](../../docs/mcu/MCU_COMMAND_REFERENCE.md) ·
 [scripts](../../tools/README.md#microcontroller-stm32f105) · [all documents](../../docs/README.md#microcontroller-stm32f105)
 

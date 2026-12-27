@@ -103,7 +103,42 @@ def read_frame(ser, timeout_s=1.0):
     return None, None
 
 
-def flash_firmware(port: str, baud: int, firmware_path: str, is_wire: bool = False):
+def wait_until_ready(ser, header, total_blocks, resume):
+    """Returns the block to start with, or None if the MCU never got ready.
+
+    If an earlier sender stopped half way and the MCU kept its power, the bootloader is still waiting for that update's
+    next block. It ignores the header, and says which block it has after 19.6 s of silence: anything sent starts that time
+    again. So ask for 8 s, which is enough for an MCU that isn't in an update, and then only listen. It gives up by itself
+    after some minutes without data, and then it can start over."""
+    ask_until = time.time() + 8
+    deadline = ask_until + 22
+    half_done = False
+    while time.time() < deadline:
+        if time.time() < ask_until:
+            ser.write(header)
+        cmd, data = read_frame(ser, timeout_s=0.5)
+        if cmd == MCU_CMD_UPDATE_ACK and data[:1] == b"\x01":
+            print("[+] MCU ACKed update header! Ready to flash.")
+            return 0
+        if cmd == MCU_CMD_UPDATE_ACK and data[:1] == b"\x00":
+            half_done = False  # it asks for a header
+            ask_until = time.time() + 8
+            deadline = max(deadline, ask_until)
+        elif cmd == MCU_CMD_UPDATE_STATUS and len(data) >= 2:
+            last = (data[0] << 8) | data[1]
+            if resume and last + 1 < total_blocks:
+                print(f"[+] Going on with the interrupted update after block {last}.")
+                return last + 1
+            if not half_done:
+                print(f"[*] An earlier update stopped after block {last}. Waiting up to 7 minutes until the MCU gives it up and can start "
+                      "over. (Cutting its power is quicker. --resume goes on with it, but only with exactly the same file.)", flush=True)
+                half_done = True
+                ask_until = 0
+                deadline = time.time() + 420
+    return None
+
+
+def flash_firmware(port: str, baud: int, firmware_path: str, is_wire: bool = False, resume: bool = False):
     try:
         import serial
     except ImportError:
@@ -138,28 +173,15 @@ def flash_firmware(port: str, baud: int, firmware_path: str, is_wire: bool = Fal
     e1_pkt = make_packet(SOC_CMD_UPDATE_HEADER, bytes([hi, lo]))
 
     print(f"[*] Sending update header (total blocks = {total_blocks})...")
-    ready = False
-    for attempt in range(30):
-        ser.write(e1_pkt)
-        cmd, data = read_frame(ser, timeout_s=0.5)
-        if cmd == MCU_CMD_UPDATE_ACK and len(data) >= 1:
-            status = data[0]
-            if status == 0x01:
-                print("[+] MCU ACKed update header! Ready to flash.")
-                ready = True
-                break
-            elif status == 0x00:
-                print("[-] MCU sent NAK (not ready/rejected).")
-        time.sleep(0.1)
-
-    if not ready:
-        print("[!] Timeout waiting for MCU ACK (0xE2). Check baudrate and wiring.", file=sys.stderr)
+    first_block = wait_until_ready(ser, e1_pkt, total_blocks, resume)
+    if first_block is None:
+        print("[!] The MCU didn't get ready for an update. Check baudrate and wiring.", file=sys.stderr)
         ser.close()
         sys.exit(1)
 
     # Step 2: Send blocks
     start_time = time.time()
-    current_block = 0
+    current_block = first_block
 
     while current_block < total_blocks:
         offset = current_block * BLOCK_SIZE
@@ -223,13 +245,15 @@ def main():
     parser.add_argument("-p", "--port", default="/dev/ttyHS0", help="Serial port (default: /dev/ttyHS0)")
     parser.add_argument("-b", "--baud", type=int, default=38400, help="Baud rate (default: 38400)")
     parser.add_argument("--wire-format", action="store_true", help="Binary is already in obfuscated wire format")
+    parser.add_argument("--resume", action="store_true",
+                        help="Go on with an interrupted update. Only with exactly the same file: the MCU can't tell the difference")
     args = parser.parse_args()
 
     if not os.path.isfile(args.firmware):
         print(f"[!] Error: File not found: {args.firmware}", file=sys.stderr)
         sys.exit(1)
 
-    flash_firmware(args.port, args.baud, args.firmware, is_wire=args.wire_format)
+    flash_firmware(args.port, args.baud, args.firmware, is_wire=args.wire_format, resume=args.resume)
 
 
 if __name__ == "__main__":

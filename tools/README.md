@@ -96,6 +96,8 @@ Most of these drive a **bench board** through a Pico debug probe and OpenOCD. Re
 | `flash_live_vehicle.sh` | **Car, erases the chip.** Guarded RDP-unlock reflash (uses `flash_live_safe.tcl`) |
 | `run_bench_end_to_end_test.py` | Bench: factory boot, UART update to the clean-room app, restore, park |
 | `mcu_update_sender.py` | Sends a firmware image over UART with the factory update protocol |
+| `test_mcu_update_interrupted.py` | Bench board: cuts updates off at different points and checks that a new one always works |
+| `mcu_bench_power_cut.sh` | Bench board: switches the MCU off for 2 s over the probe, also when read-protected |
 | `mcu_ymodem_sender.py` | Sends a firmware image over UART with YMODEM |
 | `verify_mcu_reconstruction.py` | Offline audit of the reconstructed factory images |
 | `patch_factory_app_live.py` | Rebuilds the factory application from the raw car dump |

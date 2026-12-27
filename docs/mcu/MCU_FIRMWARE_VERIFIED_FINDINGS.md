@@ -5219,3 +5219,36 @@ read-only probe configuration.
 - **Fixed:** going to sleep during a touch read could leave I2C1 half way through a message. The bus is now reset first; idle in 7 of 7 tries.
 - **The chip ID can't be read** at `0x1FFFF7E8` while protected. Before unlocking, the board was identified by our test build still in its memory.
 - Afterwards the board was unlocked, which erased it, and the corrected factory image was written and verified. The wake check then passed too.
+
+### 58. Interrupted updates, also on a read-protected chip (2026-12-27)
+
+Factory bootloader, current versions of both applications, sent over the serial line from a PC. "Ours" is the `BENCH=1` build (75 blocks, 5 s); the
+factory app has 416 blocks (20 s).
+
+**Unprotected chip** (`tools/test_mcu_update_interrupted.py`, power cut done as a reset with the update request in memory cleared):
+
+| Cut | Flag at `0x08002FFE` | After it |
+|---|---|---|
+| While erasing | `FFFF` | Asks for an update (`E2 00`); the new one worked and the flash matched the file |
+| After 3 blocks, half way, before the last block | `5AA5` | The same |
+| None: the sender stops, the chip keeps its power | | `--resume` went on with the next block; the flash matched the file |
+
+**Read-protected chip** (RDP level 1). The flash can't be read back there, so "worked" means that the application ran:
+
+| Update | Cut | How | Result |
+|---|---|---|---|
+| ours to factory | half way | USB unplugged, so real | Asked for an update; the factory app then went in and ran |
+| factory to ours | after 1 block, half way | standby | Asked for an update; ours then went in and still ran 8 s later |
+| ours to factory | before the last block | standby | Asked for an update; the factory app then went in and ran |
+| factory to ours | before the first block was complete | standby | Nothing was erased: the factory app started again and took the next update |
+
+- **Standby as a power cut** (`tools/mcu_bench_power_cut.sh`). After a probe was attached, a protected chip can't run its flash, and a reset doesn't
+  change that. Standby mode does: it switches the core and memory off, and the watchdog wakes the chip. Memory contents were gone and
+  the flash ran again. The pins keep their power, so it's close to a real cut but not the same.
+- **Without ignition the factory app doesn't answer the version request `0x81`**, but it takes an update request (`E1`) in the 5 s before it
+  parks. That it ran was seen over the probe: `VTOR = 0x08003000`, power state 5 (parked), `RCC_CFGR = 0x001D4490`.
+- **A bootloader left half way ignores `E1`** and reports its last block (`E4`) after 19.6 s of silence. Anything sent starts that time again, so
+  a sender that keeps asking never hears it. `mcu_update_sender.py` now asks for 8 s and then listens.
+- **Starting over without a power cut** also works: the bootloader gave the half-done update up by itself, then took a new one. The sender needed
+  332 s in all, about 5.5 minutes, and the flash matched the file.
+- Afterwards the board was unlocked, its option bytes set back, and the factory image written and verified.

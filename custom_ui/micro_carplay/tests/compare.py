@@ -374,7 +374,7 @@ def session():
     if R.random() < .05:
         m.append(message(0x1d03, (R.choice([0, 17, 24, 30]), b"")))
     m += [message(0x1d02), message(0xaa00), message(0xaa02, (0, R.randbytes(R.choice([20, 32])))), message(0xaa05)]
-    offer = message(0x4300, (1, struct.pack(">HHB", 5, 0, 1) + struct.pack(">HH", 22, 1) + b"04:00:6E:AF:29:C4\0"))
+    offer = message(0x4300, (1, struct.pack(">HHB", 5, 0, 1) + struct.pack(">HH", 22, 1) + b"44:55:66:77:88:99\0"))
     m += R.sample([message(0x5702), offer, message(0x4e0d, (0, b"\1")), message(0x4e0e, (0, b"a\0"), (1, b"b\0"))], 4)
     if R.random() < .3:
         i = R.randrange(len(m))

@@ -10,6 +10,7 @@ license.workspace = true
 livi-cp = { workspace = true, default-features = false }
 livi-crypto.workspace = true
 iap2-link.workspace = true
+livi-mdns.workspace = true
 livi-wifi.workspace = true
 livi-helper-stack = { workspace = true, default-features = false }
 tokio = { workspace = true, features = ["rt", "macros", "sync", "time"] }

@@ -362,6 +362,26 @@ def session():
     return ["session", *map(h, m)]
 
 
+def mdns():
+    def name(*labels):
+        return b"".join(bytes([len(x)]) + x for x in labels) + b"\0"
+    names = [name(b"_airplay", b"_tcp", b"local"), name(b"LIVI", b"_airplay", b"_tcp", b"local"), name(b"LIVI", b"local"),
+             name(b"_AirPlay", b"_TCP", b"Local"), name(b"_raop", b"_tcp", b"local"), name(b"Livi", b"LOCAL")]
+    count = R.randint(1, 3)
+    b = bytearray(struct.pack(">6H", 0, R.choice([0, 0, 0, 0x8400]), count, 0, 0, 0))
+    for i in range(count):
+        if i and R.random() < .4:  # the same name again, or its end
+            b += R.choice([b"\xc0\x0c", b"\x04LIVI\xc0\x0c", b"\xc0" + bytes([len(b)])])
+        else:
+            b += R.choice(names)
+        b += struct.pack(">HH", R.choice([12, 12, 16, 33, 28, 1, 255]), R.choice([1, 1, 0x8001, 255]))
+    if R.random() < .2:
+        b[R.randrange(len(b))] = R.randrange(256)
+    if R.random() < .1:
+        b = b[:R.randrange(len(b))]
+    return ["mdns", str(R.randrange(65536)), "AA:BB:CC:DD:EE:FF", "950.7.1", BOX_ID.decode(), R.randbytes(32).hex(), "fe80::12:34ff:fe56:789a", h(b)]
+
+
 # --- A simulated iPhone ---
 
 def hkdf(key, salt, use):
@@ -514,7 +534,7 @@ def check_ours(ask):
 
 
 SUITES = [(tlv_enc, 3), (tlv_dec, 3), (plist, 6), (rtsp, 5), (info, 3), (seals, 1), (opens, 2), (sealed, 2),
-          (signature, 2), (numbers, 6), (srp, .2), (link, 6), (session, 3)]
+          (signature, 2), (numbers, 6), (srp, .2), (link, 6), (session, 3), (mdns, 5)]
 
 
 def main():

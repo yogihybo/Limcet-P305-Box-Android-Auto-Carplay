@@ -137,6 +137,15 @@ fn session(messages: &[&str]) -> String {
     })
 }
 
+/// port, device, version, pairing id, public key, address, packet
+fn mdns(a: &[&str]) -> String {
+    let txt = livi_helper_stack::bonjour::txt_records(a[1], a[2], a[4], a[3]);
+    let port = a[0].parse().unwrap();
+    let s = livi_mdns::service::Service::new("LIVI", "_airplay._tcp", "LIVI", port, &txt, a[5].parse().unwrap());
+    let asked = s.asked(&unhex(a[6].trim_start_matches('.')));
+    format!("{} {}", asked.map_or("no".into(), |u| format!("asked {}", u as u8)), hex(&s.records()))
+}
+
 fn main() {
     let dir = std::env::args().nth(1).expect("a folder for the pairings");
     let mut reference = Reference::new(dir.into());
@@ -146,6 +155,7 @@ fn main() {
         let args: Vec<&str> = line.split(' ').collect();
         let answer = match args[0] {
             "link" => link(&args[1..]),
+            "mdns" => mdns(&args[1..]),
             "session" => session(&args[1..]),
             _ => reference.run(&args).expect("unknown question"),
         };

@@ -5,6 +5,7 @@
  * LIVI's code, and compare.py asks both. */
 #include "cp_crypto.h"
 #include "cp_info.h"
+#include "cp_mdns.h"
 #include "cp_pair.h"
 #include "cp_rtsp.h"
 #include "cp_tlv8.h"
@@ -12,6 +13,7 @@
 #include "iap2_msg.h"
 #include "iap2_session.h"
 
+#include <arpa/inet.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -181,6 +183,22 @@ static void session(char **a, int n) {
     show_buf(&out);
     cp_buf_free(&in);
     cp_buf_free(&msg);
+}
+
+static void mdns(char **a) {
+    cp_mdns m;
+    cp_mdns_service s = {.name = "LIVI", .port = (uint16_t)atoi(a[1]), .device_id = a[2], .source_version = a[3], .pairing_id = a[4], .public_key = a[5]};
+    cp_buf question = hex_arg(a[7]);
+    bool unicast;
+    inet_pton(AF_INET6, a[6], &s.address);
+    cp_mdns_init(&m, &s);
+    if (cp_mdns_asked(&m, question.data, question.len, &unicast))
+        printf("asked %d ", unicast);
+    else
+        printf("no ");
+    show(m.records.data, m.records.len);
+    cp_mdns_free(&m);
+    cp_buf_free(&question);
 }
 
 /* --- The questions --- */
@@ -366,6 +384,8 @@ static bool answer(char **a, int n) {
         printf("%s", mac);
     } else if (!strcmp(q, "info")) {
         info(a + 1, n - 1);
+    } else if (!strcmp(q, "mdns")) {
+        mdns(a);
     } else if (!strcmp(q, "link")) {
         link_steps(a + 1, n - 1);
     } else if (!strcmp(q, "session")) {

@@ -35,6 +35,11 @@ static int answer(cp_control *c, const cp_request *r, const char **type, cp_buf 
                    ends_with(r->path, "/pair-verify") || ends_with(r->path, "/auth-setup");
     if (!c->encrypted && !options && !pairing) return 470;
     if (options) return 200;
+    bool session = !strcmp(r->method, "SETUP") || !strcmp(r->method, "RECORD") || !strcmp(r->method, "TEARDOWN");
+    if (session) {
+        *type = PLIST;
+        return k->session ? k->session(c->ctx, r, c->verify.shared, body) : 500;
+    }
     if (ends_with(r->path, "/pair-setup")) {
         *type = PAIRING;
         cp_pair_setup_handle(&c->setup, k->id, k->dir, r->body.data, r->body.len, body);
@@ -57,17 +62,18 @@ static int answer(cp_control *c, const cp_request *r, const char **type, cp_buf 
         cp_val_free(info);
         return 200;
     }
-    fprintf(stderr, "[cp] %s isn't written yet\n", r->method);
-    return 500;
+    *type = PLIST;
+    return k->session ? k->session(c->ctx, r, c->verify.shared, body) : 500;
 }
 
 static void handle(cp_control *c, const cp_request *r) {
     const char *type = NULL;
     cp_buf body = {0}, response = {0};
     int status = answer(c, r, &type, &body);
-    fprintf(stderr, "[cp] phone: %.15s %.100s (%zu bytes): %d\n", r->method, r->path, r->body.len, status);
+    if (status != 200 || !ends_with(r->path, "/feedback")) /* that one comes every second or two */
+        fprintf(stderr, "[cp] phone: %.15s %.100s (%zu bytes): %d\n", r->method, r->path, r->body.len, status);
     if (status != 200) cp_buf_clear(&body);
-    cp_response(&response, r, status, status == 200 ? type : NULL, body.data, body.len);
+    cp_response(&response, r, status, body.len ? type : NULL, body.data, body.len);
     if (c->encrypted) {
         cp_cipher_seal(&c->cipher, response.data, response.len, &c->out);
     } else {

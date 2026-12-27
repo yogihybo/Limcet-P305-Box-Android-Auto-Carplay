@@ -134,6 +134,21 @@ def plist():
     return ["plist", h(b)]
 
 
+def odd_names(ours, theirs):
+    """Whether two answers only differ in names that weren't text in the damaged list: LIVI makes text of
+    them, we leave them empty."""
+    def same(a, b):
+        if isinstance(a, dict) and isinstance(b, dict):
+            return (a.keys() == b.keys() or "" in a) and all(k == "" or k in b and same(v, b[k]) for k, v in a.items())
+        if isinstance(a, list) and isinstance(b, list):
+            return len(a) == len(b) and all(map(same, a, b))
+        return a == b or a != a and b != b  # not-a-number isn't equal to itself
+    try:
+        return same(plistlib.loads(bytes.fromhex(ours)), plistlib.loads(bytes.fromhex(theirs)))
+    except ValueError:
+        return False
+
+
 def rtsp():
     b = b""
     for _ in range(R.randint(1, 3)):
@@ -558,7 +573,7 @@ def main():
         print("the same simulated iPhone pairs with LIVI: ok")
     failed = 0
     for suite, weight in SUITES:
-        count, different, refused, stuck, start = int(args.rounds * weight), 0, 0, 0, time.monotonic()
+        count, different, refused, stuck, odd, start = int(args.rounds * weight), 0, 0, 0, 0, time.monotonic()
         for _ in range(count):
             question = suite()
             answer = ours.ask(*question)
@@ -569,13 +584,16 @@ def main():
             # Some damaged property lists unfold without end. We refuse them, LIVI never finishes.
             if theirs is None and suite is plist and answer == "refused":
                 stuck += 1
+            elif theirs != answer and suite is plist and odd_names(answer, str(theirs)):
+                odd += 1
             elif theirs != answer:
                 different += 1
                 if different <= 2:
                     print(f"DIFFERENT {' '.join(question)[:1500]}\n  ours {answer[:1500]}\n  LIVI {str(theirs)[:1500]}")
         failed += different
         print(f"{suite.__name__}: {count} questions in {time.monotonic() - start:.1f} s, {refused} refused" + (f", {different} answers differ from LIVI's" if livi else "")
-              + (f", {stuck} where LIVI got stuck" if stuck else ""), flush=True)
+              + (f", {stuck} where LIVI got stuck" if stuck else "")
+              + (f", {odd} with names that aren't text" if odd else ""), flush=True)
     ours.p.stdin.close()
     if ours.p.wait():
         ours.log.seek(0)

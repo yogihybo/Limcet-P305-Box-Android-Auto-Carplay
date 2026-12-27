@@ -55,8 +55,8 @@ cp_auth_result cp_auth_setup_with(const cp_auth_chip *chip, const uint8_t *body,
 /* The keys of the session, all made from the secret of pair-verify. "Read" is what we read. */
 void cp_keys_control(const uint8_t shared[32], uint8_t read[32], uint8_t write[32]);
 void cp_keys_events(const uint8_t shared[32], uint8_t read[32], uint8_t write[32]);
-/* A video or sound stream. `to_box` is false for the microphone. */
-void cp_key_stream(const uint8_t shared[32], uint64_t connection_id, bool to_box, uint8_t key[32]);
+/* A video, sound or data stream; the id is the text of its number. `to_box` is false for the microphone. */
+void cp_key_stream(const uint8_t shared[32], const char *id, bool to_box, uint8_t key[32]);
 
 /* The encryption of the control and event connections, once pair-verify is done. */
 typedef struct {

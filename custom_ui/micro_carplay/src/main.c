@@ -6,6 +6,8 @@
 #include "cp_crypto.h"
 #include "cp_mdns.h"
 #include "cp_net.h"
+#include "cp_session.h"
+#include "cp_ui.h"
 #include "iap2_conn.h"
 
 #include <errno.h>
@@ -30,7 +32,8 @@
 #define MAX_CONTROLS 4
 
 static struct {
-    const char *iface_name, *wifi_file, *dir;
+    const char *iface_name, *wifi_file, *dir, *socket;
+    const char *mark; /* a file that is there while a phone runs CarPlay; custom_ui looks for it */
     cp_iface iface;
     cp_wifi wifi;
     cp_identity id;
@@ -48,8 +51,13 @@ static struct {
     struct control {
         int fd; /* 0: this place is free */
         cp_control c;
+        cp_session *session; /* NULL until the phone sets one up. Only one of them has it */
     } controls[MAX_CONTROLS];
-} box = {.iface_name = "wlan0", .wifi_file = "/tmp/hostapd-custom_ui.conf", .dir = "/data/carplay"};
+    cp_session_config session_config;
+    cp_ui ui;
+    bool hidden, marked;
+} box = {.iface_name = "wlan0", .wifi_file = "/tmp/hostapd-custom_ui.conf", .dir = "/data/carplay", .socket = "/tmp/carplay-sidecar.sock",
+         .mark = "/tmp/carplay", .marked = true /* perhaps: we may have crashed */};
 
 static volatile sig_atomic_t stopped;
 static void stop(int sig) {
@@ -91,6 +99,9 @@ static bool load_identity(void) {
     return true;
 }
 
+static int session_request(void *ctx, const cp_request *r, const uint8_t shared[32], cp_buf *body);
+static void disconnect_bluetooth(const char *phone);
+
 /* Needs the network, the chip, the identity and the Bluetooth address. */
 static void describe(void) {
     box.info = (cp_info){
@@ -120,7 +131,8 @@ static void describe(void) {
     unsigned m[6] = {0};
     sscanf(box.bluetooth.address, "%x:%x:%x:%x:%x:%x", &m[0], &m[1], &m[2], &m[3], &m[4], &m[5]);
     for (int i = 0; i < 6; i++) box.iap2.bt_mac[i] = (uint8_t)m[i];
-    box.control = (cp_control_config){&box.id, box.dir, &box.auth, &box.info};
+    box.control = (cp_control_config){&box.id, box.dir, &box.auth, &box.info, session_request};
+    box.session_config = (cp_session_config){&box.iface, &box.info, &box.iap2, &box.auth, disconnect_bluetooth};
     cp_mdns_free(&box.mdns);
     cp_mdns_init(&box.mdns, &(cp_mdns_service){
                                 .name = BRAND,
@@ -140,7 +152,7 @@ static void phone_connected(void *ctx, int fd, const char *phone) {
     (void)phone; /* its address stays out of the log */
     if (box.have_phone) iap2_conn_close(&box.phone); /* a phone that comes back without saying goodbye */
     printf("[cp] a phone connected over Bluetooth\n");
-    iap2_conn_open(&box.phone, fd, &box.iap2, &box.auth);
+    iap2_conn_open(&box.phone, fd, &box.iap2, &box.auth, false);
     box.have_phone = true;
 }
 
@@ -151,6 +163,81 @@ static void run_phone(void) {
     printf("[cp] the phone's Bluetooth connection ended\n");
 }
 
+static void disconnect_bluetooth(const char *phone) { cp_bluetooth_disconnect(&box.bluetooth, phone); }
+
+static cp_session *session(void) {
+    for (int i = 0; i < MAX_CONTROLS; i++)
+        if (box.controls[i].session) return box.controls[i].session;
+    return NULL;
+}
+
+/* Tells custom_ui whether a phone runs CarPlay. */
+static void mark(void) {
+    cp_session *s = session();
+    bool live = s && cp_session_live(s);
+    if (live == box.marked) return;
+    box.marked = live;
+    if (!live) {
+        unlink(box.mark);
+        return;
+    }
+    int fd = open(box.mark, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+    if (fd < 0 || write(fd, "1\n", 2) != 2) perror(box.mark);
+    if (fd >= 0) close(fd);
+}
+
+static int session_request(void *ctx, const cp_request *r, const uint8_t shared[32], cp_buf *body) {
+    struct control *k = ctx;
+    if (!k->session && strcmp(r->method, "SETUP") != 0) return 200; /* nothing to do it with */
+    if (!k->session) {
+        struct sockaddr_in6 phone;
+        socklen_t len = sizeof(phone);
+        if (getpeername(k->fd, (struct sockaddr *)&phone, &len) != 0) return 500;
+        for (int i = 0; i < MAX_CONTROLS; i++) { /* the phone came back on a new connection */
+            cp_session_close(box.controls[i].session);
+            box.controls[i].session = NULL;
+        }
+        k->session = cp_session_open(&box.session_config, &phone.sin6_addr, shared);
+        cp_session_show(k->session, !box.hidden);
+    }
+    return cp_session_request(k->session, r, body);
+}
+
+static const char *ui_command(const char *line) {
+    static char status[64];
+    cp_session *s = session();
+    char action[8];
+    int x, y;
+    if (sscanf(line, "TOUCH %d %d %7s", &x, &y, action) == 3) {
+        if (s) cp_session_touch(s, x, y, strcmp(action, "UP") != 0);
+        return NULL;
+    }
+    if (sscanf(line, "KEY %d", &x) == 1) {
+        if (s) cp_session_key(s, (unsigned)x);
+        return NULL;
+    }
+    if (sscanf(line, "ROTARY %d", &x) == 1) {
+        if (s) cp_session_turn(s, x);
+        return NULL;
+    }
+    if (!strcmp(line, "STATUS")) {
+        bool live = s && cp_session_live(s), busy = s || box.have_phone;
+        snprintf(status, sizeof(status), "STATE %s\n", live ? "Connected CarPlay" : busy ? "Connecting CarPlay" : "Idle Waiting for phone");
+        return status;
+    }
+    if (!strcmp(line, "FOCUS")) return s && cp_session_wants_menu(s) ? "NATIVE\n" : "PROJECTED\n";
+    if (!strcmp(line, "SHOW") || !strcmp(line, "RESUME") || !strcmp(line, "HIDE") || !strcmp(line, "NATIVE")) {
+        box.hidden = !strcmp(line, "HIDE") || !strcmp(line, "NATIVE");
+        if (s) cp_session_show(s, !box.hidden);
+    } else if (sscanf(line, "NIGHT %d", &x) == 1) {
+        box.info.night = x == 1;
+        if (s) cp_session_night(s, box.info.night);
+    } else if (sscanf(line, "AUDIOFOCUS %d", &x) == 1) {
+        if (s) cp_session_take_sound(s, x != 1);
+    }
+    return "OK\n";
+}
+
 static void accept_control(int listener) {
     int fd = accept4(listener, NULL, NULL, SOCK_CLOEXEC | SOCK_NONBLOCK);
     if (fd < 0) return;
@@ -158,20 +245,28 @@ static void accept_control(int listener) {
         if (box.controls[i].fd) continue;
         box.controls[i].fd = fd;
         cp_control_init(&box.controls[i].c, &box.control);
+        box.controls[i].c.ctx = &box.controls[i];
         printf("[cp] the phone connected over Wi-Fi\n");
         return;
     }
     close(fd);
 }
 
+static void close_control(struct control *k) {
+    if (!k->fd) return;
+    cp_session_close(k->session);
+    k->session = NULL;
+    close(k->fd);
+    k->fd = 0;
+    cp_control_free(&k->c);
+}
+
 static void run_control(struct control *k) {
     int got;
     while ((got = cp_receive(k->fd, &k->c.in)) > 0) {}
     bool alive = cp_control_handle(&k->c);
-    if (cp_flush(k->fd, &k->c.out) && alive && got == 0) return;
-    close(k->fd);
-    k->fd = 0;
-    cp_control_free(&k->c);
+    if (cp_flush(k->fd, &k->c.out) && alive && got == 0 && (!k->session || cp_session_run(k->session))) return;
+    close_control(k);
     printf("[cp] the phone's Wi-Fi connection ended\n");
 }
 
@@ -180,7 +275,7 @@ static int run(int listener, int mdns) {
     uint64_t announce = cp_now(), check = announce + NETWORK_CHECK_MS;
     int announced = 0;
     while (!stopped) {
-        struct pollfd p[4 + MAX_CONTROLS];
+        struct pollfd p[4 + MAX_CONTROLS + CP_SESSION_FDS + CP_UI_CLIENTS + 1];
         nfds_t n = 0;
         p[n++] = (struct pollfd){cp_bluetooth_fd(&box.bluetooth), POLLIN, 0};
         p[n++] = (struct pollfd){listener, POLLIN, 0};
@@ -191,7 +286,12 @@ static int run(int listener, int mdns) {
             if (box.controls[i].fd)
                 p[n++] = (struct pollfd){box.controls[i].fd, (short)(box.controls[i].c.out.len ? POLLIN | POLLOUT : POLLIN), 0};
 
+        cp_session *s = session();
+        if (s) n += cp_session_poll(s, p + n);
+        n += cp_ui_poll(&box.ui, p + n);
+
         uint64_t now = cp_now(), next = check;
+        if (s && cp_session_deadline(s) < next) next = cp_session_deadline(s);
         if (announced < 3 && announce < next) next = announce;
         uint64_t due = box.have_phone ? iap2_link_deadline(&box.phone.link) : 0;
         if (due && due < next) next = due;
@@ -208,6 +308,8 @@ static int run(int listener, int mdns) {
         for (int i = 0; i < MAX_CONTROLS; i++)
             if (box.controls[i].fd) run_control(&box.controls[i]);
         run_phone();
+        cp_ui_run(&box.ui);
+        mark();
         if (!cp_bluetooth_run(&box.bluetooth)) {
             fprintf(stderr, "[cp] Bluetooth is gone\n");
             return 1;
@@ -240,17 +342,15 @@ static int serve(void) {
         describe();
         listener = cp_listen(&box.iface, PORT);
         mdns = cp_mdns_socket(&box.iface);
-        if (listener >= 0 && mdns >= 0 && cp_bluetooth_offer(&box.bluetooth)) {
+        if (listener >= 0 && mdns >= 0 && cp_ui_open(&box.ui, box.socket, ui_command) && cp_bluetooth_offer(&box.bluetooth)) {
             printf("[cp] ready: CarPlay is offered over Bluetooth and Wi-Fi\n");
             code = run(listener, mdns);
         }
     }
     if (box.have_phone) iap2_conn_close(&box.phone);
-    for (int i = 0; i < MAX_CONTROLS; i++) {
-        if (!box.controls[i].fd) continue;
-        close(box.controls[i].fd);
-        cp_control_free(&box.controls[i].c);
-    }
+    for (int i = 0; i < MAX_CONTROLS; i++) close_control(&box.controls[i]);
+    mark();
+    cp_ui_close(&box.ui);
     cp_bluetooth_close(&box.bluetooth);
     if (listener >= 0) close(listener);
     if (mdns >= 0) close(mdns);
@@ -324,11 +424,7 @@ static bool check_connection(void) {
                  memcmp(answer.data, "RTSP/1.0 200 OK", 15) == 0;
         }
     }
-    if (box.controls[0].fd) {
-        close(box.controls[0].fd);
-        cp_control_free(&box.controls[0].c);
-        box.controls[0].fd = 0;
-    }
+    close_control(&box.controls[0]);
     if (listener >= 0) close(listener);
     if (fd >= 0) close(fd);
     cp_buf_free(&answer);
@@ -372,8 +468,12 @@ int main(int argc, char **argv) {
             box.wifi_file = argv[++i];
         } else if (!strcmp(argv[i], "--data") && i + 1 < argc) {
             box.dir = argv[++i];
+        } else if (!strcmp(argv[i], "--socket") && i + 1 < argc) {
+            box.socket = argv[++i];
+        } else if (!strcmp(argv[i], "--mark") && i + 1 < argc) {
+            box.mark = argv[++i];
         } else {
-            fprintf(stderr, "Use: carplay-sidecar [--check] [--interface wlan0] [--wifi HOSTAPD_SETTINGS] [--data FOLDER]\n"
+            fprintf(stderr, "Use: carplay-sidecar [--check] [--interface wlan0] [--wifi HOSTAPD_SETTINGS] [--data FOLDER] [--socket PATH] [--mark PATH]\n"
                             "  --check  a self-test that needs no phone, then stop\n");
             return 2;
         }

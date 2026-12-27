@@ -83,8 +83,8 @@ static void send_ack(iap2_link *l) {
 }
 
 static void send_syn(iap2_link *l, uint64_t now) {
-    static const uint8_t sessions[] = {IAP2_CONTROL_SESSION, 0, 1, IAP2_EA_SESSION, 2, 1, IAP2_FILE_SESSION, 1, 2};
     const iap2_params *p = &l->ours;
+    const uint8_t sessions[] = {IAP2_CONTROL_SESSION, 0, p->control_version, IAP2_EA_SESSION, 2, 1, IAP2_FILE_SESSION, 1, 2};
     cp_buf b = {0};
     cp_buf_u8(&b, 1);
     cp_buf_u8(&b, p->max_outstanding);
@@ -330,7 +330,7 @@ void iap2_link_feed(iap2_link *l, const uint8_t *data, size_t len, uint64_t now)
 
 void iap2_link_init(iap2_link *l, void (*deliver)(void *, uint8_t, const uint8_t *, size_t), void *ctx) {
     memset(l, 0, sizeof(*l));
-    l->ours = (iap2_params){4, 0xffff, 1500, 100, 5, 2};
+    l->ours = (iap2_params){4, 0xffff, 1500, 100, 5, 2, 1};
     l->link = l->ours;
     l->deliver = deliver;
     l->ctx = ctx;
@@ -353,6 +353,17 @@ void iap2_link_start(iap2_link *l, uint64_t now) {
     l->state = IAP2_DETECT;
     cp_buf_put(&l->out, MARKER, sizeof(MARKER));
     l->detect_at = now + DETECT_MS;
+}
+
+void iap2_link_start_inside(iap2_link *l, uint64_t now) {
+    if (l->state != IAP2_IDLE) return;
+    l->ours.retransmit_ms = l->ours.ack_ms = 0;
+    l->ours.max_retransmits = l->ours.max_cumulative_acks = 0;
+    l->link = l->ours;
+    cp_buf_put(&l->out, MARKER, sizeof(MARKER));
+    l->saw_marker = true; /* the phone's own is skipped, like anything that isn't a packet */
+    l->state = IAP2_NEGOTIATE;
+    send_syn(l, now);
 }
 
 void iap2_link_closed(iap2_link *l) { die(l, NULL); }

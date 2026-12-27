@@ -4,7 +4,7 @@
 
 It gets a network of its own, a D-Bus of its own with a stand-in for BlueZ, and a pretended Apple chip.
 A simulated iPhone then connects over "Bluetooth", is told where CarPlay listens, finds the announcement,
-connects over IPv6 and pairs. Needs root in a network namespace, which unshare gives without being root.
+connects over IPv6, pairs, and runs a session with video, sound, microphone and touches (session.py). Needs root in a network namespace, which unshare gives without being root.
 """
 import ctypes
 import os
@@ -28,6 +28,7 @@ from gi.repository import GLib
 
 sys.dont_write_bytecode = True
 import compare
+import session
 from compare import MARKER, message, packet, record
 
 UUIDS = {"00000000-deca-fade-deca-deafdecacaff", "ec884348-cd41-40a2-9727-575d50bf1fd3"}
@@ -67,6 +68,16 @@ class Manager(dbus.service.Object):
         self.adapter.profiles[str(uuid)] = {"path": path, "options": options, "sender": sender}
 
 
+class Device(dbus.service.Object):
+    def __init__(self, bus, box):
+        self.box = box
+        super().__init__(bus, "/org/bluez/hci0/dev_44_55_66_77_88_99")
+
+    @dbus.service.method("org.bluez.Device1", "", "")
+    def Disconnect(self):
+        self.box.disconnected.append(self._object_path)
+
+
 class Box:
     """One run of the program, with everything it needs."""
 
@@ -86,6 +97,7 @@ class Box:
         self.bus = dbus.bus.BusConnection(f"unix:path={self.dir}/bus")
         self.adapter = Adapter(self.bus)
         self.manager = Manager(self.bus, self.adapter)
+        self.disconnected, self.device = [], Device(self.bus, self)
         self.name = dbus.service.BusName("org.bluez", self.bus)
         self.bus.add_signal_receiver(self.gone, "NameOwnerChanged", "org.freedesktop.DBus")
         self.loop = GLib.MainLoop()
@@ -98,8 +110,10 @@ class Box:
     def start(self, *options, **env):
         self.log = open(f"{self.dir}/log", "w+")
         self.p = subprocess.Popen([PROGRAM, "--interface", "box0", "--wifi", f"{self.dir}/hostapd.conf", "--data",
-                                   f"{self.dir}/data", *options], stdout=self.log, stderr=self.log,
-                                  env={**os.environ, "DBUS_SYSTEM_BUS_ADDRESS": f"unix:path={self.dir}/bus", **env})
+                                   f"{self.dir}/data", "--socket", f"{self.dir}/ui",
+                                   "--mark", f"{self.dir}/mark", *options], stdout=self.log, stderr=self.log,
+                                  env={**os.environ, "DBUS_SYSTEM_BUS_ADDRESS": f"unix:path={self.dir}/bus", "FAKE_SOUND": self.dir,
+                                       "FAKE_VIDEO": f"{self.dir}/video", "ASAN_OPTIONS": "detect_leaks=1", **env})
 
     def output(self):
         with open(f"{self.dir}/log") as f:
@@ -141,7 +155,7 @@ class Link:
         assert self.take(6) == MARKER
         sock.sendall(MARKER)
         control, self.theirs, _, _, data = self.packet()
-        assert control == 0x80 and data[0] == 1 and data[10:] == bytes.fromhex("0a00010b02010c0102")
+        assert control == 0x80 and data[0] == 1 and data[10:] == bytes.fromhex("0a00020b02010c0102")
         self.sent = random.randrange(256)
         sock.sendall(packet(0xc0, self.sent, self.theirs, 0, struct.pack(">BBHHHBB", 1, 4, 500, 1500, 20, 5, 1) + data[10:]))
         assert self.packet()[0] == 0x40
@@ -210,6 +224,10 @@ def signed(certificate, challenge, signature):
 def bring_up(box):
     """The whole Bluetooth part. Returns the phone's side of the link and what it was told."""
     link = Link(box.phone())
+    return link, identify(link)
+
+
+def identify(link):
     link.send(message(0x1d00))
     identity = link.expect(0x1d01)
     assert identity[0] == b"Limcet Auto\0" and parameters(identity[17])[3] == bytes.fromhex("112233aabbcc")
@@ -233,8 +251,7 @@ def bring_up(box):
         link.pump()
     assert link.files == [b"\x07\x01", b"\x07\x05"]
     link.send(message(0x4300, (1, struct.pack(">HHB", 5, 0, 1))))
-    start = link.expect(0x4301)
-    return link, start
+    return link.expect(0x4301)
 
 
 class Control:
@@ -377,13 +394,7 @@ def test_iphone(box):
     announced = re.search(rb"pi=([0-9a-f-]{36})", found)[1]
     compare.BOX_ID = announced
     assert phone.pair() and phone.box_key.public_bytes(*compare.RAW).hex().encode() == public
-    # pair-verify, keeping the secret for the encryption
-    secrets, exchange = [], compare.X25519PrivateKey.exchange
-    original = compare.hkdf
-    compare.hkdf = lambda key, *rest: (secrets.append(key), original(key, *rest))[1]
-    assert phone.verify()
-    compare.hkdf = original
-    c.encrypt(secrets[-1])
+    verify(phone)
     status, body = c.request("GET", "/info", pieces=4)
     info = plistlib.loads(body)
     assert status == 200 and info["deviceID"].encode() == device, info
@@ -391,7 +402,7 @@ def test_iphone(box):
     status, body = c.request("POST", "/auth-setup", b"\1" + ours)
     assert status == 200 and len(body) > 128
     assert c.request("POST", "/auth-setup", b"\2" + ours)[0] == 400
-    assert c.request("SETUP", "/x")[0] == 500, "the next step of the plan"
+    assert c.request("POST", "/feedback") == (200, b"")
     c.sock.sendall(b"\x05\x00" + bytes(21))  # forged
     try:
         assert not c.sock.recv(100)
@@ -429,6 +440,73 @@ def test_iphone(box):
     wait(lambda: not box.adapter.profiles, "the services to be gone")
 
 
+def verify(phone):
+    """pair-verify, keeping the secret for the encryption."""
+    secrets, original = [], compare.hkdf
+    compare.hkdf = lambda key, *rest: (secrets.append(key), original(key, *rest))[1]
+    assert phone.verify()
+    compare.hkdf = original
+    phone.control.encrypt(secrets[-1])
+    return secrets[-1]
+
+
+class Test:
+    """What session.py needs to know."""
+
+    def __init__(self, box, phone, address):
+        self.box, self.address, self.dir = box, address, box.dir
+        self.wait, self.link_class, self.identify = wait, Link, identify
+        self.phone = phone
+        self.connect()
+
+    def connect(self):
+        self.phone.control = self.control = Control(self.address, 7000)
+        self.shared = verify(self.phone)
+
+    def ui(self):
+        s = socket.socket(socket.AF_UNIX)
+        s.connect(f"{self.dir}/ui")
+        s.settimeout(5)
+
+        def say(line, answer=True):
+            s.sendall(line.encode() + b"\n")
+            if answer:
+                got = b""
+                while not got.endswith(b"\n"):
+                    got += s.recv(200)
+                return got.decode().split("\n")[-2] + "\n"
+        return say
+
+
+def test_session(box):
+    open(f"{box.dir}/mark", "w").close()  # left behind by a crash
+    box.start(FAKE_SOUND_PPM="800")
+    box.said("ready")
+    address = cp_address()
+    phone = Iphone()
+    phone.control = Control(address, 7000)
+    compare.BOX_ID = re.search(rb"pi=([0-9a-f-]{36})", find(True))[1]
+    assert phone.pair()
+    t = Test(box, phone, address)
+    fds = lambda: len(os.listdir(f"/proc/{box.p.pid}/fd"))
+    before = fds()
+    for part in (session.whole_session, session.broken_input):
+        begin = time.monotonic()
+        part(t)
+        print(f"  {part.__name__}: ok, {time.monotonic() - begin:.1f} s", flush=True)
+        t.control.sock.close()
+        t.connect()
+    session.silence(t)
+    time.sleep(.3)
+    assert fds() <= before, "everything is closed"
+    assert box.stop() == 0 and "ERROR" not in box.output(), box.output()
+
+
+def cp_address():
+    text = subprocess.run("ip -6 -o addr show dev box0 scope link", shell=True, check=True, stdout=subprocess.PIPE, text=True).stdout
+    return re.search("inet6 ([^/]+)/", text)[1]
+
+
 def test_losses(box):
     box.start()
     box.said("ready")
@@ -443,9 +521,11 @@ def test_losses(box):
 
 def main():
     sh("ip link set lo up; ip link add box0 type veth peer name phone0; ip link set box0 up; ip link set phone0 up")
+    wait(lambda: b"fe80" in subprocess.run("ip -6 -o addr show dev phone0 -tentative", shell=True, stdout=subprocess.PIPE).stdout, "the network")
     box = Box()
     try:
-        for test in (test_self_test, test_iphone, test_losses):
+        tests = (test_self_test, test_iphone, test_session, test_losses)
+        for test in [t for t in tests if not sys.argv[2:] or t.__name__[5:] in sys.argv[2:]]:
             begin = time.monotonic()
             test(box)
             print(f"{test.__name__}: ok, {time.monotonic() - begin:.1f} s", flush=True)

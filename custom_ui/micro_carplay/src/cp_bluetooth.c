@@ -193,6 +193,19 @@ bool cp_bluetooth_run(cp_bluetooth *b) {
     return dbus_connection_get_is_connected(b->bus);
 }
 
+void cp_bluetooth_disconnect(cp_bluetooth *b, const char *phone) {
+    char path[] = "/org/bluez/hci0/dev_00_00_00_00_00_00";
+    unsigned m[6];
+    int end = 0;
+    if (sscanf(phone, "%2x:%2x:%2x:%2x:%2x:%2x%n", &m[0], &m[1], &m[2], &m[3], &m[4], &m[5], &end) != 6 || phone[end]) return;
+    snprintf(path + sizeof(path) - 18, 18, "%02X_%02X_%02X_%02X_%02X_%02X", m[0], m[1], m[2], m[3], m[4], m[5]);
+    DBusMessage *msg = dbus_message_new_method_call(BLUEZ, path, "org.bluez.Device1", "Disconnect");
+    dbus_message_set_no_reply(msg, TRUE);
+    dbus_connection_send(b->bus, msg, NULL);
+    dbus_connection_flush(b->bus);
+    dbus_message_unref(msg);
+}
+
 void cp_bluetooth_close(cp_bluetooth *b) {
     if (!b->bus) return;
     dbus_connection_close(b->bus);

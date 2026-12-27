@@ -22,7 +22,9 @@ int cp_ipv6_switch(const char *name, bool on);
 /* CarPlay over Wi-Fi uses only link-local IPv6 addresses. The kernel makes one once the access point is
  * up; false while there is none that can be used. */
 bool cp_iface_find(cp_iface *f, const char *name);
-int cp_listen(const cp_iface *f, uint16_t port); /* negative if it fails */
+int cp_listen(const cp_iface *f, uint16_t port); /* negative if it fails. Port 0 takes a free one */
+int cp_udp(const cp_iface *f); /* on a free port */
+uint16_t cp_local_port(int fd); /* 0 if it fails */
 bool cp_nonblocking(int fd);
 /* Sends what it can from the front of `out`. False if the connection is broken. */
 bool cp_flush(int fd, cp_buf *out);

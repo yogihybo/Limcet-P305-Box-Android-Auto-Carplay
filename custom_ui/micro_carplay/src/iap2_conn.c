@@ -25,13 +25,17 @@ static void deliver(void *ctx, uint8_t session, const uint8_t *data, size_t len)
         file(c, data, len);
 }
 
-void iap2_conn_open(iap2_conn *c, int fd, const iap2_config *config, const cp_auth_chip *chip) {
+void iap2_conn_open(iap2_conn *c, int fd, const iap2_config *config, const cp_auth_chip *chip, bool inside) {
     memset(c, 0, sizeof(*c));
     c->fd = fd;
     cp_nonblocking(fd);
     iap2_link_init(&c->link, deliver, c);
     iap2_session_init(&c->session, config, chip);
-    iap2_link_start(&c->link, cp_now());
+    c->link.ours.control_version = 2;
+    if (inside)
+        iap2_link_start_inside(&c->link, cp_now());
+    else
+        iap2_link_start(&c->link, cp_now());
 }
 
 void iap2_conn_close(iap2_conn *c) {

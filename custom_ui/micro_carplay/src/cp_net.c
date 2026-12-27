@@ -79,6 +79,21 @@ int cp_listen(const cp_iface *f, uint16_t port) {
     return -1;
 }
 
+int cp_udp(const cp_iface *f) {
+    struct sockaddr_in6 a = {.sin6_family = AF_INET6, .sin6_addr = f->address, .sin6_scope_id = f->index};
+    int fd = socket(AF_INET6, SOCK_DGRAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
+    if (fd >= 0 && bind(fd, (struct sockaddr *)&a, sizeof(a)) == 0) return fd;
+    perror("[cp] a socket for CarPlay");
+    if (fd >= 0) close(fd);
+    return -1;
+}
+
+uint16_t cp_local_port(int fd) {
+    struct sockaddr_in6 a;
+    socklen_t len = sizeof(a);
+    return getsockname(fd, (struct sockaddr *)&a, &len) == 0 ? ntohs(a.sin6_port) : 0;
+}
+
 bool cp_nonblocking(int fd) {
     int flags = fcntl(fd, F_GETFL);
     return flags >= 0 && fcntl(fd, F_SETFL, flags | O_NONBLOCK) == 0;

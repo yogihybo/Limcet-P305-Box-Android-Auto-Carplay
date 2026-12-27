@@ -20,6 +20,7 @@ typedef struct {
     uint16_t ack_ms;
     uint8_t max_retransmits;
     uint8_t max_cumulative_acks;
+    uint8_t control_version; /* of the control session */
 } iap2_params;
 
 typedef struct {
@@ -64,6 +65,9 @@ void iap2_link_init(iap2_link *l, void (*deliver)(void *, uint8_t, const uint8_t
 void iap2_link_free(iap2_link *l);
 /* now is a time in milliseconds, and more than 0. */
 void iap2_link_start(iap2_link *l, uint64_t now);
+/* The same inside a CarPlay session: goes straight on, without waiting for the phone's greeting. The
+ * connection below never loses anything, so nothing is acknowledged or sent again. */
+void iap2_link_start_inside(iap2_link *l, uint64_t now);
 void iap2_link_feed(iap2_link *l, const uint8_t *data, size_t len, uint64_t now);
 void iap2_link_closed(iap2_link *l);
 void iap2_link_tick(iap2_link *l, uint64_t now);

@@ -295,9 +295,9 @@ void cp_keys_events(const uint8_t shared[32], uint8_t read[32], uint8_t write[32
     cp_hkdf_sha512(write, shared, 32, "Events-Salt", "Events-Write-Encryption-Key");
 }
 
-void cp_key_stream(const uint8_t shared[32], uint64_t connection_id, bool to_box, uint8_t key[32]) {
-    char salt[48];
-    snprintf(salt, sizeof(salt), "DataStream-Salt%llu", (unsigned long long)connection_id);
+void cp_key_stream(const uint8_t shared[32], const char *id, bool to_box, uint8_t key[32]) {
+    char salt[128];
+    snprintf(salt, sizeof(salt), "DataStream-Salt%s", id);
     cp_hkdf_sha512(key, shared, 32, salt,
                    to_box ? "DataStream-Output-Encryption-Key" : "DataStream-Input-Encryption-Key");
 }

@@ -8,13 +8,15 @@
 #include "cp_rtsp.h"
 
 /* The control connection: the phone connects to us over Wi-Fi and sends requests. No input or output
- * here: feed what came, send what is in `out`. Pairing works; the session itself (SETUP and what comes
- * after) isn't written yet. */
+ * here: feed what came, send what is in `out`. Pairing is handled here, the session by `session`. */
 typedef struct {
     const cp_identity *id;
     const char *dir; /* where paired phones are kept */
     const cp_auth_chip *chip;
     const cp_info *info;
+    /* A request once the connection is encrypted. Returns the status, and leaves the answer's property
+     * list in `body` if there is one. */
+    int (*session)(void *ctx, const cp_request *r, const uint8_t shared[32], cp_buf *body);
 } cp_control_config;
 
 typedef struct {
@@ -24,6 +26,7 @@ typedef struct {
     bool encrypted; /* since pair-verify */
     cp_cipher cipher;
     cp_buf in, plain, out;
+    void *ctx; /* for session() */
 } cp_control;
 
 void cp_control_init(cp_control *c, const cp_control_config *config);

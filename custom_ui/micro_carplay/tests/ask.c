@@ -298,8 +298,8 @@ static bool answer(char **a, int n) {
         const uint8_t *shared = key_arg(a[1]);
         cp_keys_control(shared, k[0], k[1]);
         cp_keys_events(shared, k[2], k[3]);
-        cp_key_stream(shared, strtoull(a[2], NULL, 10), true, k[4]);
-        cp_key_stream(shared, strtoull(a[2], NULL, 10), false, k[5]);
+        cp_key_stream(shared, a[2], true, k[4]);
+        cp_key_stream(shared, a[2], false, k[5]);
         for (int i = 0; i < 6; i++) {
             show(k[i], 32);
             printf(" ");

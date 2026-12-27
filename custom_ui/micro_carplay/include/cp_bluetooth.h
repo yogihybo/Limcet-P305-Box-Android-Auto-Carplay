@@ -21,6 +21,8 @@ bool cp_bluetooth_offer(cp_bluetooth *b);  /* registers the services */
 bool cp_bluetooth_offered(cp_bluetooth *b); /* asks BlueZ whether the adapter shows them */
 int cp_bluetooth_fd(cp_bluetooth *b);
 bool cp_bluetooth_run(cp_bluetooth *b); /* false if the bus is gone */
+/* Drops the connection to a phone, "AA:BB:CC:DD:EE:FF". Doesn't wait for it. */
+void cp_bluetooth_disconnect(cp_bluetooth *b, const char *phone);
 void cp_bluetooth_close(cp_bluetooth *b); /* BlueZ then forgets the services */
 
 #endif

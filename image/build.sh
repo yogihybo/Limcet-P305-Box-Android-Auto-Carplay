@@ -263,7 +263,7 @@ else
           "$CUSTOM_UI_DIR/build/video-decoder" "$CUSTOM_UI_DIR/build/video-play" \
           "$CUSTOM_UI_DIR/build/hal.conf" "$CUSTOM_UI_DIR/build/default_settings.conf" \
           "$DYN_OVERLAY_DIR/usr/bin/"
-    # CarPlay is unfinished: only development images have it, and only for its self-test.
+    # CarPlay hasn't been tried with a real iPhone: only development images have it.
     if [[ -z "$RELEASE" ]]; then
         install -m 755 "$CUSTOM_UI_DIR/build/carplay-sidecar" "$DYN_OVERLAY_DIR/usr/bin/carplay-sidecar"
     fi

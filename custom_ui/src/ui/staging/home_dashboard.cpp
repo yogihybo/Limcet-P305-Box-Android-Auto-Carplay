@@ -4,7 +4,6 @@
 #include "ui/staging/nav_rail.h"
 #include "ui/staging/settings_screen.h"
 #include "ui/android_auto_screen.h"
-#include "ui/carplay_screen.h"
 #include "ui/bluetooth_screen.h"
 #include "ui/reverse_camera_screen.h"
 #include "ui/staging/icons.h"
@@ -40,43 +39,26 @@ struct DashboardWidgets {
 void update_dashboard_status(DashboardWidgets * w) {
     if (!w) return;
 
-    std::string proj = core::default_store().get_string("ProjectionType", "AndroidAuto", "General");
-    bool is_carplay = (proj == "CarPlay");
-
     if (w->aa_title_lbl) {
-        lv_label_set_text(w->aa_title_lbl, is_carplay ? "Apple CarPlay" : "Android Auto");
+        lv_label_set_text(w->aa_title_lbl, hal::selected_projection().name);
     }
 
     if (w->aa_status_lbl && w->connect_lbl) {
-        if (is_carplay) {
-            FILE * f = fopen("/tmp/carplay", "r");
-            bool is_linked = (f != nullptr);
-            if (f) fclose(f);
-
-            if (is_linked) {
-                lv_label_set_text(w->aa_status_lbl, "Session: Active (Connected)");
-                lv_label_set_text(w->connect_lbl, "Open Session");
-            } else {
-                lv_label_set_text(w->aa_status_lbl, "Connection: Ready to pair");
-                lv_label_set_text(w->connect_lbl, "Quick Connect");
-            }
+        // 2026-09-05: consolidated onto the shared status poller --
+        // see androidauto_client.h's own AndroidAutoStatusSnapshot
+        // comment. This screen no longer runs its own socket/thread
+        // at all; hal::cached_android_auto_status() is a cheap,
+        // non-blocking read of the one shared background poll.
+        std::string line = hal::cached_android_auto_status().status_line;
+        if (line.rfind("STATE Connected", 0) == 0) {
+            lv_label_set_text(w->aa_status_lbl, "Session: Active (Connected)");
+            lv_label_set_text(w->connect_lbl, "Open Session");
+        } else if (line.rfind("STATE Connecting", 0) == 0) {
+            lv_label_set_text(w->aa_status_lbl, "Connection: Connecting...");
+            lv_label_set_text(w->connect_lbl, "Connecting...");
         } else {
-            // 2026-09-05: consolidated onto the shared status poller --
-            // see androidauto_client.h's own AndroidAutoStatusSnapshot
-            // comment. This screen no longer runs its own socket/thread
-            // at all; hal::cached_android_auto_status() is a cheap,
-            // non-blocking read of the one shared background poll.
-            std::string line = hal::cached_android_auto_status().status_line;
-            if (line.rfind("STATE Connected", 0) == 0) {
-                lv_label_set_text(w->aa_status_lbl, "Session: Active (Connected)");
-                lv_label_set_text(w->connect_lbl, "Open Session");
-            } else if (line.rfind("STATE Connecting", 0) == 0) {
-                lv_label_set_text(w->aa_status_lbl, "Connection: Connecting...");
-                lv_label_set_text(w->connect_lbl, "Connecting...");
-            } else {
-                lv_label_set_text(w->aa_status_lbl, "Connection: Ready to pair");
-                lv_label_set_text(w->connect_lbl, "Quick Connect");
-            }
+            lv_label_set_text(w->aa_status_lbl, "Connection: Ready to pair");
+            lv_label_set_text(w->connect_lbl, "Quick Connect");
         }
     }
 
@@ -117,24 +99,21 @@ void poll_timer_cb(lv_timer_t * timer) {
 
 void quick_connect_clicked_cb(lv_event_t * e) {
     auto * w = static_cast<DashboardWidgets *>(lv_event_get_user_data(e));
-    std::string proj = core::default_store().get_string("ProjectionType", "AndroidAuto", "General");
-    if (proj == "CarPlay") {
-        core::navigation::push(ui::create_carplay_screen);
-    } else {
-        if (w && w->connect_lbl) {
-            lv_label_set_text(w->connect_lbl, "Connecting...");
-        }
-        if (w && w->aa_status_lbl) {
-            lv_label_set_text(w->aa_status_lbl, "Connection: Connecting...");
-        }
-        std::string line = hal::cached_android_auto_status().status_line;
-        if (line.rfind("STATE Connected", 0) != 0) {
-            core::SizedThread(core::kDefaultThreadStackSize, []() {
-                client().requestConnect();
-            }).detach();
-        }
-        core::navigation::push(ui::create_android_auto_screen);
+    if (w && w->connect_lbl) {
+        lv_label_set_text(w->connect_lbl, "Connecting...");
     }
+    if (w && w->aa_status_lbl) {
+        lv_label_set_text(w->aa_status_lbl, "Connection: Connecting...");
+    }
+    std::string line = hal::cached_android_auto_status().status_line;
+    if (line.rfind("STATE Connected", 0) != 0) {
+        core::SizedThread(core::kDefaultThreadStackSize, []() {
+            client().requestConnect();
+            // The phone starts CarPlay by itself once Bluetooth is there.
+            if (hal::selected_projection().carplay) hal::auto_reconnect_paired_device(hal::shared_handle());
+        }).detach();
+    }
+    core::navigation::push(ui::create_android_auto_screen);
 }
 
 // 2026-09-05: real hardware bug found via code review -- these three

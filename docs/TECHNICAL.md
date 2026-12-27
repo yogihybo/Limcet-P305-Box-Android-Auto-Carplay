@@ -458,8 +458,8 @@ on this box, with the stock software too.
 
 ### What CarPlay would need
 
-`custom_ui` has never had working CarPlay. Its CarPlay screen (added 2026-08-26) only watches for the file
-`/tmp/carplay`. The plan was first to bring the working parts across from stock. **CarPlay has never been tested in this project, in any interface,** because no iPhone
+`custom_ui` has never had working CarPlay. Until 2026-12-27 its CarPlay screen only watched for the file
+`/tmp/carplay`; now it shows and controls `carplay-sidecar`, described below. The plan was first to bring the working parts across from stock. **CarPlay has never been tested in this project, in any interface,** because no iPhone
 was available. Older notes that say "CarPlay/Android Auto works" are only about Android Auto.
 
 What reading the stock files shows (2026-12-24):
@@ -496,7 +496,8 @@ libraries above. LIVI itself is written in Rust and brings GStreamer, PipeWire a
    box's own build in an emulator. In 30 random sessions the phone got the same answers and commands as from LIVI. The
    program is 3.3 MB, with the decoders for AAC and Opus, and used 10 MB of memory in a session on the PC. How much of the
    box's processor it needs isn't measured. Phone calls are an open question, see its README.
-4. In the car, with a borrowed iPhone and a separate test image.
+4. In the car, with a borrowed iPhone and a separate test image. `custom_ui` is ready for it: Settings, "Phone Projection"
+   chooses between Android Auto and CarPlay, and only the chosen program runs.
 
 Wired CarPlay isn't part of this. Only step 4 can show that a real iPhone accepts us.
 

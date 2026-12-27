@@ -3,8 +3,9 @@
 Wireless CarPlay in C, for the same reason `micro_aap` is in C: the box has only 166 MB of memory.
 
 **No real iPhone has been tried yet.** A simulated one runs whole sessions with video, sound, microphone, touch and
-buttons, and gets the same answers as from LIVI. `custom_ui` can't use it yet. The program, `carplay-sidecar`, is only in
-development images, where it runs a self-test and stops. The plan is in
+buttons, and gets the same answers as from LIVI. The program, `carplay-sidecar`, is only in
+development images. There `custom_ui` starts it when CarPlay is chosen in Settings; otherwise it only runs a self-test after
+each start. The plan is in
 [What CarPlay would need](../../docs/TECHNICAL.md#what-carplay-would-need).
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI), rewritten from its Rust code. See [NOTICE](NOTICE).
@@ -62,7 +63,7 @@ Not done or unknown:
 
 ```sh
 make            # build/carplay-sidecar, for the box
-make test       # about 90 seconds, on the PC
+make test       # about 100 seconds, on the PC
 make test-arm QEMU_ARM=qemu-arm-static      # the box's own build and libraries, in an emulator
 ```
 
@@ -78,6 +79,8 @@ parts, and are built with memory checks, so a bad access or leaked memory fails 
   and writes what it plays to files, which are then checked: pitch, start, gaps, volume. Packets get lost or swapped, the
   decoder dies, damaged requests arrive, and the phone disappears without a word. These tests depend on timing, so run
   them on a computer that isn't busy.
+- `tests/ui_client.cpp`, also part of `box.py`, runs `custom_ui`'s own code for choosing and using the phone's program:
+  changing between Android Auto and CarPlay, touches, and what happens when the program dies.
 
 To compare with LIVI itself (needs Rust and about 2 GB, on the PC only):
 

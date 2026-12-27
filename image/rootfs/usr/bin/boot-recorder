@@ -18,7 +18,11 @@ cat /dev/kmsg > $d/kernel.log 2>/dev/null &
 {
 	sleep 60
 	{ apple-chip || apple-chip --release-reset; } > $d/apple-chip.log 2>&1
-	carplay-sidecar --check > $d/carplay-check.log 2>&1
+	if pidof carplay-sidecar > /dev/null; then
+		echo "Not checked: CarPlay is selected, and its program runs already." > $d/carplay-check.log
+	else
+		carplay-sidecar --check > $d/carplay-check.log 2>&1
+	fi
 } &
 
 # Every 5 seconds for 15 minutes: each program's processor time so far, interrupts and serial characters.

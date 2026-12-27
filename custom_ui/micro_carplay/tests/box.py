@@ -502,6 +502,86 @@ def test_session(box):
     assert box.stop() == 0 and "ERROR" not in box.output(), box.output()
 
 
+def test_custom_ui(box):
+    """custom_ui's own client: it starts the programs, changes between them, and uses CarPlay's."""
+    folder = tempfile.mkdtemp(prefix="carplay-ui-")
+    os.mkdir(f"{folder}/real")
+    shutil.copy(f"{os.path.dirname(os.path.abspath(PROGRAM))}/ui-client", folder)
+    for name in ("carplay-sidecar", "androidauto-sidecar"):  # for Android Auto we only need something with its name and socket
+        os.symlink(os.path.abspath(PROGRAM), f"{folder}/real/{name}")
+        with open(f"{folder}/{name}", "w") as f:
+            f.write(f"#!/bin/sh\nexec {folder}/real/{name} --interface box0 --wifi {box.dir}/hostapd.conf --data {box.dir}/data"
+                    f" --socket /tmp/{name}.sock" + (f" --mark {box.dir}/aa-mark" if name[0] == "a" else "") + "\n")
+        os.chmod(f"{folder}/{name}", 0o755)
+    box.log = open(f"{box.dir}/log", "w+")
+    box.p = ui = subprocess.Popen([f"{folder}/ui-client"], stdin=subprocess.PIPE, stdout=box.log, stderr=box.log, env={
+        **os.environ, "DBUS_SYSTEM_BUS_ADDRESS": f"unix:path={box.dir}/bus", "FAKE_SOUND": box.dir, "FAKE_VIDEO": f"{box.dir}/video"})
+
+    def say(line, expect=None):
+        seen = len(box.output())
+        ui.stdin.write(line.encode() + b"\n")
+        ui.stdin.flush()
+        if expect:
+            wait(lambda: re.search(expect, box.output()[seen:]), expect)
+
+    def becomes(text, seconds=12):
+        def asked():
+            say("status", "status .*\n")
+            return re.findall("status (.*)", box.output())[-1] == text
+        wait(asked, text, seconds)
+
+    running = lambda name: subprocess.run(["pgrep", "-f", f"^{folder}/real/{name}"], stdout=subprocess.PIPE).stdout.split()
+    try:
+        becomes("Android Auto STATE Idle Waiting for phone")
+        say("select 1")
+        becomes("CarPlay STATE Idle Waiting for phone")
+        assert not running("androidauto-sidecar") and len(running("carplay-sidecar")) == 1
+        phone = Iphone()
+        phone.control = Control(cp_address(), 7000)
+        phone.box_id = None
+        assert phone.pair()
+        t = Test(box, phone, cp_address())
+        clock, events, _ = session.begin(t)
+        becomes("CarPlay STATE Connecting CarPlay")
+        assert "navigate" not in box.output()
+        session.ask(t.control, "RECORD", "/s")
+        events.take(2)
+        becomes("CarPlay STATE Connected CarPlay")
+        wait(lambda: box.output().count("navigate\n") == 1, "custom_ui to open the screen")
+        say("running", "running 1")
+        for i in range(3):
+            say(f"touch {i} 5", "touched")
+        assert len(events.take(30)) == 30
+        say("visible 0", "visible 0")
+        session.ask(t.control, "POST", "/command", {"type": "requestUI"})  # the phone wants our menu
+        say("visible 0", "visible 1")
+        say("visible 1", "visible 0")
+        events.commands.clear()
+
+        os.kill(int(running("carplay-sidecar")[0]), signal.SIGKILL)
+        wait(lambda: events.closed, "the end of the session")
+        clock.stop()
+        becomes("CarPlay ERR sidecar unreachable")
+        becomes("CarPlay STATE Idle Waiting for phone", 15)  # started again
+        say("running", "running 0")
+        for choice in (0, 1, 0, 1, 0):  # an undecided user
+            say(f"select {choice}")
+        becomes("Android Auto STATE Idle Waiting for phone")
+        time.sleep(1.5)
+        assert not running("carplay-sidecar") and len(running("androidauto-sidecar")) == 1
+        assert box.output().count("navigate\n") == 1
+    finally:
+        for name in ("carplay-sidecar", "androidauto-sidecar"):
+            for pid in running(name):
+                os.kill(int(pid), signal.SIGTERM)
+        ui.kill()
+        ui.wait()
+        shutil.rmtree(folder)
+        for name in ("carplay-sidecar", "androidauto-sidecar"):
+            if os.path.exists(f"/tmp/{name}.sock"):
+                os.unlink(f"/tmp/{name}.sock")
+
+
 def opened_by_us(box):
     """What the program says it opened, since the last time."""
     seen = [0]
@@ -590,9 +670,11 @@ def main():
     sh("ip link set lo up; ip link add box0 type veth peer name phone0; ip link set box0 up; ip link set phone0 up")
     wait(lambda: b"fe80" in subprocess.run("ip -6 -o addr show dev phone0 -tentative", shell=True, stdout=subprocess.PIPE).stdout, "the network")
     box = Box()
+    with open(PROGRAM, "rb") as f:
+        emulated = f.read(2) == b"#!"  # test_custom_ui needs programs with the right names
     try:
-        tests = (test_self_test, test_iphone, test_session, test_losses) + ((test_livi,) if "REFERENCE" in os.environ else ())
-        for test in [t for t in tests if not sys.argv[2:] or t.__name__[5:] in sys.argv[2:]]:
+        tests = (test_self_test, test_iphone, test_session, test_losses, test_custom_ui) + ((test_livi,) if "REFERENCE" in os.environ else ())
+        for test in [t for t in tests if not (emulated and t is test_custom_ui) and not sys.argv[2:] or t.__name__[5:] in sys.argv[2:]]:
             begin = time.monotonic()
             test(box)
             print(f"{test.__name__}: ok, {time.monotonic() - begin:.1f} s", flush=True)

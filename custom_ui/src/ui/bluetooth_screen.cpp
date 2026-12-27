@@ -105,21 +105,10 @@ void device_row_clicked_cb(lv_event_t * e) {
     std::printf("%s [UI-BT] User clicked CONNECT for device: '%s' (MAC=%s, Name='%s')\n",
                 core::log_timestamp().c_str(), entry.c_str(), mac.c_str(), name.c_str());
 
-    // 2026-11-13: only hand off to Android Auto when that's the selected
-    // projection type -- with CarPlay selected (or for a phone used just
-    // for calls/music), Connect used to jump to the AA screen regardless.
-    bool android_auto =
-        core::default_store().get_string("ProjectionType", "AndroidAuto", "General") != "CarPlay";
-    if (!android_auto) {
-        status_label_set(w->status_label, "Connecting...");
-        run_async(w, [connect_id]() { hal::connect_device(hal::shared_handle(), connect_id); },
-                  [w]() { start_bt_load(w); });
-        return;
-    }
-
-    status_label_set(w->status_label, "Connecting & Starting Android Auto...");
-    std::printf("%s [UI-BT] Triggering Android Auto sidecar requestConnect() & switching screen\n",
-                core::log_timestamp().c_str());
+    std::string phone_interface = hal::selected_projection().name;
+    status_label_set(w->status_label, ("Connecting & Starting " + phone_interface + "...").c_str());
+    std::printf("%s [UI-BT] Connecting for %s & switching screen\n",
+                core::log_timestamp().c_str(), phone_interface.c_str());
     core::SizedThread(core::kDefaultThreadStackSize, [connect_id]() {
         hal::BluetoothHandle & h = hal::shared_handle();
         hal::connect_device(h, connect_id);

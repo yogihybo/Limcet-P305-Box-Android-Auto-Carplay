@@ -10,7 +10,7 @@
 /* The socket custom_ui talks to. The same lines as Android Auto's program understands:
  * STATUS, SHOW, HIDE, FOCUS, RESUME, NATIVE, NIGHT 0|1, AUDIOFOCUS 0|1 and EQ get one line back,
  * KEY n, ROTARY n and TOUCH x y DOWN|MOVE|UP get none. */
-#define CP_UI_CLIENTS 4
+#define CP_UI_CLIENTS 16 /* custom_ui keeps about ten: the screens, touch, knob, buttons ... */
 
 typedef struct {
     int listener;

@@ -556,8 +556,8 @@ void drop_music_link_loop() {
         bool ok = run_command_simple("dbus-send --system --print-reply --dest=org.bluez " + device +
                                      " org.bluez.Device1.DisconnectProfile"
                                      " string:0000110a-0000-1000-8000-00805f9b34fb >/dev/null 2>&1");
-        std::printf("%s [BT] Android Auto is running: dropping the music link: %s\n",
-                    core::log_timestamp().c_str(), ok ? "OK" : "failed");
+        std::printf("%s [BT] %s is running: dropping the music link: %s\n",
+                    core::log_timestamp().c_str(), selected_projection().name, ok ? "OK" : "failed");
         std::this_thread::sleep_for(std::chrono::seconds(ok ? 10 : 30));
     }
 }
@@ -751,6 +751,12 @@ void aa_profile_server_loop() {
         consecutiveTimeouts = 0;
         std::printf("%s [BT] *** phone connected over AA RFCOMM *** fd=%d\n",
                     core::log_timestamp().c_str(), fd);
+
+        if (selected_projection().carplay) {
+            std::printf("%s [BT] CarPlay is selected -- not starting Android Auto\n", core::log_timestamp().c_str());
+            close(fd);
+            continue;
+        }
 
         // 2026-09-05: DISABLED -- real hardware bug found via code
         // review. This call fires on EVERY AA RFCOMM connection, right
@@ -1680,14 +1686,14 @@ bool sync_clock_from_phone(BluetoothHandle & h) {
 
 bool has_pending_aa_connection() {
     std::lock_guard<std::mutex> lock(g_pendingAaMtx);
-    return g_pendingAaFd >= 0;
+    return g_pendingAaFd >= 0 && !selected_projection().carplay;
 }
 
 bool start_pending_aa_connection() {
     int fd;
     {
         std::lock_guard<std::mutex> lock(g_pendingAaMtx);
-        if (g_pendingAaFd < 0) {
+        if (g_pendingAaFd < 0 || selected_projection().carplay) {
             return false;
         }
         fd = g_pendingAaFd;
@@ -1699,6 +1705,10 @@ bool start_pending_aa_connection() {
     std::printf("%s [BT] hand-off to androidauto-sidecar: %s\n",
                 core::log_timestamp().c_str(), ok ? "accepted" : "FAILED");
     return ok;
+}
+
+void request_aa_navigate() {
+    g_aaNavigatePending.store(true, std::memory_order_release);
 }
 
 bool consume_aa_navigate_request() {
@@ -1725,6 +1735,7 @@ bool auto_reconnect_paired_device(BluetoothHandle & h) {
         std::printf("%s [BT] auto_reconnect_paired_device: no bluetooth handle, skipping\n", core::log_timestamp().c_str());
         return false;
     }
+    if (carplay_running()) return false;
     // Re-assert the full adapter configuration (HCI up, SSP, class, auth/
     // encrypt, scan mode, Powered/Pairable) before every attempt -- the
     // warm-boot fix from docs/reference/WIRELESS_AND_INIT.md section 8.4.

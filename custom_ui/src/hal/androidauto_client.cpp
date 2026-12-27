@@ -1,4 +1,5 @@
 #include "hal/androidauto_client.h"
+#include "hal/bluetooth.h"
 
 #include <atomic>
 #include <cerrno>
@@ -7,6 +8,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
+#include "core/config_store.h"
 #include "core/log_timing.h"
 #include "core/sized_thread.h"
 
@@ -20,149 +22,21 @@
 
 namespace hal {
 
-namespace {
-// Must match sidecars/androidauto/main.cpp's kSocketPath exactly.
-constexpr const char * kSocketPath = "/tmp/androidauto-sidecar.sock";
-
-// 2026-08-13: serializes trySpawnSidecar()'s check-then-spawn below
-// across every AndroidAutoClient instance in this process -- each
-// instance has its own mutex_ (AndroidAutoClient::mutex_), which does
-// NOT protect this free function at all. Two real, unrelated callers
-// exist: ui/android_auto_screen.cpp's static client() (polled every
-// 500ms from the LVGL main thread) and main.cpp's AaAutoStartWatcher
-// (a fresh, separate AndroidAutoClient constructed on its own
-// background thread every +AAPDEV= trigger). If the auto-trigger fires
-// while the user happens to have the Android Auto screen open (a
-// realistic overlap -- users have been manually opening it out of
-// habit while auto-start wasn't working), both could see "pidof
-// androidauto-sidecar" report nothing running and each spawn their own
-// copy: two processes racing to unlink/bind the same socket path,
-// bring up the WiFi AP, and open /dev/bw_aap independently.
-std::mutex g_spawnMutex;
-
-// Launches androidauto-sidecar if it isn't already running, so "Android
-// Auto mode active" (the user opening this screen, which polls
-// statusLine() immediately) is what actually starts the sidecar
-// process -- no separate manual launch step, no always-on background
-// service. Deliberately non-blocking: spawns and returns immediately
-// rather than waiting for the socket to appear, since this runs on the
-// LVGL main thread (via ensureConnected(), called from
-// AndroidAutoClient's public methods) -- a multi-second blocking wait
-// here would freeze the whole UI. The sidecar binds its socket almost
-// immediately on startup, well under one poll interval
-// (android_auto_screen.cpp polls every 500ms), so the caller just sees
-// one or two "sidecar unreachable" status ticks before the next poll's
-// ensureConnected() call succeeds -- no explicit wait needed.
-//
-// Assumes androidauto-sidecar lives in the same directory as this
-// process's own binary (resolved via /proc/self/exe) -- matches the
-// current dev/test workflow (both binaries copied to the device
-// together, see scripts/run_on_device.sh); revisit once Phase 6's real
-// firmware integration lands with a fixed install path.
-}  // namespace
-
-void try_spawn_androidauto_sidecar() {
-    std::lock_guard<std::mutex> lock(g_spawnMutex);
-
-    static std::atomic<bool> s_sidecar_thread_started{false};
-    if (s_sidecar_thread_started.exchange(true)) {
-        return;
-    }
-
-    core::SizedThread(core::kDefaultThreadStackSize, []() {
-        char exePath[512];
-        ssize_t len = readlink("/proc/self/exe", exePath, sizeof(exePath) - 1);
-        std::string dir = ".";
-        if (len > 0) {
-            exePath[len] = '\0';
-            std::string p(exePath);
-            auto slash = p.find_last_of('/');
-            if (slash != std::string::npos) {
-                dir = p.substr(0, slash);
-            }
-        }
-
-        std::string candidate_paths[] = {
-            "/data/androidauto-sidecar",
-            dir + "/androidauto-sidecar",
-            "./androidauto-sidecar",
-            "/usr/bin/androidauto-sidecar"
-        };
-
-        std::string sidecar_bin;
-        for (const auto & path : candidate_paths) {
-            struct stat st {};
-            if (stat(path.c_str(), &st) == 0) {
-                sidecar_bin = path;
-                break;
-            }
-        }
-
-        if (sidecar_bin.empty()) {
-            std::printf("%s [AA:SIDECAR] Notice: androidauto-sidecar binary not found in candidate paths\n",
-                        core::log_timestamp().c_str());
-            s_sidecar_thread_started.store(false, std::memory_order_release);
-            return;
-        }
-
-        chmod(sidecar_bin.c_str(), 0755);
-        unlink(kSocketPath);
-
-        // Restart cleanly
-        std::system("killall -9 androidauto-sidecar 2>/dev/null || true");
-        std::this_thread::sleep_for(std::chrono::milliseconds(200));
-
-        std::string cmd = sidecar_bin + " 2>&1";
-        std::printf("%s [AA:SIDECAR] Launching %s (streaming logs to custom_ui console)\n",
-                    core::log_timestamp().c_str(), cmd.c_str());
-
-        FILE * fp = popen(cmd.c_str(), "r");
-        if (!fp) {
-            std::fprintf(stderr, "%s [AA:SIDECAR] popen failed for %s\n",
-                         core::log_timestamp().c_str(), cmd.c_str());
-            s_sidecar_thread_started.store(false, std::memory_order_release);
-            return;
-        }
-
-        char linebuf[512];
-        while (fgets(linebuf, sizeof(linebuf), fp)) {
-            size_t slen = strlen(linebuf);
-            while (slen > 0 && (linebuf[slen - 1] == '\n' || linebuf[slen - 1] == '\r')) {
-                linebuf[--slen] = '\0';
-            }
-            if (slen > 0) {
-                std::printf("%s %s\n", core::log_timestamp().c_str(), linebuf);
-                fflush(stdout);
-            }
-        }
-        pclose(fp);
-        // 2026-09-05: real hardware bug found via code review -- this
-        // flag was set true once and never reset. If androidauto-sidecar
-        // ever exits/crashes/gets OOM-killed, fgets() returns EOF, this
-        // reader loop ends, pclose() returns -- and every future call to
-        // try_spawn_androidauto_sidecar() (a tapped "Connect" button, a
-        // freshly re-plugged/re-paired phone) returned immediately
-        // without ever launching a new instance, permanently. Android
-        // Auto stayed dead until the whole custom_ui process itself
-        // restarted. Resetting here lets the NEXT genuine spawn attempt
-        // actually spawn.
-        s_sidecar_thread_started.store(false, std::memory_order_release);
-    }).detach();
-}
-
 bool sendConnectFd(int rfcommFd) {
     std::printf("%s [BT] sendConnectFd: handing rfcommFd=%d to androidauto-sidecar\n",
                 core::log_timestamp().c_str(), rfcommFd);
 
-    if (std::system("pidof androidauto-sidecar >/dev/null 2>&1") != 0) {
-        std::printf("%s [BT] sendConnectFd: androidauto-sidecar not running yet, "
-                    "spawning it\n", core::log_timestamp().c_str());
-        try_spawn_androidauto_sidecar();
+    const Projection & projection = selected_projection();
+    if (projection.carplay) {
+        std::printf("%s [BT] CarPlay is selected -- not starting Android Auto\n", core::log_timestamp().c_str());
+        close(rfcommFd);
+        return false;
     }
+    start_projection_program();
 
     struct sockaddr_un addr {};
     addr.sun_family = AF_UNIX;
-    std::strncpy(addr.sun_path, kSocketPath, sizeof(addr.sun_path) - 1);
+    std::strncpy(addr.sun_path, projection.socket, sizeof(addr.sun_path) - 1);
 
     // A freshly-spawned sidecar needs a moment to bind its socket --
     // same 10-attempt/50ms-apart retry AndroidAutoClient::ensureConnected()
@@ -209,7 +83,7 @@ bool sendConnectFd(int rfcommFd) {
     cmsg->cmsg_len = CMSG_LEN(sizeof(int));
     std::memcpy(CMSG_DATA(cmsg), &rfcommFd, sizeof(int));
 
-    ssize_t sent = sendmsg(connFd, &msg, 0);
+    ssize_t sent = sendmsg(connFd, &msg, MSG_NOSIGNAL);
     // rfcommFd's kernel-level ownership is transferred to the receiving
     // process as soon as sendmsg() succeeds (a dup, not a move -- our
     // own copy of the fd number is still valid until we close it, but
@@ -270,15 +144,16 @@ void AndroidAutoClient::disconnect() {
 }
 
 bool AndroidAutoClient::ensureConnected(bool allow_spawn) {
+    const Projection & projection = selected_projection();
+    if (fd_ >= 0 && connected_to_ != &projection) disconnect();
     if (fd_ >= 0) return true;
+    connected_to_ = &projection;
 
-    if (allow_spawn && std::system("pidof androidauto-sidecar >/dev/null 2>&1") != 0) {
-        try_spawn_androidauto_sidecar();
-    }
+    if (allow_spawn && projection_installed()) start_projection_program();
 
     struct sockaddr_un addr {};
     addr.sun_family = AF_UNIX;
-    std::strncpy(addr.sun_path, kSocketPath, sizeof(addr.sun_path) - 1);
+    std::strncpy(addr.sun_path, projection.socket, sizeof(addr.sun_path) - 1);
 
     int attempts = allow_spawn ? 10 : 1;
     for (int i = 0; i < attempts; ++i) {
@@ -313,7 +188,7 @@ bool AndroidAutoClient::ensureConnected(bool allow_spawn) {
 
 bool AndroidAutoClient::sendCommand(const std::string & line, std::string & reply) {
     std::string withNewline = line + "\n";
-    if (write(fd_, withNewline.data(), withNewline.size()) !=
+    if (send(fd_, withNewline.data(), withNewline.size(), MSG_NOSIGNAL) !=
         static_cast<ssize_t>(withNewline.size())) {
         return false;
     }
@@ -339,7 +214,7 @@ bool AndroidAutoClient::sendCommand(const std::string & line, std::string & repl
 
 bool AndroidAutoClient::sendInput(const std::string & line) {
     std::string withNewline = line + "\n";
-    if (write(fd_, withNewline.data(), withNewline.size()) !=
+    if (send(fd_, withNewline.data(), withNewline.size(), MSG_NOSIGNAL) !=
         static_cast<ssize_t>(withNewline.size())) {
         return false;
     }
@@ -499,6 +374,7 @@ struct SharedStatusCache {
     std::mutex mtx;
     std::condition_variable cv;
     AndroidAutoStatusSnapshot snapshot;
+    const Projection * from = nullptr;  // whose state it is
     // 2026-09-06: see notify_android_auto_resumed()'s own header
     // comment -- lets a caller wake status_poll_loop() early instead of
     // waiting out however much of its own sleep interval remains.
@@ -529,16 +405,28 @@ void status_poll_loop() {
     // AndroidAutoClient (e.g. one used for one-off actions like
     // requestConnect()) -- this one's sole job is the shared poll.
     AndroidAutoClient client;
+    bool carplay_seen = false;
     while (true) {
         bool allow_spawn = g_statusPollAllowSpawn.load(std::memory_order_acquire);
+        const Projection & projection = selected_projection();
         std::string line = client.statusLine(allow_spawn);
         bool native = false;
         if (line.rfind("STATE Connected", 0) == 0) {
             native = client.videoFocusNative();
         }
+        // Android Auto asks for its screen when it takes over the phone's connection (bluetooth.cpp).
+        // CarPlay does that part itself, so here is where we learn that it runs.
+        if (&selected_projection() != &projection) continue;  // no telling which of the two answered
+        if (line.rfind("STATE ", 0) == 0) {
+            bool carplay = projection.carplay && line.rfind("STATE Connected", 0) == 0;
+            if (carplay && !carplay_seen && core::default_store().get_bool("AutoStartCarLink", true, "General"))
+                request_aa_navigate();
+            carplay_seen = carplay;
+        }
         std::unique_lock<std::mutex> lock(shared_status_cache().mtx);
         shared_status_cache().snapshot.status_line = std::move(line);
         shared_status_cache().snapshot.native_focus = native;
+        shared_status_cache().from = &projection;
         // Sleeps for the interval UNLESS notify_android_auto_resumed()
         // wakes it early -- either way this loop always re-checks
         // real state next, never asserts one itself.
@@ -555,6 +443,7 @@ AndroidAutoStatusSnapshot cached_android_auto_status() {
         core::SizedThread(core::kDefaultThreadStackSize, status_poll_loop).detach();
     }
     std::lock_guard<std::mutex> lock(shared_status_cache().mtx);
+    if (shared_status_cache().from != &selected_projection()) return {};
     return shared_status_cache().snapshot;
 }
 

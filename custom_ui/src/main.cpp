@@ -234,7 +234,7 @@ int main() {
         // Starts BlueZ subsystem and sidecar in parallel with UI rendering
         hal::ensure_bluetooth_daemon_running();
         std::printf("%s [BT] BlueZ daemon launch requested\n", core::log_timestamp().c_str());
-        hal::try_spawn_androidauto_sidecar();
+        hal::start_projection_program();
 
         for (int i = 0; i < 30; ++i) {
             if (hal::is_bluez_active()) break;

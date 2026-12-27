@@ -105,6 +105,7 @@ Phone calls don't come through here. They stay on the factory head unit's own Bl
 |---|---|---|
 | Interface, car input | `custom_ui/src/` | `/usr/bin/custom_ui` |
 | Android Auto | `custom_ui/micro_aap/` | `/usr/bin/androidauto-sidecar` |
+| CarPlay, unfinished | `custom_ui/micro_carplay/` | `/usr/bin/carplay-sidecar`, development images only |
 | Video decoding | `custom_ui/video_decoder/` | `/usr/bin/video-decoder` |
 | Equaliser | `custom_ui/ladspa_eq/` | `/usr/lib/ladspa/carpi_eq.so` |
 | Startup, Wi-Fi, Bluetooth, sound setup | `image/rootfs/etc/` | `/etc/` |

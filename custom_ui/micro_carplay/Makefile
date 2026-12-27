@@ -17,6 +17,7 @@ STAGING              ?= $(BUILDROOT_OUTPUT_DIR)/staging
 DBUS_FLAGS           := -I$(STAGING)/usr/include/dbus-1.0 -I$(STAGING)/usr/lib/dbus-1.0/include
 
 HOSTCC   ?= gcc
+HOSTCXX  ?= g++
 QEMU_ARM ?= qemu-arm-static
 WARN   := -std=gnu11 -D_GNU_SOURCE -Wall -Wextra -Wconversion -Wno-sign-conversion -Werror
 HDRS   := $(wildcard include/*.h)
@@ -54,7 +55,7 @@ build/arm/aap_video.o: $(SHARED)
 
 # Stand-ins for the parts of the box: the Apple chip, the sound card and video-decoder.
 FAKES     := tests/fake_i2c.c tests/fake_alsa.c
-TEST_HELP := build/video-decoder build/sound
+TEST_HELP := build/video-decoder build/sound build/ui-client
 
 test: $(ASK) $(BOX) $(TEST_HELP)
 	python3 tests/compare.py $(ASK)
@@ -86,6 +87,11 @@ $(BOX): $(CORE) $(OUTER) $(SHARED) $(FAKES) $(HDRS) $(CODEC_LIBS_PC)
 build/video-decoder: tests/fake_decoder.c
 	@mkdir -p build
 	$(HOSTCC) -O1 -Wall -o $@ $<
+
+UI_SRC := $(addprefix ../src/,hal/projection.cpp hal/androidauto_client.cpp core/config_store.cpp core/log_timing.cpp)
+build/ui-client: tests/ui_client.cpp $(UI_SRC) $(wildcard ../src/hal/*.h ../src/core/*.h)
+	@mkdir -p build
+	$(HOSTCXX) -std=c++17 -g -O1 -Wall -fsanitize=address,undefined -I../src -o $@ $< $(UI_SRC) -lpthread
 
 build/sound: tests/sound.c $(CODEC_LIBS_PC)
 	@mkdir -p build

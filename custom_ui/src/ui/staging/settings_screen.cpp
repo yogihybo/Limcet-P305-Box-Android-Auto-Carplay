@@ -753,10 +753,21 @@ lv_obj_t * create_settings_screen() {
         lv_obj_t * icon = ui::icons::create_icon(left_box, &ui::icons::icon_smartphone, theme::text_secondary());
         (void)icon;
 
-        lv_obj_t * label = lv_label_create(left_box);
+        lv_obj_t * text_box = lv_obj_create(left_box);
+        lv_obj_remove_style_all(text_box);
+        lv_obj_set_size(text_box, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+        lv_obj_set_flex_flow(text_box, LV_FLEX_FLOW_COLUMN);
+        lv_obj_clear_flag(text_box, LV_OBJ_FLAG_SCROLLABLE);
+
+        lv_obj_t * label = lv_label_create(text_box);
         lv_label_set_text(label, "Phone Projection");
         lv_obj_set_style_text_font(label, &lv_font_roboto_20, 0);
         lv_obj_set_style_text_color(label, theme::text_primary(), 0);
+
+        lv_obj_t * note = lv_label_create(text_box);
+        lv_label_set_text(note, "CarPlay is experimental");
+        lv_obj_set_style_text_font(note, &lv_font_roboto_14, 0);
+        lv_obj_set_style_text_color(note, theme::text_secondary(), 0);
 
         // Segmented button group: [ Android Auto | CarPlay ]
         lv_obj_t * btn_box = lv_obj_create(row);

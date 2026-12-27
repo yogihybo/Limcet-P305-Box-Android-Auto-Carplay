@@ -6,17 +6,16 @@ Auto, running from a microSD card or a USB stick.
 
 - **Easy to undo:** it never writes to the box's internal flash. Remove the microSD card and the
   stock firmware is back.
-- **CarPlay is ready for testing:** no real iPhone has been tried yet, and it isn't in the releases.
-  [Help test it](#test-carplay-with-an-iphone), or use the stock firmware if you need CarPlay now.
+- **CarPlay is experimental:** 1.0.1 includes it, but no real iPhone has been tried yet.
+  [Help test it](#test-carplay-with-an-iphone), or use the stock firmware if you need CarPlay you can rely on.
 - **Tested on one car:** a Toyota Prado 150 with a Limcet P306. Other cars and boxes may not work.
-- **First release:** [1.0.0](https://github.com/yogihybo/Limcet-P305-Box-Android-Auto-Carplay/releases), December 2026. Tested in the car in short
-  sessions, running from a USB stick. Running it from the microSD card alone hasn't been tried yet.
-- **Next release:** 1.0.1 is being tested in the car. It fixes music pausing during Android Auto, and has done a longer drive
-  without problems. A phone call during Android Auto still has to be checked.
+- **Current release:** [1.0.1](https://github.com/yogihybo/Limcet-P305-Box-Android-Auto-Carplay/releases/latest), December 2026. It
+  fixes music pausing during Android Auto. Tested in the car from a USB stick, including a longer drive. A phone call
+  during Android Auto, and running it from the microSD card alone, haven't been checked yet.
 
 ![The System Information page](docs/images/system-info.png)
 
-*The System Information page as it will look in version 1.0.1. Drawn on a PC by the interface's own code, with readings from the test
+*The System Information page in version 1.0.1. Drawn on a PC by the interface's own code, with readings from the test
 car.*
 
 > [!WARNING]
@@ -152,7 +151,7 @@ the card, it's ignored. Nothing in the box has changed.
 | It fails to start with an extension cable | Put the card straight into the box. If that works, try a shorter or better cable |
 | The phone can't find the box | If another phone is already paired, turn on **Discoverable** in the box's Bluetooth settings. Otherwise, turn the ignition off and on, then search again |
 | The menus stay on screen after the phone connects | Open the Android Auto page from the menu on the left. Check that **Auto-open Phone Projection** is on in Settings |
-| Music pauses during Android Auto (1.0.0) | In the phone's Bluetooth settings for **Limcet Auto**, turn off **Media audio** once Android Auto is running. A fix is being tested for 1.0.1 |
+| Music pauses during Android Auto (1.0.0) | In the phone's Bluetooth settings for **Limcet Auto**, turn off **Media audio** once Android Auto is running. Fixed in 1.0.1 |
 | It pairs, but Android Auto doesn't open | Check that Wi-Fi is on, then forget the box on the phone, delete the phone in the box's Bluetooth menu, and pair again |
 
 [Installation](docs/guide/INSTALL.md) covers the rest: writing the card from the Linux command line,
@@ -167,10 +166,10 @@ updating, SSH and logs.
 | Factory reversing camera | ![Works](docs/images/status-works.svg) | The picture appears in reverse, and Android Auto comes back afterwards |
 | Vehicle settings and equaliser | ![Works](docs/images/status-works.svg) | |
 | Starting from a USB stick | ![Works](docs/images/status-works.svg) | How the current version is tested in the car. The microSD card has to stay in |
-| Starting from the microSD card alone | ![Not confirmed](docs/images/status-not-confirmed.svg) | Earlier versions did. Version 1.0.0 finds and reads the card, but starting from it hasn't been tried |
+| Starting from the microSD card alone | ![Not confirmed](docs/images/status-not-confirmed.svg) | Earlier versions did. Version 1 finds and reads the card, but starting from it hasn't been tried |
 | Falling back to stock after three failed starts in a row | ![Not confirmed](docs/images/status-not-confirmed.svg) | Written, but not yet tested on a box |
 | Aftermarket reversing camera | ![Not confirmed](docs/images/status-not-confirmed.svg) | The software is there, but it hasn't been shown to work on the Prado. The camera chip shares pins with the screen, so its picture can't be adjusted after startup |
-| Wireless CarPlay | ![Ready for testing](docs/images/status-ready-for-testing.svg) | **Needs someone with an iPhone.** Written and tested with a simulated iPhone, but no real one has been tried. In the car, the box passes its own CarPlay check, including the Apple authentication chip. Not in the releases yet: see [Test CarPlay](#test-carplay-with-an-iphone) |
+| Wireless CarPlay | ![Experimental](docs/images/status-experimental.svg) | **Needs someone with an iPhone.** Written and tested with a simulated iPhone, but no real one has been tried. In the car, the box passes its own CarPlay check, including the Apple authentication chip. Android Auto stays the default. See [Test CarPlay](#test-carplay-with-an-iphone) |
 | Wired CarPlay | ![Not supported](docs/images/status-not-supported.svg) | Only wireless CarPlay has been written |
 | Wired Android Auto | ![Not supported](docs/images/status-not-supported.svg) | Our Android Auto program only connects over Wi-Fi, so plugging a phone into USB won't start it |
 | Phone calls through the box | ![Not supported](docs/images/status-not-supported.svg) | Calls stay on the factory head unit's own Bluetooth, which already handles them. The steering-wheel call buttons are passed to Android Auto |
@@ -183,6 +182,23 @@ Technical background is in the [technical reference](docs/TECHNICAL.md).
 
 The box used for development has board `DC_LIMCET_MB_REV_003` and an ArkMicro ARK1668 processor.
 Other boxes and cars may differ in panel, camera and CAN wiring.
+
+## Test CarPlay with an iPhone
+
+CarPlay is in the image from 1.0.1 on, but no real iPhone has been tried with it. If you have one:
+
+1. Start the box and open **Settings**. Under **Phone Projection**, choose CarPlay. Wait until the CarPlay screen says
+   "Ready to connect".
+2. Turn off Bluetooth on any Android phone the box knows, so it doesn't get in the way.
+3. Pair the iPhone from the box's Bluetooth screen, and accept CarPlay if the iPhone asks.
+4. Try the picture, sound, touch, knob, steering-wheel buttons and Siri. Phone calls are an open question.
+5. Before you turn the ignition off, copy the log, because it's lost at power-off. Turn on
+   [SSH](docs/guide/INSTALL.md#ssh-access), join the box's Wi-Fi from a computer, and run
+   `ssh root@192.168.43.1 cat /tmp/custom_ui.log > carplay.log`
+
+Please [open an issue](https://github.com/yogihybo/Limcet-P305-Box-Android-Auto-Carplay/issues) with your iPhone model,
+its iOS version and how far it got, also if nothing happened. The log contains
+your phone's name and Bluetooth address, so remove those before you post it.
 
 ## Find your way around
 
@@ -278,21 +294,6 @@ a Linux virtual machine.
 
 The result is `dist/prado-custom-ui-dev.img`. Write it to a card or stick as in
 [step 2 of the installation](#2-write-it-to-the-microsd-card).
-
-### Test CarPlay with an iPhone
-
-Only images you build yourself have CarPlay, so follow the steps above first. Then:
-
-1. Start the box and open **Settings**. Under **Phone Projection**, choose CarPlay. Wait until the CarPlay screen says
-   "Ready to connect".
-2. Turn off Bluetooth on any Android phone the box knows, so it doesn't get in the way.
-3. Pair the iPhone from the box's Bluetooth screen, and accept CarPlay if the iPhone asks.
-4. Try the picture, sound, touch, knob, steering-wheel buttons and Siri. Phone calls are an open question.
-5. Leave the box on for another minute, so it saves its log. It only records the first 15 minutes after a start.
-
-Please [open an issue](https://github.com/yogihybo/Limcet-P305-Box-Android-Auto-Carplay/issues) with your iPhone model,
-its iOS version and how far it got, also if nothing happened. The log is `boot-log/1/custom_ui.log` on the `userdata`
-partition of the card or stick. It contains your phone's name and Bluetooth address, so remove those before you post it.
 
 ### After a change
 

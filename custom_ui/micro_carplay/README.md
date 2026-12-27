@@ -3,9 +3,9 @@
 Wireless CarPlay in C, for the same reason `micro_aap` is in C: the box has only 166 MB of memory.
 
 **No real iPhone has been tried yet.** A simulated one runs whole sessions with video, sound, microphone, touch and
-buttons, and gets the same answers as from LIVI. The program, `carplay-sidecar`, is only in
-development images. There `custom_ui` starts it when CarPlay is chosen in Settings; otherwise it only runs a self-test after
-each start. The plan is in
+buttons, and gets the same answers as from LIVI. The program, `carplay-sidecar`, is in
+images from 1.0.1 on, as an experiment. `custom_ui` starts it when CarPlay is chosen in Settings. In development images it
+also runs a self-test after each start. The plan is in
 [What CarPlay would need](../../docs/TECHNICAL.md#what-carplay-would-need).
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI), rewritten from its Rust code. See [NOTICE](NOTICE).

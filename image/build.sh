@@ -263,10 +263,12 @@ else
           "$CUSTOM_UI_DIR/build/video-decoder" "$CUSTOM_UI_DIR/build/video-play" \
           "$CUSTOM_UI_DIR/build/hal.conf" "$CUSTOM_UI_DIR/build/default_settings.conf" \
           "$DYN_OVERLAY_DIR/usr/bin/"
-    # CarPlay hasn't been tried with a real iPhone: only development images have it.
-    if [[ -z "$RELEASE" ]]; then
-        install -m 755 "$CUSTOM_UI_DIR/build/carplay-sidecar" "$DYN_OVERLAY_DIR/usr/bin/carplay-sidecar"
-    fi
+    # Experimental: runs only when CarPlay is chosen in Settings. The licences of what it contains go with it.
+    install -m 755 "$CUSTOM_UI_DIR/build/carplay-sidecar" "$DYN_OVERLAY_DIR/usr/bin/carplay-sidecar"
+    install -D -m 644 "$CUSTOM_UI_DIR/micro_carplay/NOTICE" "$DYN_OVERLAY_DIR/usr/share/licenses/carplay-sidecar/NOTICE"
+    install -m 644 "$SCRIPT_DIR/LICENSE" "$DYN_OVERLAY_DIR/usr/share/licenses/carplay-sidecar/GPL-3.0.txt"
+    install -m 644 "$SCRIPT_DIR"/build/opus-1.6.1/COPYING "$DYN_OVERLAY_DIR/usr/share/licenses/carplay-sidecar/opus.txt"
+    install -m 644 "$SCRIPT_DIR"/build/ffmpeg-8.1.4/COPYING.LGPLv2.1 "$DYN_OVERLAY_DIR/usr/share/licenses/carplay-sidecar/ffmpeg-LGPL-2.1.txt"
     rsync -a "$CUSTOM_UI_DIR/build/alsa/" "$DYN_OVERLAY_DIR/usr/bin/alsa/"
     install -D -m 755 "$CUSTOM_UI_DIR/build/ladspa/carpi_eq.so" "$DYN_OVERLAY_DIR/usr/lib/ladspa/carpi_eq.so"
     chmod +x "$DYN_OVERLAY_DIR/usr/bin/custom_ui" "$DYN_OVERLAY_DIR/usr/bin/androidauto-sidecar" "$DYN_OVERLAY_DIR/usr/bin/video-decoder"
@@ -554,7 +556,7 @@ else
         echo
         echo "sha256 of the main components:"
         (cd "$MNT1" && sha256sum zImage ark1668_limcet_p305.dtb UBOOT.BIN)
-        (cd "$MNT2" && sha256sum usr/bin/custom_ui usr/bin/androidauto-sidecar usr/bin/video-decoder)
+        (cd "$MNT2" && sha256sum usr/bin/custom_ui usr/bin/androidauto-sidecar usr/bin/carplay-sidecar usr/bin/video-decoder)
     } > "$DIST_DIR/$name.manifest.txt"
     rm -f "$IMAGE.xz"
     xz -T0 -6 -k "$IMAGE"

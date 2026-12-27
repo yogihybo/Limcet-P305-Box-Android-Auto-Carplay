@@ -54,7 +54,8 @@ sends it to the phone over Bluetooth. To see it, go to **Settings → System & A
 **New password** there replaces it, which disconnects anything on the Wi-Fi. If a phone then won't connect,
 make it forget the box's Wi-Fi network and try again. Rewriting the card or stick also makes a new password.
 
-CarPlay isn't in the releases yet; it's [ready for testing](../../README.md#test-carplay-with-an-iphone). To use it now, remove the card and go back to the stock firmware.
+CarPlay is experimental: see [how to test it](../../README.md#test-carplay-with-an-iphone). For CarPlay you can rely on, remove the card and
+go back to the stock firmware.
 
 ## Running from a USB stick
 

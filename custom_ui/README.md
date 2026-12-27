@@ -15,9 +15,9 @@ reversing camera, with a fully open, customizable UI.
   submodule chain) — see `micro_aap/README.md` for its own architecture.
   Built as a standalone binary (`androidauto-sidecar`) and staged into
   `build/` automatically by the `ui`/`all` Makefile targets.
-- **CarPlay**: ready for testing with an iPhone. `carplay-sidecar` (`micro_carplay/`), in C like `micro_aap`, runs whole sessions with a
+- **CarPlay**: experimental. `carplay-sidecar` (`micro_carplay/`), in C like `micro_aap`, runs whole sessions with a
   simulated iPhone; no real one has been tried. Choose it in Settings, under "Phone Projection". `src/hal/projection.cpp`
-  runs the program of the chosen one, and both use the same screen and commands. Only development images have it. See
+  runs the program of the chosen one, and both use the same screen and commands. See
   [What CarPlay would need](../docs/TECHNICAL.md#what-carplay-would-need).
 
 See [How it works](../docs/HOW_IT_WORKS.md) for how this connects to the rest of the system.

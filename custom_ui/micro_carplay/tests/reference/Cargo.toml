@@ -1,0 +1,15 @@
+# Not part of the box's software: runs LIVI's own code on a PC, to compare micro_carplay with it.
+# tests/setup_reference.sh copies this into a LIVI checkout as native/crates/cp-reference.
+[package]
+name = "cp-reference"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+livi-cp = { workspace = true, default-features = false }
+livi-crypto.workspace = true
+iap2-link.workspace = true
+livi-wifi.workspace = true
+livi-helper-stack = { workspace = true, default-features = false }
+tokio = { workspace = true, features = ["rt", "macros", "sync", "time"] }

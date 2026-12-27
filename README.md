@@ -348,5 +348,7 @@ There's no warranty.
   sharing it unchanged; its licence is next to the files in `image/rootfs/lib/firmware/`.
 - **Open-source components** keep their own licences. Linux, U-Boot, BusyBox and BlueZ are GPL, LVGL is
   MIT, nanopb is zlib and OpenSSL 3.5 is Apache 2.0.
+- **The unfinished CarPlay code** in `custom_ui/micro_carplay/` is based on LIVI by Lasse Heitgres
+  (https://github.com/f-io/LIVI), GPL version 3 or later. See its [NOTICE](custom_ui/micro_carplay/NOTICE).
 
 The Android Auto message definitions come from the `aasdk` project, which is also GPL version 3.

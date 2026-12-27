@@ -51,6 +51,7 @@ struct cp_session {
     uint8_t shared[32];
     char bluetooth[18]; /* the phone's address */
     bool live, visible, wants_menu, night;
+    bool sound_taken; /* by the car */
 
     cp_clock clock;
     int timing, keep_alive;
@@ -94,6 +95,10 @@ static double number(const cp_val *v) {
     if (v->kind == CP_BOOL) return v->b;
     if (v->kind == CP_STRING) return strtod((const char *)v->bytes.data, NULL);
     return v->kind == CP_REAL && isfinite(v->r) ? v->r : 0;
+}
+
+static bool yes(const cp_val *v) {
+    return v && (v->kind == CP_STRING ? v->bytes.len > 0 : v->kind == CP_DICT || v->kind == CP_ARRAY || v->kind == CP_DATA || number(v) != 0);
 }
 
 static uint64_t whole(const cp_val *dict, const char *key, uint64_t most) {
@@ -381,8 +386,11 @@ static cp_val *setup_sound(cp_session *s, const cp_val *stream, uint64_t type) {
         a->wants_mic = true;
         stream_key(s, id, false, a->mic_key);
     }
-    printf("[cp] sound stream %u: %s, %u Hz, %u channels, for %.20s, %u ms later\n", (unsigned)type,
-           c.codec == CP_AAC ? "AAC" : c.codec == CP_OPUS ? "Opus" : "PCM", c.rate, c.channels, use, c.latency_ms);
+    printf("[cp] sound stream %u: %s, %u Hz, %u channels, for %.20s, %u ms later, asks again on port %u\n", (unsigned)type,
+           c.codec == CP_AAC ? "AAC" : c.codec == CP_OPUS ? "Opus" : "PCM", c.rate, c.channels, use, c.latency_ms, c.resend_port);
+    if (a->wants_mic)
+        printf("[cp] with the microphone: %u Hz, %u channels, %u ms, %u bit/s to port %u\n", a->mic_config.rate, a->mic_config.channels,
+               a->mic_config.packet_ms, a->mic_config.bitrate, mic_port);
     cp_val *answer = cp_dict();
     cp_set(answer, "type", cp_int(type));
     cp_set(answer, "dataPort", cp_int(data_port));
@@ -461,7 +469,7 @@ static void stop_session(cp_session *s) {
     drop_fd(&s->timing);
     drop_fd(&s->keep_alive);
     s->last_answer = 0;
-    s->live = false;
+    s->live = s->sound_taken = false;
 }
 
 /* --- The phone's requests --- */
@@ -473,7 +481,7 @@ static int setup_session(cp_session *s, const cp_val *ask, cp_buf *body) {
     if (strlen(address) < sizeof(s->bluetooth)) strcpy(s->bluetooth, address);
     s->timing = cp_udp(s->config->iface);
     s->events_listener = cp_listen(s->config->iface, 0);
-    bool keep_alive = number(cp_get(ask, "keepAliveLowPower")) != 0;
+    bool keep_alive = yes(cp_get(ask, "keepAliveLowPower"));
     if (keep_alive) s->keep_alive = cp_udp(s->config->iface);
     if (s->timing < 0 || s->events_listener < 0 || (keep_alive && s->keep_alive < 0)) {
         stop_session(s);
@@ -701,6 +709,13 @@ static void siri(cp_session *s) {
     }
 }
 
+static void play(cp_session *s, uint8_t button) {
+    if (s->sound_taken)
+        cp_session_take_sound(s, false); /* the phone then goes on by itself */
+    else
+        send_button(s, CP_MEDIA_UUID, button);
+}
+
 void cp_session_key(cp_session *s, unsigned key) {
     switch (key) {
     case 3: send_knob(s, false, true, false, 0, 0, 0); break;     /* home */
@@ -712,10 +727,10 @@ void cp_session_key(cp_session *s, unsigned key) {
     case 22: send_knob(s, false, false, false, 1, 0, 0); break;   /* right */
     case 5: send_button(s, CP_PHONE_UUID, CP_PHONE_HOOK); break;  /* answer */
     case 6: send_button(s, CP_PHONE_UUID, CP_PHONE_DROP); break;  /* hang up */
-    case 85: send_button(s, CP_MEDIA_UUID, CP_MEDIA_PLAY_PAUSE); break;
+    case 85: play(s, CP_MEDIA_PLAY_PAUSE); break;
     case 87: send_button(s, CP_MEDIA_UUID, CP_MEDIA_NEXT); break;
     case 88: send_button(s, CP_MEDIA_UUID, CP_MEDIA_PREV); break;
-    case 126: send_button(s, CP_MEDIA_UUID, CP_MEDIA_PLAY); break;
+    case 126: play(s, CP_MEDIA_PLAY); break;
     case 127: send_button(s, CP_MEDIA_UUID, CP_MEDIA_PAUSE); break;
     case 84: case 219: case 231: siri(s); break;                  /* search, assistant, voice */
     case 65538: open_app(s, "maps:"); break;                      /* navigation */
@@ -734,6 +749,7 @@ void cp_session_night(cp_session *s, bool night) {
 void cp_session_take_sound(cp_session *s, bool take) {
     enum { SOUND = 2, TAKE = 1, UNTAKE = 2, USER_WANTS = 500, ANYTIME = 100 };
     cp_val *params, *c = command("changeModes", &params);
+    s->sound_taken = take;
     cp_val *r = cp_add(cp_set(params, "resources", cp_array()), cp_dict());
     cp_set(r, "resourceID", cp_int(SOUND));
     cp_set(r, "transferType", cp_int(take ? TAKE : UNTAKE));

@@ -304,7 +304,7 @@ class Iphone(compare.Phone):
 
     def __init__(self):
         super().__init__(None)
-        compare.BOX_ID = None
+        self.box_id = None
 
     def post(self, what, *items):
         status, body = self.control.request("POST", "/" + what.replace("_", "-"), compare.tlv(*items), pieces=3)
@@ -392,7 +392,7 @@ def test_iphone(box):
     assert c.request("GET", "/info")[0] == 200
     assert c.request("SETUP", "/x")[0] == 470, "not before pairing"
     announced = re.search(rb"pi=([0-9a-f-]{36})", found)[1]
-    compare.BOX_ID = announced
+    phone.box_id = announced
     assert phone.pair() and phone.box_key.public_bytes(*compare.RAW).hex().encode() == public
     verify(phone)
     status, body = c.request("GET", "/info", pieces=4)
@@ -453,14 +453,14 @@ def verify(phone):
 class Test:
     """What session.py needs to know."""
 
-    def __init__(self, box, phone, address):
-        self.box, self.address, self.dir = box, address, box.dir
+    def __init__(self, box, phone, address, port=7000):
+        self.box, self.address, self.dir, self.port = box, address, box.dir, port
         self.wait, self.link_class, self.identify = wait, Link, identify
         self.phone = phone
         self.connect()
 
     def connect(self):
-        self.phone.control = self.control = Control(self.address, 7000)
+        self.phone.control = self.control = Control(self.address, self.port)
         self.shared = verify(self.phone)
 
     def ui(self):
@@ -485,7 +485,7 @@ def test_session(box):
     address = cp_address()
     phone = Iphone()
     phone.control = Control(address, 7000)
-    compare.BOX_ID = re.search(rb"pi=([0-9a-f-]{36})", find(True))[1]
+    phone.box_id = re.search(rb"pi=([0-9a-f-]{36})", find(True))[1]
     assert phone.pair()
     t = Test(box, phone, address)
     fds = lambda: len(os.listdir(f"/proc/{box.p.pid}/fd"))
@@ -500,6 +500,73 @@ def test_session(box):
     time.sleep(.3)
     assert fds() <= before, "everything is closed"
     assert box.stop() == 0 and "ERROR" not in box.output(), box.output()
+
+
+def opened_by_us(box):
+    """What the program says it opened, since the last time."""
+    seen = [0]
+
+    def news():
+        text, codecs, out = box.output(), {"AAC": "AacLc", "Opus": "Opus", "PCM": "Pcm"}, []
+        for m in re.finditer(r"(?m)sound stream (\d+): (\w+), (\d+) Hz, (\d) channels, for .*, (\d+) ms later, asks again on port (\d+)$"
+                             r"|with the microphone: (\d+) Hz, (\d) channels, (\d+) ms, (\d+) bit/s to port (\d+)$", text[seen[0]:]):
+            g = m.groups()
+            out.append(" ".join(["sound", g[0], codecs[g[1]], *g[2:6]]) if g[0] else " ".join(["mic", *g[6:]]))
+        seen[0] = len(text)
+        return out
+    return news
+
+
+def test_livi(box):
+    """The same sessions with LIVI's code, tests/setup_reference.sh builds it."""
+    folder = tempfile.mkdtemp(prefix="carplay-livi-")
+    log = open(f"{folder}/log", "wb")
+    livi = subprocess.Popen([os.environ["REFERENCE"], folder, "--serve"], stdin=subprocess.PIPE, stdout=log, stderr=log)
+    text = lambda: open(f"{folder}/log").read()
+    box.start()
+    box.said("ready")
+    wait(lambda: "= port" in text(), "LIVI")
+    address = cp_address()
+    ports = {True: int(re.search(r"= port (\d+)", text())[1]), False: 7000}
+    seen = [len(text())]
+
+    def opened_by_livi():
+        news = [x[2:] for x in text()[seen[0]:].splitlines() if re.match("= (sound|mic) ", x)]
+        seen[0] = len(text())
+        return [re.sub("^mic (true|false)", "mic", x) for x in news]
+
+    try:
+        phones = {}
+        for with_livi, port in ports.items():
+            phones[with_livi] = phone = Iphone()
+            phone.control = Control(address, port)
+            assert phone.pair()
+        streams = []
+        for seed in range(int(os.environ.get("ROUNDS", 6))):
+            results = []
+            for with_livi, port in ports.items():
+                t = Test(box, phones[with_livi], address, port)
+                t.livi, t.sends = with_livi, not with_livi
+                if with_livi:
+                    user, t.opened = lambda line: (livi.stdin.write(line.encode() + b"\n"), livi.stdin.flush()), opened_by_livi
+                else:
+                    say, t.opened = t.ui(), opened_by_us(box)
+                    say("NIGHT 0")
+                    user = lambda line: [say(x, x.startswith("NIGHT")) for x in session.USER[line]]
+                    t.opened()
+                results.append(session.story(t, user, seed))
+                t.control.sock.close()
+            for theirs, ours in zip(*results):
+                assert theirs == ours, f"seed {seed}\n  LIVI {theirs}\n  ours {ours}"
+            assert len(results[0]) == len(results[1])
+            streams += [x for part in results[0] if isinstance(part, list) for x in part if isinstance(x, str)]
+        print(f"  {seed + 1} sessions with {len(results[0])} answers each: the same as LIVI's, among them "
+              f"{sum(x.startswith('sound') for x in streams)} sound and {sum(x.startswith('mic') for x in streams)} microphone streams")
+        assert len(streams) > 10
+    finally:
+        livi.kill()
+        shutil.rmtree(folder)
+    assert box.stop() == 0
 
 
 def cp_address():
@@ -524,7 +591,7 @@ def main():
     wait(lambda: b"fe80" in subprocess.run("ip -6 -o addr show dev phone0 -tentative", shell=True, stdout=subprocess.PIPE).stdout, "the network")
     box = Box()
     try:
-        tests = (test_self_test, test_iphone, test_session, test_losses)
+        tests = (test_self_test, test_iphone, test_session, test_losses) + ((test_livi,) if "REFERENCE" in os.environ else ())
         for test in [t for t in tests if not sys.argv[2:] or t.__name__[5:] in sys.argv[2:]]:
             begin = time.monotonic()
             test(box)

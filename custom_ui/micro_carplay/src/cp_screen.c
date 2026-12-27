@@ -28,15 +28,17 @@ void cp_screen_free(cp_screen *s) {
 /* Pictures come as parts with their length in front. Decoders want a start code there, which is just as
  * long, so it can be done in place. False if the lengths make no sense. */
 static bool to_start_codes(uint8_t *p, size_t len) {
-    if (len >= 4 && memcmp(p, START, 4) == 0) return true; /* it has them already */
-    size_t at = 0;
-    while (len - at >= 4) {
-        size_t n = (size_t)p[at] << 24 | (size_t)p[at + 1] << 16 | (size_t)p[at + 2] << 8 | p[at + 3];
-        if (!n || n > len - at - 4) return false;
-        memcpy(p + at, START, 4);
-        at += 4 + n;
+    for (int change = 0; change < 2; change++) { /* look at all of it first */
+        size_t at = 0;
+        while (len - at >= 4) {
+            size_t n = (size_t)p[at] << 24 | (size_t)p[at + 1] << 16 | (size_t)p[at + 2] << 8 | p[at + 3];
+            if (!n || n > len - at - 4) break;
+            if (change) memcpy(p + at, START, 4);
+            at += 4 + n;
+        }
+        if (at != len) return len >= 4 && memcmp(p, START, 4) == 0; /* perhaps it has them already */
     }
-    return at == len;
+    return true;
 }
 
 /* The decoder's settings: an "avcC" atom, with or without its header. */

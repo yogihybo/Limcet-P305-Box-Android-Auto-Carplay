@@ -7,7 +7,9 @@
 #include "cp_info.h"
 #include "cp_mdns.h"
 #include "cp_pair.h"
+#include "cp_rtp.h"
 #include "cp_rtsp.h"
+#include "cp_screen.h"
 #include "cp_tlv8.h"
 #include "iap2_link.h"
 #include "iap2_msg.h"
@@ -55,6 +57,54 @@ static const char *field(char **a, int n, const char *name) {
     for (int i = 0; i < n; i++)
         if (strncmp(a[i], name, len) == 0 && a[i][len] == '=') return a[i] + len + 1;
     exit(1);
+}
+
+static void show_video(void *ctx, const uint8_t *data, size_t len) {
+    (void)ctx;
+    printf("v:");
+    show(data, len);
+    printf(" ");
+}
+
+/* key, then the bytes in pieces */
+static void video(char **a, int n) {
+    cp_screen s;
+    cp_buf key = hex_arg(a[0]);
+    cp_screen_init(&s, key.data, show_video, NULL);
+    for (int i = 1; i < n; i++) {
+        cp_buf piece = hex_arg(a[i]);
+        cp_buf_put(&s.in, piece.data, piece.len);
+        cp_buf_free(&piece);
+        if (cp_screen_run(&s)) continue;
+        printf("stop ");
+        break;
+    }
+    cp_screen_free(&s);
+    cp_buf_free(&key);
+}
+
+/* key, then steps: p:packet, r:packet that was asked for, a:time to ask for lost ones */
+static void rtp(char **a, int n) {
+    cp_rtp r;
+    cp_rtp_run runs[CP_RTP_RUNS];
+    cp_buf key = hex_arg(a[0]);
+    cp_rtp_init(&r, key.data);
+    for (int i = 1; i < n; i++) {
+        cp_rtp_packet p;
+        if (a[i][0] == 'a') {
+            size_t count = cp_rtp_missing(&r, 1 + strtoull(a[i] + 2, NULL, 10), runs);
+            for (size_t k = 0; k < count; k++) printf("a:%u+%u ", runs[k].first, runs[k].count);
+            continue;
+        }
+        cp_buf data = hex_arg(a[i] + 2);
+        if (cp_rtp_open(&r, data.data, data.len, a[i][0] == 'r', &p)) {
+            printf("p:%u:", p.sample);
+            show_buf(&p.data);
+            printf(" ");
+        }
+        cp_buf_free(&data);
+    }
+    cp_buf_free(&key);
 }
 
 static const cp_insets *insets_arg(cp_insets *v, const char *s) {
@@ -388,6 +438,10 @@ static bool answer(char **a, int n) {
         mdns(a);
     } else if (!strcmp(q, "link")) {
         link_steps(a + 1, n - 1);
+    } else if (!strcmp(q, "video")) {
+        video(a + 1, n - 1);
+    } else if (!strcmp(q, "rtp")) {
+        rtp(a + 1, n - 1);
     } else if (!strcmp(q, "session")) {
         session(a + 1, n - 1);
     } else if (!strcmp(q, "pair_reset")) {

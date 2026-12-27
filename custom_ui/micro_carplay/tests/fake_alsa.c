@@ -16,7 +16,7 @@ struct _snd_pcm {
     snd_pcm_state_t state;
     int capture, block;
     unsigned rate, channels;
-    long buffer, written, start_written, tone;
+    long buffer, threshold, written, start_written, tone;
     double start;
 };
 
@@ -55,6 +55,7 @@ int snd_pcm_set_params(snd_pcm_t *p, snd_pcm_format_t format, snd_pcm_access_t a
     p->rate = rate;
     p->channels = channels;
     p->buffer = (long)((double)latency * rate / 1e6);
+    p->threshold = p->buffer;
     p->state = SND_PCM_STATE_PREPARED;
     fprintf(p->log, "%.4f format %u %u\n", now(), rate, channels);
     return 0;
@@ -89,8 +90,19 @@ snd_pcm_sframes_t snd_pcm_writei(snd_pcm_t *p, const void *data, snd_pcm_uframes
     fwrite(data, 2 * p->channels, n, p->data);
     fflush(p->data);
     p->written += (long)n;
+    if (p->state == SND_PCM_STATE_PREPARED && p->written - p->start_written >= p->threshold) snd_pcm_start(p);
     return (snd_pcm_sframes_t)n;
 }
+
+size_t snd_pcm_sw_params_sizeof(void) { return sizeof(long); }
+int snd_pcm_sw_params_current(snd_pcm_t *p, snd_pcm_sw_params_t *w) { return memcpy(w, &p->threshold, sizeof(long)), 0; }
+int snd_pcm_sw_params_get_boundary(const snd_pcm_sw_params_t *w, snd_pcm_uframes_t *n) { return (void)w, *n = 1ul << 30, 0; }
+int snd_pcm_sw_params_set_start_threshold(snd_pcm_t *p, snd_pcm_sw_params_t *w, snd_pcm_uframes_t n) {
+    (void)p;
+    memcpy(w, &n, sizeof(n));
+    return 0;
+}
+int snd_pcm_sw_params(snd_pcm_t *p, snd_pcm_sw_params_t *w) { return memcpy(&p->threshold, w, sizeof(long)), 0; }
 
 int snd_pcm_delay(snd_pcm_t *p, snd_pcm_sframes_t *n) {
     *n = waiting(p);

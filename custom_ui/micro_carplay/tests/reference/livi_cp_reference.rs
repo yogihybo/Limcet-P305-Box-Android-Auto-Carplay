@@ -16,7 +16,11 @@ use crate::pair_verify::PairVerify;
 use crate::pairings::Pairings;
 use crate::rtsp::{Response, build_response, parse};
 use crate::srp::SrpServer;
-use crate::{session_keys, tlv8};
+use crate::media::{AudioRequest, AudioStream, Media, MicRequest, VideoStatus};
+use crate::stack::{StackCmd, StackConfig, StackCtx, Surface, Touch};
+use crate::{helper_sock::HelperSock, net, session_keys, stack, tlv8};
+use std::sync::Arc;
+use tokio::sync::{broadcast, mpsc, watch};
 use livi_crypto::*;
 
 fn b(s: &str) -> Vec<u8> {
@@ -191,5 +195,147 @@ impl Reference {
             "pair_verify" => hex(&self.verify.handle(&b(a[2]), &Self::identity(a[1]), &pairings)),
             _ => return None,
         })
+    }
+}
+
+/// Says what LIVI wants to open, and pretends that every sound starts at once.
+struct Told {
+    started: broadcast::Sender<(u32, u32)>,
+}
+
+impl Media for Told {
+    async fn open_screen(&self, _cluster: bool, _key: [u8; 32]) -> (u16, u32) {
+        (5000, 7)
+    }
+    fn set_screen_active(&self, _receiver: u32, _active: bool) {}
+    fn close_screen(&self, _receiver: u32) {
+        println!("= close screen");
+    }
+    async fn open_audio(&self, _key: [u8; 32], r: AudioRequest) -> AudioStream {
+        println!("= sound {} {:?} {} {} {} {}", r.payload_type, r.codec, r.clock_rate, r.channels, r.latency_ms, r.resend_port);
+        let _ = self.started.send((u32::from(r.payload_type), 1000));
+        AudioStream { id: u32::from(r.payload_type), data_port: 6001, control_port: 6002 }
+    }
+    fn set_audio_active(&self, _stream: u32, _active: bool) {}
+    fn set_audio_volume(&self, _stream: u32, _level: f64, _ramp_ms: u32) {}
+    fn audio_output_delay(&self, _stream: u32) -> Option<u32> {
+        None
+    }
+    fn close_audio(&self, stream: u32) {
+        println!("= close sound {stream}");
+    }
+    fn open_mic(&self, _key: [u8; 32], r: MicRequest) -> u32 {
+        println!("= mic {} {} {} {} {} {}", r.opus, r.sample_rate, r.channels, r.frame_ms, r.bitrate, r.port);
+        1
+    }
+    fn close_mic(&self, _id: u32) {}
+    fn audio_started(&self) -> broadcast::Receiver<(u32, u32)> {
+        self.started.subscribe()
+    }
+    fn play_video(&self, _url: String, _audio_device: String, _muted: bool) {}
+    fn set_video_rate(&self, _rate: f64) {}
+    fn seek_video(&self, _seconds: f64) {}
+    fn set_video_muted(&self, _muted: bool) {}
+    fn stop_video(&self) {}
+    fn set_video_shown(&self, _shown: bool) {}
+    fn video_status(&self) -> Option<VideoStatus> {
+        None
+    }
+}
+
+fn command(line: &str) -> Vec<StackCmd> {
+    let a: Vec<&str> = line.split(' ').collect();
+    match a[0] {
+        "touch" => vec![StackCmd::Touches(vec![Touch { x: n(a[1]) as f64 / 800.0, y: n(a[2]) as f64 / 480.0, down: a[3] == "1" }])],
+        "knob" => vec![StackCmd::Knob {
+            state: KnobState { select: a[1] == "1", home: a[2] == "1", back: a[3] == "1", x: 0.0, y: 0.0, wheel: n(a[4]) as f64 },
+            momentary: true,
+        }],
+        "media" => vec![StackCmd::Media(n(a[1]) as u8)],
+        "phone" => vec![StackCmd::Telephony(n(a[1]) as u8)],
+        "siri" => vec![StackCmd::Siri],
+        "ui" => vec![StackCmd::RequestUi(a[1].into())],
+        "keyframe" => vec![StackCmd::Keyframe],
+        "night" => vec![
+            StackCmd::Appearance(Surface::MainUi, a[1] == "1"),
+            StackCmd::Appearance(Surface::MainMap, a[1] == "1"),
+        ],
+        _ => panic!("unknown command {line}"),
+    }
+}
+
+/// Whole sessions for ../session.py: any number of connections, one after the other. Commands of the user
+/// come as lines.
+pub async fn serve(dir: PathBuf) {
+    let info = InfoConfig {
+        device_name: "Limcet Auto".into(),
+        device_id: "AA:BB:CC:DD:EE:FF".into(),
+        bt_mac: "11:22:33:44:55:66".into(),
+        source_version: "950.7.1".into(),
+        hevc: false,
+        video_playback: false,
+        main: DisplayConfig { width_pixels: 800, height_pixels: 480, fps: Some(30), ..Default::default() },
+        cluster: None,
+        entertainment_sample_rate: 48000,
+        disable_audio_output: false,
+        oem_label: "Car".into(),
+        icons: vec![],
+        right_hand_drive: false,
+        theme_displays: None,
+        appearance_setting: 0,
+    };
+    let (_keep, config) = watch::channel(StackConfig {
+        info,
+        audio_device: String::new(),
+        audio_input_device: String::new(),
+        vehicle_climate: false,
+        app_version: String::new(),
+        app_build_date: String::new(),
+        cluster_url: String::new(),
+        vehicle_variant: String::new(),
+        engines: Default::default(),
+        cluster_content: None,
+        images: vec![],
+    });
+    let listener = net::tcp_listener().expect("a port");
+    println!("= port {}", net::local_port(listener.local_addr()));
+    let (line_tx, mut lines) = mpsc::unbounded_channel();
+    std::thread::spawn(move || {
+        for line in std::io::stdin().lines().map_while(Result::ok) {
+            let _ = line_tx.send(line);
+        }
+    });
+    let mut cmds: Option<mpsc::UnboundedSender<StackCmd>> = None;
+    loop {
+        tokio::select! {
+            accepted = listener.accept() => {
+                let (sock, _) = accepted.expect("a connection");
+                let ctx = Arc::new(StackCtx {
+                    identity: crate::identity::load_or_create(&dir.join("identity.json")),
+                    pairings: Pairings::new(dir.join("pairings.json")),
+                    helper: HelperSock::new(&dir.join("nobody")),
+                    media: Arc::new(Told { started: broadcast::channel(8).0 }),
+                    config: config.clone(),
+                    refresh: None,
+                    debug: false,
+                    video_capture: None,
+                });
+                let (tx, rx) = mpsc::unbounded_channel();
+                let (events, mut heard) = mpsc::unbounded_channel();
+                tx.send(StackCmd::Appearance(Surface::MainUi, false)).unwrap();
+                tx.send(StackCmd::Appearance(Surface::MainMap, false)).unwrap();
+                cmds = Some(tx);
+                tokio::spawn(stack::run(sock, ctx, rx, events));
+                tokio::spawn(async move { while heard.recv().await.is_some() {} });
+            }
+            line = lines.recv() => match line {
+                Some(line) => for c in command(&line) {
+                    if let Some(tx) = &cmds {
+                        let _ = tx.send(c);
+                    }
+                },
+                None => return,
+            }
+        }
     }
 }

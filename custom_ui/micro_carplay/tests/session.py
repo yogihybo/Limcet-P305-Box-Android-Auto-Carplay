@@ -423,6 +423,8 @@ def whole_session(t):
     ui("NIGHT 1")
     ui("AUDIOFOCUS 0")
     assert events.take(1)[0]["params"]["resources"][0]["transferType"] == 1
+    ui("KEY 85", False)  # playing again gives the sound back
+    assert events.take(1)[0]["params"]["resources"][0]["transferType"] == 2
     ui("AUDIOFOCUS 1")
     assert events.take(1)[0]["params"]["resources"] == [{"resourceID": 2, "transferType": 2}]
     assert ui("EQ 1 2 3 0") == "OK\n"
@@ -474,9 +476,13 @@ def whole_session(t):
     played = np.frombuffer(open(t.dir + "/softvol2.raw", "rb").read(), "<i2").reshape(-1, 2)[:, 0].astype(float)
     log = open(t.dir + "/softvol2.log").read()
     part = played[rate:4 * rate]
+    late = float(re.search(r"(\S+) start", log)[1]) - sound.sent_at - .5
+    print(f"  music started {1000 * late:.1f} ms late")
+    assert -.003 < late < .02
     print(f"  music: {len(played) / rate:.2f} s, pitch {pitch(part, rate):.1f} Hz, {sound.asked} packets asked for again, "
           f"device ran empty {log.count('empty')} times")
-    assert abs(pitch(part, rate) - 440) < 1 and log.count("empty") <= 1 and log.count("open") == 1
+    assert abs(pitch(part, rate) - 440) < 1
+    assert log.count("empty") <= 1 and log.count("open") == 1, log
     whole = (count + 47) * 1024
     assert abs(len(played) - whole) < 2500, (len(played), whole)
     # The two packets that never came leave one hole; each of the servo's single samples is too small to count.
@@ -486,12 +492,14 @@ def whole_session(t):
     loud = lambda a, b: np.abs(played[int(a):int(b)]).max()
     ducked = loud((count - 4) * 1024, (count + 4) * 1024)  # it was still waiting when the phone asked for it
     assert loud(rate, 2 * rate) > 8000 and loud(len(played) - 9000, len(played) - 4000) > 8000, "loud again"
-    assert 800 < ducked < 1000, ducked
+    level = np.abs(played[:len(played) // 1024 * 1024]).reshape(-1, 1024).max(1)
+    assert 800 < ducked < 1000, (count, [(int(i), int(x)) for i, x in enumerate(level) if i > 50 and x < 8500], log)
     print(f"  ducked from {loud(rate, 2 * rate):.0f} to {ducked:.0f}")
     speech = np.frombuffer(open(t.dir + "/softvol1.raw", "rb").read(), "<i2").astype(float)
     assert abs(pitch(speech[4800:-4800], 48000) - 600) < 2 and abs(len(speech) - 95 * 960) < 400, len(speech)
     alert = np.frombuffer(open(t.dir + "/softvol4.raw", "rb").read(), "<i2").reshape(-1, 2)[:, 1].astype(float)
-    assert abs(pitch(alert, 16000) - 1200) < 2 and abs(len(alert) - 16000) < 200, len(alert)
+    changed = abs(len(alert) - 16000)  # each sample more or less changes the pitch a little
+    assert changed < 200 and abs(pitch(alert, 16000) - 1200) < 2 + 1200 * changed / 16000, (changed, pitch(alert, 16000))
 
 
 def broken_input(t):
@@ -551,4 +559,83 @@ def silence(t):
     assert t.control.sock.recv(10) == b""
     took = time.monotonic() - start
     assert 9 < took < 12.5, took
-    assert not os.path.exists(t.dir + "/mark")
+    t.wait(lambda: not os.path.exists(t.dir + "/mark"), "the mark to go")
+
+
+# --- The same session with our program and with LIVI ---
+
+def without_ports(v):
+    if isinstance(v, dict):
+        return {k: "port" if k.endswith("Port") else "time" if k in ("timestamp", "timestampRawNs", "sampleTime") else without_ports(x)
+                for k, x in v.items()}
+    return [without_ports(x) for x in v] if isinstance(v, list) else v
+
+
+USER = {"touch 20 30 1": ["TOUCH 20 30 DOWN"], "touch 799 479 0": ["TOUCH 799 479 UP"], "knob 0 1 0 0": ["KEY 3"], "knob 0 0 1 0": ["KEY 4"],
+        "knob 1 0 0 0": ["KEY 23"], "knob 0 0 0 3": ["ROTARY 3"], "knob 0 0 0 -1": ["KEY 280"], "media 4": ["KEY 87"], "media 5": ["KEY 88"],
+        "media 3": ["KEY 85"], "media 2": ["KEY 127"], "phone 1": ["KEY 5"], "phone 3": ["KEY 6"], "siri": ["KEY 231"], "ui maps:": ["KEY 65538"],
+        "night 1": ["NIGHT 1"], "night 0": ["NIGHT 0"]}
+
+
+def story(t, user, seed):
+    """Asks and does the same things each time. Returns all that came back, without what is different by nature."""
+    rng, out = random.Random(seed), []
+
+    def request(method, path, body=None):
+        raw = body if isinstance(body, bytes) else plistlib.dumps(body, fmt=plistlib.FMT_BINARY) if body is not None else b""
+        status, answer = t.control.request(method, path, raw)
+        out.append((method, path, status, without_ports(plistlib.loads(answer)) if answer else None))
+        return plistlib.loads(answer) if answer else {}
+    clock = Clock(t.address)
+    request("GET", "/unknown")
+    request("SETUP", "/1", b"nothing")
+    first = {"name": "Phone", "deviceID": "44:55:66:77:88:99", "macAddress": "02:00:00:00:00:01", "timingPort": clock.port,
+             "features": ["iAPChannel"]}
+    if rng.random() < .5:
+        first["keepAliveLowPower"] = rng.choice([True, False, 1, 0, 1.0, "yes"])
+    answer = request("SETUP", "/1", first)
+    clock.box_port = answer["timingPort"]
+    events = Events(t.address, answer["eventPort"], t.shared)
+    time.sleep(.05)
+    request("RECORD", "/1")
+    out.append(events.take(2))
+    sounds = 0
+    for _ in range(12):
+        kind = rng.choice([100, 101, 102, 110, 100, 102, 130, 120, 0])
+        s = {"type": rng.choice([kind, kind, float(kind)]), "streamConnectionID": rng.choice([rng.randrange(2 ** 63), rng.randrange(100), 5.0, "id"])}
+        if kind in (100, 101, 102):
+            s["audioFormat"] = rng.choice([1 << rng.randrange(2, 31), 0x400000, 0x800000, 0x10000000, 0x20000000, 0x40000000, 0])
+            for name, values in (("audioType", ["media", "telephony", "speechRecognition", "alert", "default", ""]), ("audioLatencyMs", [0, 80, 750, 120.7]),
+                                 ("dataPort", [0, 6000]), ("controlPort", [0, 7000]), ("framesPerPacket", [0, 320, 480, 960, 1024])):
+                if rng.random() < .7:
+                    s[name] = rng.choice(values)
+        if kind == 130:
+            s.update(clientTypeUUID=rng.choice([TUNNEL, TUNNEL.lower(), "x"]), seed=rng.randrange(2 ** 40))
+        if rng.random() < .1:
+            s.pop("streamConnectionID")
+        got = request("SETUP", "/1", {"streams": [s]})
+        sounds = [x for x in got.get("streams", []) if x["type"] in (100, 101, 102)]
+        if sounds and t.sends:  # LIVI's stand-in pretends that the sound has started
+            number = s.get("streamConnectionID", "undefined")
+            Sound(t.address, sounds[0], t.shared, int(number) if isinstance(number, float) else number, [b"\0" * 960], 480, 48000).send(0, 1)
+        if sounds:
+            time.sleep(.06)
+            request("POST", "/feedback")
+        request("TEARDOWN", "/1", {"streams": [{"type": kind}]})
+        out.append(t.opened())
+    request("POST", "/command", {"type": "modesChanged", "params": {"resources": [{"resourceID": 2, "entity": 1}]}})
+    for line in rng.sample(sorted(USER), len(USER)):
+        user(line)
+        wanted = 1 if line.startswith(("touch", "ui")) else 2 if line != "night 0" else None
+        out.append((line, events.take(wanted) if wanted else None))
+        if not wanted:
+            time.sleep(.1)
+            events.commands.clear()  # we don't repeat what the phone knows
+    for command in ({"type": "duckAudio", "params": {"durationMs": 5, "volume": -10.0}}, {"type": "unduckAudio"}, {"type": "suggestUI"}, {}, {"type": 5}):
+        request("POST", "/command", command)
+    request("POST", "/feedback")
+    request("TEARDOWN", "/1")
+    t.wait(lambda: t.livi or events.closed, "the end")
+    clock.stop()
+    events.stop()
+    return out

@@ -308,6 +308,7 @@ static int run(int listener, int mdns) {
         for (int i = 0; i < MAX_CONTROLS; i++)
             if (box.controls[i].fd) run_control(&box.controls[i]);
         run_phone();
+        mark(); /* before custom_ui gets an answer */
         cp_ui_run(&box.ui);
         mark();
         if (!cp_bluetooth_run(&box.bluetooth)) {

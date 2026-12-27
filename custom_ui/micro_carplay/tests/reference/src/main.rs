@@ -4,6 +4,8 @@
 // Reads one question per line and answers each with one line. ../ask.c does the same with our code.
 
 use std::io::{BufRead, Write};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use iap2_link::{Event, LinkConfig, LinkEngine, LinkState};
 use livi_cp::reference::Reference;
@@ -12,6 +14,11 @@ use livi_helper_stack::ident::{Identity, Transport};
 use livi_helper_stack::vehicle::{Fuels, Plugs, VehicleFeed};
 use livi_helper_stack::{AsyncAuth, AuthError, ChannelError, ControlChannel};
 use tokio::sync::mpsc;
+
+/// Copied there by setup_reference.sh: LIVI's receivers of sound and video, without the players around them.
+mod screen;
+#[allow(dead_code)]
+mod sound;
 
 fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
@@ -146,8 +153,92 @@ fn mdns(a: &[&str]) -> String {
     format!("{} {}", asked.map_or("no".into(), |u| format!("asked {}", u as u8)), hex(&s.records()))
 }
 
+#[derive(Clone, Default)]
+struct Seen(Arc<Mutex<String>>);
+
+impl Seen {
+    fn add(&self, s: String) {
+        self.0.lock().unwrap().push_str(&s);
+    }
+}
+
+/// The parts of a picture have their length in front, decoders want start codes.
+fn start_codes(mut p: &[u8]) -> String {
+    let mut out = String::new();
+    while p.len() >= 4 {
+        let n = u32::from_be_bytes([p[0], p[1], p[2], p[3]]) as usize;
+        out += &format!("00000001{}", hex(&p[4..4 + n]));
+        p = &p[4 + n..];
+    }
+    out
+}
+
+impl screen::ScreenSink for Seen {
+    fn on_config(&mut self, _codec: livi_video::nal::CpCodec, atom: &[u8]) {
+        let (mut at, mut out) = (5, String::from("v:"));
+        for mask in [0x1f, 0xff] {
+            let count = atom[at] & mask;
+            at += 1;
+            for _ in 0..count {
+                let n = usize::from(atom[at]) << 8 | usize::from(atom[at + 1]);
+                out += &format!("00000001{}", hex(&atom[at + 2..at + 2 + n]));
+                at += 2 + n;
+            }
+        }
+        self.add(out + " ");
+    }
+    fn on_frame(&mut self, nal: &[u8]) {
+        if nal.len() >= 16 {
+            self.add(format!("v:{} ", start_codes(nal)));
+        }
+    }
+}
+
+impl sound::AudioSink for Seen {
+    fn on_started(&mut self, _first_sample: u32) {}
+    fn on_rtp(&mut self, rtp: &[u8], sample: u32) {
+        self.add(format!("p:{sample}:{} ", hex(&rtp[12..])));
+    }
+}
+
+/// key, then the bytes in pieces
+fn video(a: &[&str]) -> String {
+    let seen = Seen::default();
+    let mut s = screen::ScreenStream::new(unhex(a[0]).try_into().unwrap(), Box::new(seen.clone()));
+    for piece in &a[1..] {
+        if s.push(&unhex(piece)).is_err() {
+            seen.add("stop ".into());
+            break;
+        }
+    }
+    seen.0.lock().unwrap().clone()
+}
+
+/// key, then steps: p:packet, r:packet that was asked for, a:time to ask for lost ones
+fn rtp(a: &[&str]) -> String {
+    let (seen, start) = (Seen::default(), Instant::now());
+    let mut s = sound::AudioStream::new(unhex(a[0]).try_into().unwrap(), Box::new(seen.clone()));
+    for step in &a[1..] {
+        match step.split_at(2) {
+            ("p:", data) => s.push(&unhex(data)),
+            ("r:", data) => s.push_resent(&unhex(data)),
+            (_, ms) => {
+                for (first, count) in s.resend_requests(start + Duration::from_millis(ms.parse().unwrap())) {
+                    seen.add(format!("a:{first}+{count} "));
+                }
+            }
+        }
+    }
+    seen.0.lock().unwrap().clone()
+}
+
 fn main() {
     let dir = std::env::args().nth(1).expect("a folder for the pairings");
+    if std::env::args().nth(2).is_some_and(|a| a == "--serve") {
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        rt.block_on(livi_cp::reference::serve(dir.into()));
+        std::process::exit(0);
+    }
     let mut reference = Reference::new(dir.into());
     let stdin = std::io::stdin();
     for line in stdin.lock().lines() {
@@ -157,6 +248,8 @@ fn main() {
             "link" => link(&args[1..]),
             "mdns" => mdns(&args[1..]),
             "session" => session(&args[1..]),
+            "video" => video(&args[1..]),
+            "rtp" => rtp(&args[1..]),
             _ => reference.run(&args).expect("unknown question"),
         };
         // LIVI prints its log to the same place

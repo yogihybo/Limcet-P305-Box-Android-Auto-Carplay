@@ -9,6 +9,9 @@ license.workspace = true
 [dependencies]
 livi-cp = { workspace = true, default-features = false }
 livi-crypto.workspace = true
+livi-base.workspace = true
+livi-video.workspace = true
+livi-output-proto.workspace = true
 iap2-link.workspace = true
 livi-mdns.workspace = true
 livi-wifi.workspace = true

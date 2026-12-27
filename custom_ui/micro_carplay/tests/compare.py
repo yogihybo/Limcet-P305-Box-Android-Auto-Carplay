@@ -134,6 +134,11 @@ def plist():
     return ["plist", h(b)]
 
 
+def no_width(question):
+    """Whether a damaged list says that its numbers are 0 bytes wide. We refuse it, for LIVI they are all 0."""
+    return 0 in bytes.fromhex(question[1])[-26:-24]
+
+
 def odd_names(ours, theirs):
     """Whether two answers only differ in names that weren't text in the damaged list: LIVI makes text of
     them, we leave them empty."""
@@ -399,6 +404,65 @@ def mdns():
 
 # --- A simulated iPhone ---
 
+def video():
+    key, count, data = R.randbytes(32), 0, b""
+    for _ in range(R.randint(1, 6)):
+        if R.random() < .3:
+            sets = [[R.randbytes(R.randint(1, 30)) for _ in range(R.randint(1, 2))] for _ in range(2)]
+            body = b"\1\x42\0\x1e\xff" + b"".join(bytes([len(x) | (0 if i else 0xe0)]) + b"".join(struct.pack(">H", len(p)) + p for p in x)
+                                                 for i, x in enumerate(sets))
+            if R.random() < .8:  # in its atom, perhaps after others
+                body = R.randbytes(R.randint(4, 40)) + b"avcC" + body
+            data += struct.pack("<IB", len(body), 1) + R.randbytes(123) + body
+            continue
+        body = b"".join(struct.pack(">I", len(p)) + p for p in (R.randbytes(R.randint(1, 200)) for _ in range(R.randint(1, 4))))
+        if len(body) < 16:  # LIVI hands on such short ones even if they came without encryption
+            body += struct.pack(">I", 20) + R.randbytes(20)
+        kind = R.choice((0, 0, 0, 0, 2, 5))
+        head = struct.pack("<IB", len(body) + 16, kind) + R.randbytes(123)
+        sealed = ChaCha20Poly1305(key).encrypt(struct.pack("<4xQ", count), body, head)
+        if R.random() < .1:  # forged
+            sealed = sealed[:-1] + bytes([sealed[-1] ^ 1])
+        elif kind == 0:
+            count += 1
+        data += head + sealed
+    if R.random() < .1:
+        data += struct.pack("<I", R.randrange(8 * 2 ** 20 + 1, 2 ** 32)) + bytes(200)
+    if R.random() < .1:
+        data += struct.pack("<I124x", 5) + b"short"
+    cuts = sorted(R.randrange(len(data)) for _ in range(R.randint(0, 5)))
+    return ["video", key.hex()] + [data[a:b].hex() for a, b in zip([0] + cuts, cuts + [len(data)]) if a != b]
+
+
+def rtp():
+    key, first, steps, now, lost = R.randbytes(32), R.choice((0, 65530, R.randrange(65536))), [], 0, []
+
+    def sealed(i):
+        head = struct.pack(">BBHII", 0x80, 0x60, (first + i) % 65536, 1024 * i, 0)
+        nonce = struct.pack("<Q", R.randrange(2 ** 64))
+        p = head + ChaCha20Poly1305(key).encrypt(bytes(4) + nonce, R.randbytes(R.randint(0, 60)), head[4:]) + nonce
+        if R.random() < .05:
+            p = p[:20] + bytes([p[20] ^ 1]) + p[21:]
+        return p[:R.randrange(len(p))] if R.random() < .03 else p
+    i = 0
+    for _ in range(R.randint(1, 40)):
+        what = R.random()
+        if what < .6:
+            steps.append("p:" + sealed(i).hex())
+            i += 1
+        elif what < .75:
+            n = R.choice((1, 1, 2, 5, 70)) if len(lost) < 150 else 1  # we remember 256 at most
+            lost += range(i, i + n)
+            i += n
+        elif what < .85 and lost:
+            again = sealed(lost.pop(R.randrange(len(lost))))
+            steps.append(R.choice(("r:0000", "p:" + again[:2].hex())) + again[2:].hex())
+        else:
+            now += R.randrange(120)
+            steps.append(f"a:{now}")
+    return ["rtp", key.hex()] + [s for s in steps if len(s) > 2]
+
+
 def hkdf(key, salt, use):
     return HKDF(hashes.SHA512(), 32, salt.encode(), use.encode()).derive(key)
 
@@ -426,6 +490,7 @@ class Phone:
         self.key = Ed25519PrivateKey.generate()
         self.id = b"%08X-1234-4234-8234-123456789ABC" % R.randrange(2**32)
         self.box_secret = R.randbytes(32)
+        self.box_id = BOX_ID
 
     def post(self, what, *items):
         return untlv(bytes.fromhex(self.box.ask(what, h(self.box_secret), h(tlv(*items)))))
@@ -448,8 +513,9 @@ class Phone:
             return m6 == {6: b"\6", 7: b"\2"}
         assert m6[6] == b"\6"
         box = untlv(ChaCha20Poly1305(seal).decrypt(b"\0\0\0\0PS-Msg06", m6[5], None))
-        assert box[1] == BOX_ID
-        text = hkdf(session, "Pair-Setup-Accessory-Sign-Salt", "Pair-Setup-Accessory-Sign-Info") + BOX_ID + box[3]
+        self.box_id = self.box_id or box[1]  # if it wasn't known, this is it
+        assert box[1] == self.box_id
+        text = hkdf(session, "Pair-Setup-Accessory-Sign-Salt", "Pair-Setup-Accessory-Sign-Info") + self.box_id + box[3]
         Ed25519PublicKey.from_public_bytes(box[3]).verify(box[10], text)
         self.box_key = Ed25519PublicKey.from_public_bytes(box[3])
         return True
@@ -461,9 +527,9 @@ class Phone:
         shared = eph.exchange(X25519PublicKey.from_public_bytes(m2[3]))
         seal = hkdf(shared, "Pair-Verify-Encrypt-Salt", "Pair-Verify-Encrypt-Info")
         box = untlv(ChaCha20Poly1305(seal).decrypt(b"\0\0\0\0PV-Msg02", m2[5], None))
-        assert box[1] == BOX_ID
+        assert box[1] == self.box_id
         if hasattr(self, "box_key"):
-            self.box_key.verify(box[10], m2[3] + BOX_ID + ours)
+            self.box_key.verify(box[10], m2[3] + self.box_id + ours)
         sig = self.key.sign(ours + self.id + m2[3] + b"!" * forge)
         inner = ChaCha20Poly1305(seal).encrypt(b"\0\0\0\0PV-Msg03", tlv((1, self.id), (10, sig)), None)
         return self.post("pair_verify", (6, b"\3"), (5, inner)) == {6: b"\4"}
@@ -549,7 +615,8 @@ def check_ours(ask):
 
 
 SUITES = [(tlv_enc, 3), (tlv_dec, 3), (plist, 6), (rtsp, 5), (info, 3), (seals, 1), (opens, 2), (sealed, 2),
-          (signature, 2), (numbers, 6), (srp, .2), (link, 6), (session, 3), (mdns, 5)]
+          (signature, 2), (numbers, 6), (srp, .2), (link, 6), (session, 3), (mdns, 5),
+          (video, 3), (rtp, 6)]
 
 
 def main():
@@ -584,7 +651,8 @@ def main():
             # Some damaged property lists unfold without end. We refuse them, LIVI never finishes.
             if theirs is None and suite is plist and answer == "refused":
                 stuck += 1
-            elif theirs != answer and suite is plist and odd_names(answer, str(theirs)):
+            elif theirs != answer and suite is plist and (
+                    no_width(question) if answer == "refused" else odd_names(answer, str(theirs))):
                 odd += 1
             elif theirs != answer:
                 different += 1
@@ -593,7 +661,7 @@ def main():
         failed += different
         print(f"{suite.__name__}: {count} questions in {time.monotonic() - start:.1f} s, {refused} refused" + (f", {different} answers differ from LIVI's" if livi else "")
               + (f", {stuck} where LIVI got stuck" if stuck else "")
-              + (f", {odd} with names that aren't text" if odd else ""), flush=True)
+              + (f", {odd} that LIVI reads more loosely" if odd else ""), flush=True)
     ours.p.stdin.close()
     if ours.p.wait():
         ours.log.seek(0)

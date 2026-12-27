@@ -17,6 +17,10 @@ cd livi/native
 mkdir -p crates/cp-reference/src
 cp "$HERE/reference/Cargo.toml" crates/cp-reference/
 cp "$HERE/reference/src/main.rs" crates/cp-reference/src/
+# Up to their tests: the rest needs the players.
+for part in screen:livi-screen-stream/src/lib.rs sound:livi-audio/src/stream.rs; do
+    sed '/^#\[cfg(test)\]/,$d' "crates/${part#*:}" > "crates/cp-reference/src/${part%%:*}.rs"
+done
 cp "$HERE/reference/livi_cp_reference.rs" crates/livi-cp/src/reference.rs
 grep -q '^pub mod reference;' crates/livi-cp/src/lib.rs || echo 'pub mod reference;' >> crates/livi-cp/src/lib.rs
 nice cargo build -p cp-reference

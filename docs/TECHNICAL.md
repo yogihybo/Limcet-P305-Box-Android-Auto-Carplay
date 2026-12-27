@@ -492,7 +492,10 @@ libraries above. LIVI itself is written in Rust and brings GStreamer, PipeWire a
    Written on 2026-12-27, not yet run on the box. On a PC the program goes through all of it with a simulated iPhone, a
    pretended chip and a stand-in for BlueZ. Development images run `carplay-sidecar --check` a minute after each start and
    keep the result in `boot-log/1/carplay-check.log`.
-3. On a PC: a simulated phone runs a whole session with video, sound and touch.
+3. **On a PC: a simulated phone runs a whole session with video, sound and touch.** Done on 2026-12-27, also with the
+   box's own build in an emulator. In 30 random sessions the phone got the same answers and commands as from LIVI. The
+   program is 3.3 MB, with the decoders for AAC and Opus, and used 10 MB of memory in a session on the PC. How much of the
+   box's processor it needs isn't measured. Phone calls are an open question, see its README.
 4. In the car, with a borrowed iPhone and a separate test image.
 
 Wired CarPlay isn't part of this. Only step 4 can show that a real iPhone accepts us.
@@ -530,7 +533,7 @@ These still appear in older documents. Don't start from them.
 | Does Bluetooth come back after a restart that keeps the power on? | It didn't with a short reset (25 December 2026). With a longer one it did, two times out of two (26 December 2026). More restarts would make this certain. See [section 9](#9-bluetooth-wi-fi-and-usb) |
 | Does Linux 6.18 hold up over long drives and many starts? | In use since 25 December 2026, including a longer drive on 26 December (two recordings, 16 and 19 minutes, with no crashes or USB errors). More weeks of driving are under way |
 | Does OpenSSH 10.6p2 work in the box? | It replaced 7.9p1. It has no OpenSSL, so it accepts only Ed25519 keys and passwords. Logins pass on a PC |
-| Will an iPhone accept `micro_carplay`? | Its protocol code gives the same answers as LIVI's, but no iPhone has been tried. See [section 13](#what-carplay-would-need) |
+| Will an iPhone accept `micro_carplay`? | It gives a simulated phone the same answers as LIVI in whole sessions, but no iPhone has been tried. See [section 13](#what-carplay-would-need) |
 | What is on `/dev/ttyS2`? | Stock software talks to something there at 4800 baud |
 | What corrupted the SD card in July 2026? | Until it's known, treat unidentified pins as unsafe |
 

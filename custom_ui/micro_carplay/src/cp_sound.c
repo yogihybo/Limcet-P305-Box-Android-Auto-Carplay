@@ -13,6 +13,7 @@
 #include <string.h>
 #include <sys/eventfd.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <unistd.h>
 
 /* A packet is heard latency_ms after it came. Until then it waits: first in our queue, where a lost one
@@ -41,7 +42,7 @@ struct cp_sound {
     cp_queue queue;
     cp_decoder decoder;
     snd_pcm_t *pcm;
-    bool playing;
+    bool playing; /* or filling the device already, until start_at */
     uint64_t start_at;
     size_t packet_frames; /* in one packet */
     cp_buf ready;         /* decoded, not yet given to the device */
@@ -56,11 +57,26 @@ static double ms_of(const cp_sound *s, double frames) { return frames * 1000 / s
 
 /* --- The device --- */
 
-static void device_open(cp_sound *s) {
+static unsigned device_ms(const cp_sound *s) {
     unsigned ms = s->c.latency_ms / 2;
-    ms = ms < DEVICE_MIN_MS ? DEVICE_MIN_MS : ms > DEVICE_MAX_MS ? DEVICE_MAX_MS : ms;
+    return ms < DEVICE_MIN_MS ? DEVICE_MIN_MS : ms > DEVICE_MAX_MS ? DEVICE_MAX_MS : ms;
+}
+
+/* By itself ALSA starts when its buffer is full. We fill it early and start it when it's time. */
+static int start_by_hand(snd_pcm_t *pcm) {
+    snd_pcm_sw_params_t *p;
+    snd_pcm_uframes_t never;
+    snd_pcm_sw_params_alloca(&p);
+    int e = snd_pcm_sw_params_current(pcm, p);
+    if (e == 0) e = snd_pcm_sw_params_get_boundary(p, &never);
+    if (e == 0) e = snd_pcm_sw_params_set_start_threshold(pcm, p, never);
+    return e == 0 ? snd_pcm_sw_params(pcm, p) : e;
+}
+
+static void device_open(cp_sound *s) {
     int e = snd_pcm_open(&s->pcm, s->device, SND_PCM_STREAM_PLAYBACK, SND_PCM_NONBLOCK);
-    if (e == 0) e = snd_pcm_set_params(s->pcm, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, s->c.channels, s->c.rate, 1, ms * 1000);
+    if (e == 0) e = snd_pcm_set_params(s->pcm, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, s->c.channels, s->c.rate, 1, device_ms(s) * 1000);
+    if (e == 0) e = start_by_hand(s->pcm);
     if (e == 0) return;
     fprintf(stderr, "[cp] no sound from %s: %s\n", s->device, snd_strerror(e));
     if (s->pcm) snd_pcm_close(s->pcm);
@@ -120,7 +136,7 @@ static void adjust(cp_sound *s, size_t start) {
     s->ahead_ms += (ahead - s->ahead_ms) * 0.02;
     double half = ms_of(s, (double)s->packet_frames) / 2; /* sound comes a whole packet at a time */
     double off = s->ahead_ms - s->c.latency_ms - half;
-    if (s->ready.len - start < 2 * size) return;
+    if (s->ready.len - start < 2 * size || snd_pcm_state(s->pcm) != SND_PCM_STATE_RUNNING) return;
     if (off > half + 8) {
         s->ready.len -= size;
     } else if (off < -half - 8) {
@@ -141,7 +157,7 @@ static void play_packets(cp_sound *s) {
         if (s->ready.len >= size) return; /* the device is full */
         size_t start = s->ready.len, gap = cp_queue_gap(&s->queue);
         if (!s->queue.count) return;
-        if (gap && ms_of(s, (double)device_delay(s)) > RESERVE_MS) return; /* it may still come */
+        if (gap && (cp_now() < s->start_at || ms_of(s, (double)device_delay(s)) > RESERVE_MS)) return; /* it may still come */
         cp_rtp_packet p;
         cp_queue_take(&s->queue, &p);
         if (gap) { /* silence in place of what was lost */
@@ -163,18 +179,17 @@ static void play_packets(cp_sound *s) {
 
 /* --- The network --- */
 
-static void received(cp_sound *s, const uint8_t *data, size_t len, bool again) {
+static void received(cp_sound *s, const uint8_t *data, size_t len, bool again, uint64_t came) {
     cp_rtp_packet p;
     if (!cp_rtp_open(&s->rtp, data, len, again, &p)) return;
-    uint64_t now = cp_now();
     if (!s->playing && !s->queue.count && !s->ready.len) {
-        s->start_at = now + s->c.latency_ms;
+        s->start_at = came + s->c.latency_ms;
         s->ahead_ms = s->c.latency_ms;
         cp_queue_free(&s->queue); /* its place in the numbers: a pause isn't a loss */
         pthread_mutex_lock(&s->lock);
         s->heard = true;
         s->first = p.sample;
-        s->first_at = now;
+        s->first_at = came;
         pthread_mutex_unlock(&s->lock);
     }
     cp_queue_put(&s->queue, &p);
@@ -191,14 +206,36 @@ static void ask_again(cp_sound *s) {
     }
 }
 
+/* Also says when the packet came: opening the device can take longer than the first packets need. */
+static ssize_t receive(int fd, uint8_t *data, size_t room, uint64_t *came) {
+    union {
+        struct cmsghdr align;
+        char room[CMSG_SPACE(sizeof(struct timeval))];
+    } extra;
+    struct iovec v = {data, room};
+    struct msghdr m = {.msg_iov = &v, .msg_iovlen = 1, .msg_control = &extra, .msg_controllen = sizeof(extra)};
+    ssize_t n = recvmsg(fd, &m, 0);
+    *came = cp_now();
+    for (struct cmsghdr *c = n > 0 ? CMSG_FIRSTHDR(&m) : NULL; c; c = CMSG_NXTHDR(&m, c)) {
+        struct timeval at, now;
+        if (c->cmsg_level != SOL_SOCKET || c->cmsg_type != SCM_TIMESTAMP) continue;
+        memcpy(&at, CMSG_DATA(c), sizeof(at));
+        gettimeofday(&now, NULL);
+        int64_t ago = ((int64_t)now.tv_sec - at.tv_sec) * 1000 + (now.tv_usec - at.tv_usec) / 1000;
+        if (ago > 0 && ago < 1000) *came -= (uint64_t)ago; /* else the clock was set in between */
+    }
+    return n;
+}
+
 static void read_packets(cp_sound *s) {
     uint8_t data[4096];
+    uint64_t came;
     ssize_t n;
-    while ((n = recv(s->data, data, sizeof(data), 0)) > 0) received(s, data, (size_t)n, false);
+    while ((n = receive(s->data, data, sizeof(data), &came)) > 0) received(s, data, (size_t)n, false, came);
     while ((n = recv(s->control, data, sizeof(data), 0)) > 0) {
         size_t len = (size_t)n;
         const uint8_t *packet = cp_rtp_answer(data, &len);
-        if (packet) received(s, packet, len, true);
+        if (packet) received(s, packet, len, true, cp_now());
     }
 }
 
@@ -209,22 +246,22 @@ static void *run(void *arg) {
         struct pollfd p[3] = {{s->stop, POLLIN, 0}, {s->data, POLLIN, 0}, {s->control, POLLIN, 0}};
         bool busy = s->playing || s->queue.count || s->rtp.missing_count;
         int left = STEP_MS;
-        if (!s->playing && s->queue.count) { /* start in time */
+        if (s->queue.count || s->playing) { /* start in time */
             uint64_t now = cp_now();
-            if (s->start_at < now + STEP_MS) left = s->start_at > now ? (int)(s->start_at - now) : 0;
+            if (s->start_at > now && s->start_at < now + STEP_MS) left = (int)(s->start_at - now);
         }
         poll(p, 3, busy ? left : -1);
         if (p[0].revents) break;
         read_packets(s);
         ask_again(s);
-        if (!s->playing && s->queue.count && cp_now() >= s->start_at) s->playing = true;
+        if (!s->playing && s->queue.count && cp_now() + device_ms(s) >= s->start_at) s->playing = true;
         if (!s->pcm) { /* nothing to hear it with, but the session goes on */
             cp_queue_free(&s->queue);
             s->playing = false;
         }
         if (!s->playing) continue;
         play_packets(s);
-        if (s->playing && snd_pcm_state(s->pcm) == SND_PCM_STATE_PREPARED) snd_pcm_start(s->pcm);
+        if (s->playing && cp_now() >= s->start_at && snd_pcm_state(s->pcm) == SND_PCM_STATE_PREPARED) snd_pcm_start(s->pcm);
         if (!s->queue.count && !s->ready.len && !device_delay(s)) { /* the phone paused */
             snd_pcm_prepare(s->pcm);
             s->playing = false;
@@ -250,7 +287,8 @@ cp_sound *cp_sound_open(const cp_iface *f, const uint8_t key[32], const cp_sound
     s->control = cp_udp(f);
     s->stop = eventfd(0, EFD_CLOEXEC);
     if (s->data >= 0 && s->control >= 0 && s->stop >= 0 && cp_decoder_open(&s->decoder, c->codec, c->rate, c->channels)) {
-        int room = 256 << 10;
+        int room = 256 << 10, on = 1;
+        setsockopt(s->data, SOL_SOCKET, SO_TIMESTAMP, &on, sizeof(on));
         setsockopt(s->data, SOL_SOCKET, SO_RCVBUF, &room, sizeof(room));
         *data_port = cp_local_port(s->data);
         *control_port = cp_local_port(s->control);

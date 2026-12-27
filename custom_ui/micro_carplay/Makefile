@@ -1,6 +1,7 @@
-# CarPlay, a small program like micro_aap. It can't show anything yet, see README.md.
+# CarPlay, a small program like micro_aap. Not tried with a real iPhone yet, see README.md.
 #
 #   make                             builds it for the box: build/carplay-sidecar
+#   make codecs                      builds FFmpeg's AAC decoder and Opus (the others do it when needed)
 #   make test                        tests on this PC, with simulated phones
 #   make test-arm QEMU_ARM=qemu-arm-static   the same whole-program test with the box's build and libraries
 #   make compare REFERENCE=program   asks LIVI's own code the same questions (tests/setup_reference.sh)
@@ -67,9 +68,10 @@ test-arm: build/box-arm $(TEST_HELP)
 build/box-arm: $(filter-out build/arm/cp_i2c.o,$(ARM)) $(FAKES) $(CODEC_LIBS)
 	$(CROSS_COMPILE)gcc $(WARN) -Os -Iinclude -I$(OPENSSL_BUILD)/include -I$(OPENSSL_SRC)/include -L$(STAGING)/usr/lib -o $@ $^ $(OPENSSL_BUILD)/libcrypto.a $(filter-out -lasound,$(LIBS))
 
-compare: $(ASK)
+compare: $(ASK) $(BOX) $(TEST_HELP)
 	@test -x "$(REFERENCE)" || { echo "Give REFERENCE=, the program tests/setup_reference.sh builds"; exit 1; }
 	python3 tests/compare.py $(ASK) $(REFERENCE)
+	REFERENCE=$(abspath $(REFERENCE)) unshare -Urn python3 tests/box.py $(BOX) livi
 
 $(ASK): $(CORE) tests/ask.c tests/fake_i2c.c $(HDRS)
 	@mkdir -p build

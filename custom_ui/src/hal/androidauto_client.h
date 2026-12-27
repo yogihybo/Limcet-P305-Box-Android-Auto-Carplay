@@ -1,49 +1,21 @@
-// Thin client for androidauto-sidecar's local Unix-domain-socket
-// protocol -- see sidecars/androidauto/main.cpp for the server side and
-// full protocol definition. Deliberately knows NOTHING about aasdk,
-// Boost, or the wireless-AA handshake itself -- just a small text
-// protocol over a socket, same "no libdbus/aasdk knowledge in the UI
-// binary" principle docs/system/phone.md already documents for
-// carplay-sidecar. This is why src/androidauto/ (the real, heavy aasdk-
-// backed session code) is no longer linked into custom_ui's own
-// binary -- see Makefile's UI_TARGET comment.
+// Client for the program that talks to the phone: androidauto-sidecar or carplay-sidecar, whichever
+// is selected (see projection.h). Both take the same commands over a local socket, one per line:
+// CONNECT, STATUS, SHOW, HIDE, FOCUS, RESUME, NIGHT, AUDIOFOCUS and EQ get a one-line answer, KEY,
+// ROTARY and TOUCH none. This knows nothing about Android Auto or CarPlay themselves.
 //
-// Protocol (newline-delimited text, one request/response pair per
-// call): client sends "CONNECT\n", "STATUS\n", "SHOW\n", or "HIDE\n",
-// server replies with exactly one line, "OK\n" or "STATE <state_name>
-// <message...>\n" or "ERR <reason>\n". Connection is opened lazily on
-// first use and kept
-// open; reconnects automatically if the sidecar isn't running yet or
-// the connection drops (e.g. sidecar restarted) -- every call is
-// independently retried once against a fresh connection before giving
-// up, so a sidecar that starts after the UI process doesn't need any
-// particular startup ordering.
-//
-// androidauto-sidecar is NOT an always-on background service -- there
-// is no separate manual launch step or rcS entry for it. This class
-// launches it itself (see trySpawnSidecar() in the .cpp) the first
-// time any method here can't connect, which in practice means
-// "Android Auto mode is active" (the user opened ui/android_auto_screen.cpp,
-// which polls statusLine() immediately) is what actually starts the
-// process. Non-blocking -- spawns and returns immediately rather than
-// waiting for the socket to appear, so this never freezes the LVGL
-// main thread; the caller just sees one or two "sidecar unreachable"
-// status ticks before the sidecar finishes binding its socket.
-//
-// NOT YET hardware-tested -- sidecars/androidauto doesn't exist as a
-// running service on the device yet, this is the wiring for when it
-// does.
+// The connection is opened on first use, kept, and opened again if the program restarted or the
+// other one was selected. The program is started here if it doesn't run.
 #pragma once
 
 #include <cstdint>
 #include <mutex>
 #include <string>
 
+#include "hal/projection.h"
+
 namespace hal {
 
 enum class TouchAction { Down, Move, Up };
-
-void try_spawn_androidauto_sidecar();
 
 // 2026-08-20: hands an already-connected Bluetooth RFCOMM socket fd
 // (from hal::BluezAaProfile -- see hal/bluez_aa_profile.h and
@@ -230,6 +202,7 @@ private:
 
     std::mutex mutex_;
     int fd_ = -1;
+    const Projection * connected_to_ = nullptr;
     // 2026-09-05: real hardware bug found via code review -- sendCommand()
     // used to read into a purely LOCAL buffer and discard everything
     // past the first newline on every call. If a single read() ever

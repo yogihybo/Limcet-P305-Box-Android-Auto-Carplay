@@ -1,10 +1,6 @@
-// Wireless Android Auto session integration -- talks to
-// androidauto-sidecar (a separate process, see
-// sidecars/androidauto/main.cpp) over a small local socket protocol
-// via hal::AndroidAutoClient. This binary itself has NO aasdk/Boost/
-// Protobuf knowledge -- see docs/system/phone.md's carplay-sidecar
-// section for the same "heavy dependency stays isolated in its own
-// process" reasoning this mirrors.
+// The projection screen, for Android Auto and CarPlay: shows the state of the connection, and hides
+// itself while the phone's picture is on the layer below. The selected program does the rest, see
+// hal/projection.h.
 #include "ui/android_auto_screen.h"
 
 #include "hal/androidauto_client.h"
@@ -114,7 +110,7 @@ struct Widgets {
     int lost_ticks = 0;              // consecutive "Unreachable" polls while connected
 };
 
-enum class IdleMode { Waiting, PendingReady, Connecting, Failed };
+enum class IdleMode { Waiting, PendingReady, Connecting, Failed, NotInstalled };
 
 // How long a Connect tap shows "Connecting..." with no sign of a session
 // before giving up and offering "Try again".
@@ -125,7 +121,13 @@ constexpr uint32_t kResumeTimeoutMs = 5000;
 void render_idle_mode(Widgets * w, IdleMode mode) {
     if (static_cast<int>(mode) == w->shown_idle_mode) return;
     w->shown_idle_mode = static_cast<int>(mode);
+    const char * name = hal::selected_projection().name;
     switch (mode) {
+        case IdleMode::NotInstalled:
+            lv_label_set_text_fmt(w->title, "%s isn't included", name);
+            lv_label_set_text(w->subtitle, "This version of the software can't do that yet. You can change Phone Projection in Settings.");
+            lv_label_set_text(w->cta_label, "Connect (Wireless)");
+            break;
         case IdleMode::Waiting:
             lv_label_set_text(w->title, "Ready to connect");
             lv_label_set_text(w->subtitle, "Waiting for your phone. Not paired yet? Pair it from the Bluetooth screen.");
@@ -138,18 +140,18 @@ void render_idle_mode(Widgets * w, IdleMode mode) {
             break;
         case IdleMode::Connecting:
             lv_label_set_text(w->title, "Connecting to phone...");
-            lv_label_set_text(w->subtitle, "Establishing wireless Android Auto session...");
+            lv_label_set_text(w->subtitle, (std::string("Establishing wireless ") + name + " session...").c_str());
             lv_label_set_text(w->cta_label, "Connecting...");
             break;
         case IdleMode::Failed:
             lv_label_set_text(w->title, "Couldn't connect");
-            lv_label_set_text(w->subtitle, "Check that Bluetooth, Wi-Fi and Android Auto are on on the phone, then try again.");
+            lv_label_set_text(w->subtitle, (std::string("Check that Bluetooth, Wi-Fi and ") + name + " are on on the phone, then try again.").c_str());
             lv_label_set_text(w->cta_label, "Try again");
             break;
     }
     // Disabled while connecting: repeated taps used to spawn another
     // connect thread each time.
-    if (mode == IdleMode::Connecting) {
+    if (mode == IdleMode::Connecting || mode == IdleMode::NotInstalled) {
         lv_obj_add_state(w->cta_btn, LV_STATE_DISABLED);
     } else {
         lv_obj_clear_state(w->cta_btn, LV_STATE_DISABLED);
@@ -256,7 +258,7 @@ void poll_timer_cb(lv_timer_t * timer) {
     if (connected) {
         w->was_connected = true;
     } else if (w->was_connected) {
-        std::printf("%s ui: AA session ended/disconnected -- returning to LVGL menu\n",
+        std::printf("%s ui: phone session ended/disconnected -- returning to LVGL menu\n",
                     core::log_timestamp().c_str());
         w->was_connected = false;
         if (w->display_hidden) {
@@ -308,7 +310,7 @@ void poll_timer_cb(lv_timer_t * timer) {
     // resume_btn_cb()'s own comment. Only touched on an actual
     // transition, same reasoning as display_hidden above.
     if (nativeFocus && !w->showing_resume) {
-        lv_label_set_text(w->title, "Android Auto is running in the background");
+        lv_label_set_text(w->title, (std::string(hal::selected_projection().name) + " is running in the background").c_str());
         lv_label_set_text(w->subtitle, "The phone switched away from the projected view. Tap Resume to bring it back to the screen.");
         lv_label_set_text(w->cta_label, "Resume");
         lv_obj_remove_event_cb(w->cta_btn, connect_btn_cb);
@@ -350,7 +352,9 @@ void poll_timer_cb(lv_timer_t * timer) {
     if (!connected) {
         bool pendingReady = hal::has_pending_aa_connection();
         IdleMode mode;
-        if (status.name == "Connecting") {
+        if (!hal::projection_installed()) {
+            mode = IdleMode::NotInstalled;
+        } else if (status.name == "Connecting") {
             mode = IdleMode::Connecting;
         } else if (w->connect_tapped_ms != 0 && lv_tick_elaps(w->connect_tapped_ms) < kConnectTimeoutMs) {
             // Tapped recently; the sidecar may not report Connecting yet.

@@ -14,7 +14,16 @@ mkdir -p $d
 cat /dev/kmsg > $d/kernel.log 2>/dev/null &
 
 # Once, when things have settled: does Apple's CarPlay chip answer? If not, try again with its reset held high, as the factory does.
-{ sleep 60; apple-chip || apple-chip --release-reset; } > $d/apple-chip.log 2>&1 &
+# Then the CarPlay program's self-test, which signs with that chip and tries Bluetooth and Wi-Fi for a few seconds.
+{
+	sleep 60
+	{ apple-chip || apple-chip --release-reset; } > $d/apple-chip.log 2>&1
+	if pidof carplay-sidecar > /dev/null; then
+		echo "Not checked: CarPlay is selected, and its program runs already." > $d/carplay-check.log
+	else
+		carplay-sidecar --check > $d/carplay-check.log 2>&1
+	fi
+} &
 
 # Every 5 seconds for 15 minutes: each program's processor time so far, interrupts and serial characters.
 # One cat for everything; tools/cpu-report.py on a PC works out who was busy when.

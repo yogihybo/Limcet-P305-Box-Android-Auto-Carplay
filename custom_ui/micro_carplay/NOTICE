@@ -1,0 +1,14 @@
+micro_carplay is the CarPlay part of the Prado firmware, written in C.
+
+Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
+
+LIVI is Copyright (C) 2025-2026 Lasse Heitgres, GPL-3.0-or-later. Its licence has an additional term under
+section 7(b): any work that contains LIVI or a part of it, also when translated into another programming
+language, must keep the line above in its Appropriate Legal Notices, such as an About screen, and in its
+documentation. So that line has to stay here, in the README and on the About screen.
+
+The protocol code here is LIVI's Rust code (release 11.0.1, commit e41e9ae1) rewritten in C. It is
+GPL-3.0-or-later too.
+
+How to use the ARK1668's Apple authentication chip, and which parts to port first, came from
+OpenP2000 by gozmanyoni (https://github.com/gozmanyoni/OpenP2000).

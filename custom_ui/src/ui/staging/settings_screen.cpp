@@ -6,6 +6,7 @@
 #include "ui/staging/modal.h"
 #include "core/config_store.h"
 #include "core/navigation.h"
+#include "hal/projection.h"
 #include "hal/audio.h"
 #include "hal/display_ctrl.h"
 #include "hal/mcu_input.h"
@@ -767,8 +768,7 @@ lv_obj_t * create_settings_screen() {
         lv_obj_set_style_pad_all(btn_box, 6, 0);
         lv_obj_clear_flag(btn_box, LV_OBJ_FLAG_SCROLLABLE);
 
-        std::string current_mode = core::default_store().get_string("ProjectionType", "AndroidAuto", "General");
-        bool is_carplay = (current_mode == "CarPlay");
+        bool is_carplay = hal::selected_projection().carplay;
 
         lv_obj_t * aa_btn = lv_button_create(btn_box);
         lv_obj_remove_style_all(aa_btn);
@@ -827,18 +827,14 @@ lv_obj_t * create_settings_screen() {
 
         lv_obj_add_event_cb(aa_btn, [](lv_event_t * e) {
             auto * ctx = static_cast<ProjectionCtx *>(lv_event_get_user_data(e));
-            core::default_store().set_string("ProjectionType", "AndroidAuto", "General");
-            core::default_store().save();
+            hal::select_projection(false);
             ctx->update_fn(false);
-            std::printf("%s [UI] Phone projection set to Android Auto\n", core::log_timestamp().c_str());
         }, LV_EVENT_CLICKED, ctx);
 
         lv_obj_add_event_cb(cp_btn, [](lv_event_t * e) {
             auto * ctx = static_cast<ProjectionCtx *>(lv_event_get_user_data(e));
-            core::default_store().set_string("ProjectionType", "CarPlay", "General");
-            core::default_store().save();
+            hal::select_projection(true);
             ctx->update_fn(true);
-            std::printf("%s [UI] Phone projection set to Apple CarPlay\n", core::log_timestamp().c_str());
         }, LV_EVENT_CLICKED, ctx);
 
         if (core::navigation::focus_group()) {
@@ -1046,6 +1042,8 @@ lv_obj_t * create_settings_screen() {
             lv_obj_t * cpu_val_lbl = add_info_row(modal, "CPU Usage", cpu_buf);
             lv_obj_t * mem_val_lbl = add_info_row(modal, "Free Memory (RAM)", mem_buf);
             add_info_row(modal, "Display & UI", ui_buf);
+            // LIVI's licence asks for this line where the program shows information about itself.
+            add_info_row(modal, "CarPlay", "Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)");
 
             struct SysInfoTimerData {
                 lv_obj_t * cpu_lbl = nullptr;

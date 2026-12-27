@@ -79,7 +79,7 @@ rootfs:
 	cd "$(ARKMICRO_DIR)/buildroot" && $(MAKE) BR2_EXTERNAL=../buildroot-external
 
 ui:
-	$(MAKE) -j$(JOBS) -C custom_ui ui androidauto-sidecar ladspa-eq
+	$(MAKE) -j$(JOBS) -C custom_ui ui androidauto-sidecar carplay-sidecar ladspa-eq
 
 image:
 	image/build.sh --image "$(IMAGE)"

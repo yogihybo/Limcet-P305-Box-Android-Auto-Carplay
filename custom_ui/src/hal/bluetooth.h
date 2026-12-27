@@ -132,6 +132,7 @@ bool start_pending_aa_connection();
 // Android Auto screen, same as it already does for the (now dead)
 // AaAutoStartWatcher trigger.
 bool consume_aa_navigate_request();
+void request_aa_navigate();  // for CarPlay, once it runs
 
 // Live Telemetry
 struct BluetoothTelemetry {

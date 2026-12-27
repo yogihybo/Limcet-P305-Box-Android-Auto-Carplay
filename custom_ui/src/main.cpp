@@ -95,7 +95,7 @@ core::AsyncWorker & reversing_volume_worker() {
 // not something that should block a real, otherwise-working boot.
 int acquireSingleInstanceLock() {
     constexpr const char * kLockPath = "/tmp/custom_ui.lock";
-    int fd = ::open(kLockPath, O_CREAT | O_RDWR, 0644);
+    int fd = ::open(kLockPath, O_CREAT | O_RDWR | O_CLOEXEC, 0644);
     if (fd < 0) {
         std::fprintf(stderr, "%s [UI] open(%s) failed: %s -- continuing without a single-instance guard\n",
                      core::log_timestamp().c_str(), kLockPath, std::strerror(errno));
@@ -234,7 +234,7 @@ int main() {
         // Starts BlueZ subsystem and sidecar in parallel with UI rendering
         hal::ensure_bluetooth_daemon_running();
         std::printf("%s [BT] BlueZ daemon launch requested\n", core::log_timestamp().c_str());
-        hal::try_spawn_androidauto_sidecar();
+        hal::start_projection_program();
 
         for (int i = 0; i < 30; ++i) {
             if (hal::is_bluez_active()) break;

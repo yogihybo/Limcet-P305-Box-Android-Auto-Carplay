@@ -458,9 +458,8 @@ on this box, with the stock software too.
 
 ### What CarPlay would need
 
-`custom_ui` has never had working CarPlay. Its CarPlay screen (added 2026-08-26) only watches for the file
-`/tmp/carplay`, and `carplay-sidecar` is an empty placeholder. The plan was to bring the working parts
-across from stock. **CarPlay has never been tested in this project, in any interface,** because no iPhone
+`custom_ui` has never had working CarPlay. Until 2026-12-27 its CarPlay screen only watched for the file
+`/tmp/carplay`; now it shows and controls `carplay-sidecar`, described below. The plan was first to bring the working parts across from stock. **CarPlay has never been tested in this project, in any interface,** because no iPhone
 was available. Older notes that say "CarPlay/Android Auto works" are only about Android Auto.
 
 What reading the stock files shows (2026-12-24):
@@ -472,7 +471,8 @@ What reading the stock files shows (2026-12-24):
   [the evidence](reference/HARDWARE_AND_SOC_REFERENCE.md#apple-authentication). Our kernel has
   `/dev/i2c-N` support built in. `tools/apple-chip` asks the chip for its version, and a development image does so at each
   start (`boot-log/1/apple-chip.log`). **It answered in the car on 2026-12-27, under Linux 6.18:** device version `05`,
-  firmware `01`, protocol 2.0, device ID `00 00 02 00`, certificate length 908 bytes. Signing hasn't been tried.
+  firmware `01`, protocol 2.0, device ID `00 00 02 00`, certificate length 908 bytes. The same day the CarPlay
+  self-test had it sign something: that worked, and the signature fits its certificate.
   OpenP2000 uses the same kind of chip the same way.
 - **Its interface is D-Bus:** `requestLinkStatus`, `requestTouchStatus`, `requestKeyValue`,
   `requestWheelStatus`, `requestKnobStatus`, `requestSetPhoneBTAddr`, and the signal `onLinkStatusChange`.
@@ -480,20 +480,32 @@ What reading the stock files shows (2026-12-24):
   `libpng15` and `libjpeg.so.9`. It decodes with `libmfc.so`, which needs the vendor's
   `/dev/hx170dec` and `/dev/memalloc`; our kernel has neither, so its video would need another way.
 
-**The plan is to port OpenP2000's CarPlay instead of the stock program.**
-[OpenP2000](https://github.com/gozmanyoni/OpenP2000) has CarPlay working on the same SoC, using
-[LIVI](https://github.com/f-io/LIVI) with its own patches. That avoids the closed files and the old libraries above. It
-would start as a separate test image after 1.0.1, keeping the credits and licence terms of both projects. The order its
-author suggests:
+**The plan is our own small CarPlay program in C,** [`micro_carplay`](../custom_ui/micro_carplay/README.md), on the branch
+`carplay`. It's a rewrite of what is needed from [LIVI](https://github.com/f-io/LIVI), which
+[OpenP2000](https://github.com/gozmanyoni/OpenP2000) has working on the same SoC. That avoids the closed files and old
+libraries above. LIVI itself is written in Rust and brings GStreamer, PipeWire and Avahi, which is a lot for a box with
+166 MB of memory; on the PC it serves as the reference to test against. The steps:
 
-1. The Apple chip, Bluetooth, and the Wi-Fi access point with IPv6, which LIVI's CarPlay listener needs. Only the chip's
-   version details have been read here so far.
-2. LIVI's core, helper and media host, with no interface.
-3. Video, then sound and the microphone.
-4. Touch and buttons, then our own interface on top. Wired CarPlay last.
+1. **On a PC: pairing, encryption and message formats, compared with LIVI.** Done on 2026-12-27. A simulated iPhone pairs
+   with our code, and it gives the same answers as LIVI to thousands of random questions. The code is about 33 KB.
+2. **On the box, without an iPhone: the Apple chip, the Bluetooth service, announcing CarPlay on the network, IPv6.**
+   Done on 2026-12-27: every part of the self-test passed in the car, and the chip took 231 ms to give its certificate and
+   sign. No phone was involved. On a PC the program goes through all of it with a simulated iPhone, a
+   pretended chip and a stand-in for BlueZ. Development images run `carplay-sidecar --check` a minute after each start and
+   keep the result in `boot-log/1/carplay-check.log`.
+3. **On a PC: a simulated phone runs a whole session with video, sound and touch.** Done on 2026-12-27, also with the
+   box's own build in an emulator. In 30 random sessions the phone got the same answers and commands as from LIVI. The
+   program is 3.3 MB, with the decoders for AAC and Opus, and used 10 MB of memory in a session on the PC. How much of the
+   box's processor it needs isn't measured. Phone calls are an open question, see its README.
+4. In the car, with a borrowed iPhone and a separate test image. `custom_ui` is ready for it: Settings, "Phone Projection"
+   chooses between Android Auto and CarPlay, and only the chosen program runs.
 
-Its screen size, display output, knob and MCU keys, sound routing and start-up scripts are specific to the P2000 and
-would need replacing. A real session, including signing in with the Apple chip, needs an iPhone.
+   The first switch to CarPlay and back in the car (2026-12-27) left Android Auto "unreachable" until a reboot. Its program
+   had started `hostapd`, which inherited its lock file and kept it, so each new copy thought another was running. Now
+   nothing is inherited. `custom_ui` also switches Wi-Fi on for CarPlay if it's off, because CarPlay's program
+   needs it from the start. Both corrections still have to be tried in the car.
+
+Wired CarPlay isn't part of this. Only step 4 can show that a real iPhone accepts us.
 
 Unknown about the stock program: whether it runs on our root filesystem, how it gets its Bluetooth link without `blueware`, and
 whether its video and sound can share the hardware with `custom_ui`. These are closed vendor files, so
@@ -528,7 +540,7 @@ These still appear in older documents. Don't start from them.
 | Does Bluetooth come back after a restart that keeps the power on? | It didn't with a short reset (25 December 2026). With a longer one it did, two times out of two (26 December 2026). More restarts would make this certain. See [section 9](#9-bluetooth-wi-fi-and-usb) |
 | Does Linux 6.18 hold up over long drives and many starts? | In use since 25 December 2026, including a longer drive on 26 December (two recordings, 16 and 19 minutes, with no crashes or USB errors). More weeks of driving are under way |
 | Does OpenSSH 10.6p2 work in the box? | It replaced 7.9p1. It has no OpenSSL, so it accepts only Ed25519 keys and passwords. Logins pass on a PC |
-| Does OpenP2000's CarPlay work on the P305? | It's the planned way to get CarPlay. See [section 13](#what-carplay-would-need) |
+| Will an iPhone accept `micro_carplay`? | It gives a simulated phone the same answers as LIVI in whole sessions, but no iPhone has been tried. See [section 13](#what-carplay-would-need) |
 | What is on `/dev/ttyS2`? | Stock software talks to something there at 4800 baud |
 | What corrupted the SD card in July 2026? | Until it's known, treat unidentified pins as unsafe |
 

@@ -15,8 +15,9 @@ reversing camera, with a fully open, customizable UI.
   submodule chain) — see `micro_aap/README.md` for its own architecture.
   Built as a standalone binary (`androidauto-sidecar`) and staged into
   `build/` automatically by the `ui`/`all` Makefile targets.
-- **CarPlay**: not working. `carplay-sidecar` (`carplay/`) is an empty placeholder for a client of the
-  vendor's `carplay` program, which isn't in the image. See
+- **CarPlay**: not working yet. `carplay-sidecar` (`micro_carplay/`), in C like `micro_aap`, runs whole sessions with a
+  simulated iPhone; no real one has been tried. Choose it in Settings, under "Phone Projection". `src/hal/projection.cpp`
+  runs the program of the chosen one, and both use the same screen and commands. Only development images have it. See
   [What CarPlay would need](../docs/TECHNICAL.md#what-carplay-would-need).
 
 See [How it works](../docs/HOW_IT_WORKS.md) for how this connects to the rest of the system.
@@ -33,10 +34,10 @@ custom_ui/
 │   └── hal/                      hardware abstraction: fb0/ark_display
 │                                 ioctls, ALSA, MCU serial, BlueZ D-Bus,
 │                                 Android Auto client socket
-├── carplay/                 carplay-sidecar: placeholder, does nothing yet
-│   └── main.cpp
 ├── micro_aap/                androidauto-sidecar: pure-C AAP protocol
 │                               implementation, own Makefile/README
+├── micro_carplay/            carplay-sidecar: CarPlay in C, unfinished,
+│                               own Makefile/README
 ├── third_party/               vendored deps (lvgl, nanopb, bluez_uapi)
 ├── ladspa_eq/                 system-wide EQ/loudness LADSPA plugin
 ├── etc/                       runtime config staged into build/ (ALSA,

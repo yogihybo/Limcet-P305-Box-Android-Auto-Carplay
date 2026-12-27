@@ -4,7 +4,7 @@
 # Primary Targets:
 #   - ui                  : LVGL 9 GUI + Hardware Abstraction Layer + BlueZ Client
 #   - androidauto-sidecar : Micro-AAP C sidecar (Nanopb + OpenSSL + ALSA)
-#   - carplay-sidecar     : CarPlay projection sidecar daemon
+#   - carplay-sidecar     : micro_carplay, CarPlay in C (unfinished, development images only)
 # ==============================================================================
 
 ARKMICRO_DIR         ?= $(abspath $(CURDIR)/../../linux-arkmicro)
@@ -38,11 +38,8 @@ UI_OBJS       := $(patsubst src/%.cpp,$(BUILD_DIR)/ui-obj/%.o,$(UI_SRCS))
 UI_C_SRCS     := $(filter-out src/androidauto/%,$(shell find src -name '*.c'))
 UI_C_OBJS     := $(patsubst src/%.c,$(BUILD_DIR)/ui-obj/%.o,$(UI_C_SRCS))
 
-# --- CarPlay Sidecar Binary ---
+# --- CarPlay Sidecar Target ---
 SIDECAR_TARGET   := $(BUILD_DIR)/carplay-sidecar
-SIDECAR_SRCS     := $(shell find carplay -name '*.cpp')
-SIDECAR_OBJS     := $(patsubst carplay/%.cpp,$(BUILD_DIR)/sidecar-obj/%.o,$(SIDECAR_SRCS))
-SIDECAR_INCLUDES := -Icarplay
 
 # --- Android Auto Sidecar Target ---
 ANDROIDAUTO_SIDECAR_TARGET := $(BUILD_DIR)/androidauto-sidecar
@@ -185,19 +182,16 @@ $(BUILD_DIR)/video-play: video_decoder/video_play.c video_decoder/video_protocol
 	$(CROSS_COMPILE)gcc -std=gnu11 -Wall -Wextra -Os -s -o $@ $<
 
 # --- CarPlay Sidecar Target ---
-$(SIDECAR_TARGET): $(SIDECAR_OBJS)
+$(SIDECAR_TARGET): $(ANDROIDAUTO_SIDECAR_TARGET) FORCE
 	@mkdir -p $(dir $@)
-	$(CXX) $(LDFLAGS) -o $@ $^ $(LIBS)
-	@echo "Built $@"
-
-$(BUILD_DIR)/sidecar-obj/%.o: carplay/%.cpp
-	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) $(SIDECAR_INCLUDES) -c -o $@ $<
+	$(MAKE) -C micro_carplay BUILDROOT_OUTPUT_DIR=$(BUILDROOT_OUTPUT_DIR) CROSS_COMPILE=$(CROSS_COMPILE)
+	cp micro_carplay/build/carplay-sidecar $@
 
 # --- Clean Target ---
 clean:
 	rm -rf $(BUILD_DIR)
 	$(MAKE) -C micro_aap clean
+	$(MAKE) -C micro_carplay clean
 
 -include $(shell find $(BUILD_DIR) -name '*.d' 2>/dev/null)
 

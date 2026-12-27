@@ -60,9 +60,10 @@ Make a new one when the page or the version changes, look at it, and commit it w
 ## Release
 
 1. Make a new [screenshot](#screenshots) with the release's version, then commit everything, in both repositories.
-2. Build and check the package:
+2. Tag it on this PC, because the box shows the tag as its version. Then build and check the package:
 
    ```sh
+   git tag -a v1.0.0-rc1 -m "v1.0.0-rc1"
    make release VERSION=1.0.0-rc1
    ```
 
@@ -72,10 +73,9 @@ Make a new one when the page or the version changes, look at it, and commit it w
 3. Write **that image** to a card and go through the checklist on a real box.
 4. Push both repositories, including the exact `linux-arkmicro` commit in the manifest. The image
    contains GPL software, so its source has to be available to anyone who gets the image.
-5. Tag and publish:
+5. Publish:
 
    ```sh
-   git tag -a v1.0.0-rc1 -m "v1.0.0-rc1"
    git push origin v1.0.0-rc1
    gh release create v1.0.0-rc1 --prerelease dist/prado-custom-ui-1.0.0-rc1.*
    ```

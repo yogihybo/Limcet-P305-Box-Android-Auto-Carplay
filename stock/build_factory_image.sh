@@ -83,7 +83,9 @@ P="$IMAGE.part"; rm -f "$P"; truncate -s 1024M "$P"
 printf '%s\n' 'start=1MiB, size=63MiB, type=c, bootable' 'start=65MiB, size=700MiB, type=83' 'start=766MiB, type=83' | sfdisk -q --label dos "$P"
 truncate -s 63M "$W/p1"; truncate -s 700M "$W/p2"; truncate -s 258M "$W/p3"
 mkfs.fat -F 32 -n BOOT -h 2048 "$W/p1" >/dev/null
-mcopy -i "$W/p1" "$B"/* ::
+# UBOOT.BIN first: the factory loader only looks at the first two entries of the root folder.
+mcopy -i "$W/p1" "$B/UBOOT.BIN" ::
+find "$B" -mindepth 1 -maxdepth 1 ! -name UBOOT.BIN -print0 | sort -z | xargs -0 sh -c 'mcopy -i "$0" "$@" ::' "$W/p1"
 # Without these two features, so that U-Boot and older kernels can read it.
 mkfs.ext4 -q -F -O ^64bit,^metadata_csum -L rootfs   -d "$R" "$W/p2"
 mkfs.ext4 -q -F -O ^64bit,^metadata_csum -L userdata -d "$D" "$W/p3"

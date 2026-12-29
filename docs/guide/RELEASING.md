@@ -51,7 +51,7 @@ The README's picture of the System Information page is drawn on the PC by the in
 
 ```sh
 sudo apt install qemu-user-static
-make screenshot VERSION=v1.0.1      # -> docs/images/system-info.png
+make screenshot VERSION=v1.0.2      # -> docs/images/system-info.png
 ```
 
 Make a new one when the page or the version changes, look at it, and commit it with the change.
@@ -83,7 +83,8 @@ Make a new one when the page or the version changes, look at it, and commit it w
 ### Hardware checklist
 
 - [ ] Boots to `custom_ui` from a cold start and from a quick off/on
-- [ ] Card only: shows **Loading SD**, and starts about as fast as before
+- [ ] Card only, **freshly written with this image**: shows **Loading SD**, and starts about as fast as before. Don't release without this one:
+      1.0.0 and 1.0.1 couldn't start from a card, and it wasn't noticed because this was left out
 - [ ] Card and a stick with the image: shows **Loading USB**, and `/data` is on `/dev/sda3`
 - [ ] Card and a stick without the image: ends up starting from the card
 - [ ] Card and a phone in the USB port at power-on: starts from the card

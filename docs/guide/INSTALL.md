@@ -122,7 +122,8 @@ are lost at power-off. `/etc/prado-release` says which build is running.
 ## If it doesn't start
 
 - **The stock interface appears:** if you never saw **Loaded U-Boot**, the box didn't read the card.
-  Reseat it, or write it again and check the checksum. If you saw **Loading NAND**, the box read the
+  Images 1.0.0 and 1.0.1 never start from a card; use 1.0.2 or later. Otherwise reseat the card, or write it
+  again and check the checksum. Don't rearrange the files on it: `UBOOT.BIN` has to stay the first one. If you saw **Loading NAND**, the box read the
   card but couldn't start the new system from it.
 - **Nothing appears:** remove the card and confirm stock still starts. Then write the card again, or
   try another one.

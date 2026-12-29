@@ -6,16 +6,16 @@ Auto, running from a microSD card or a USB stick.
 
 - **Easy to undo:** it never writes to the box's internal flash. Remove the microSD card and the
   stock firmware is back.
-- **CarPlay is experimental:** 1.0.1 includes it, but no real iPhone has been tried yet.
+- **CarPlay is experimental:** it's included, but no real iPhone has been tried yet.
   [Help test it](#test-carplay-with-an-iphone), or use the stock firmware if you need CarPlay you can rely on.
 - **Tested on one car:** a Toyota Prado 150 with a Limcet P306. Other cars and boxes may not work.
-- **Current release:** [1.0.1](https://github.com/yogihybo/Limcet-P305-Box-Android-Auto-Carplay/releases/latest), December 2026. It
-  fixes music pausing during Android Auto. Tested in the car from a USB stick, including a longer drive. A phone call
-  during Android Auto, and running it from the microSD card alone, haven't been checked yet.
+- **Current release:** [1.0.2](https://github.com/yogihybo/Limcet-P305-Box-Android-Auto-Carplay/releases/latest), December 2026. It
+  fixes starting from the microSD card: **the box ignored cards with 1.0.0 or 1.0.1.** The system itself was tested in the car
+  from a USB stick, including a longer drive. A phone call during Android Auto hasn't been checked yet, nor has 1.0.2 from a card.
 
 ![The System Information page](docs/images/system-info.png)
 
-*The System Information page in version 1.0.1. Drawn on a PC by the interface's own code, with readings from the test
+*The System Information page in version 1.0.2. Drawn on a PC by the interface's own code, with readings from the test
 car.*
 
 > [!WARNING]
@@ -145,7 +145,7 @@ the card, it's ignored. Nothing in the box has changed.
 
 | What you see | Try this |
 |---|---|
-| The stock Limcet interface, and never **Loaded U-Boot** | The box didn't read the card. Reseat it, or write it again |
+| The stock Limcet interface, and never **Loaded U-Boot** | Check the version: **1.0.0 and 1.0.1 can't start from a card**, because of a fault in the images. Use 1.0.2 or later. Otherwise the box didn't read the card: reseat it, or write it again |
 | **Loading NAND**, then the stock interface | The box read the card, but couldn't start the new system from it. Turn the ignition off and on. If it happens again, write the card again |
 | Nothing at all | Take the card out and check that stock still starts. Then try another card |
 | It fails to start with an extension cable | Put the card straight into the box. If that works, try a shorter or better cable |
@@ -303,7 +303,7 @@ The result is `dist/prado-custom-ui-dev.img`. Write it to a card or stick as in
 | The kernel or a driver, in `linux-arkmicro` | `make kernel`, then `make image` |
 | U-Boot, in `linux-arkmicro` | `make uboot`, then `make image` |
 | The base system (Buildroot), in `linux-arkmicro` | `make rootfs`, then `make image` |
-| The System Information page, shown at the top of this README | `make screenshot VERSION=v1.0.1` |
+| The System Information page, shown at the top of this README | `make screenshot VERSION=v1.0.2` |
 
 `make screenshot` draws the page on the PC, in an emulator, so you don't need a box or a camera.
 [How it works](tools/ui-screenshot/README.md) explains what it needs and which readings are supplied.

@@ -40,6 +40,10 @@ echo "Boot partition"
 for f in UBOOT.BIN zImage ark1668_limcet_p305.dtb uEnv.txt bootlogo.raw bootlogo_sd.raw bootlogo_usb.raw bootlogo_nand.raw arkdata.ini uboot_stock.bin zImage_stock reversingtrack.raw; do
     check "$f" env MTOOLS_SKIP_CHECK=1 mcopy -n -i "$W/p1" "::$f" "$W/$f"
 done
+check "UBOOT.BIN is where the factory loader looks: among the first two entries" python3 -I -c '
+import struct,sys
+f=open(sys.argv[1],"rb"); v=f.read(512); n=v[16]*struct.unpack_from("<I",v,36)[0]; spc=v[13]; res,=struct.unpack_from("<H",v,14); clus,=struct.unpack_from("<I",v,44)
+f.seek((res+n+(clus-2)*spc)*512); d=f.read(64); sys.exit(b"UBOOT   BIN" not in (d[:11],d[32:43]))' "$W/p1"
 check "UBOOT.BIN has the ARK header" python3 -I -c 'import struct,sys; sys.exit(struct.unpack_from("<I",open(sys.argv[1],"rb").read(64),60)[0]!=0x12345678)' "$W/UBOOT.BIN"
 check "uEnv.txt keeps U-Boot's own start order" sh -c "! grep -qE '^(uenvcmd|bootcmd)=' '$W/uEnv.txt'"
 check "uEnv.txt starts with a read-only root" grep -qE '^bootargs_common=.* ro ' "$W/uEnv.txt"

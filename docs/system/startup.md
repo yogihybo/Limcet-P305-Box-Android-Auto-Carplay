@@ -6,7 +6,7 @@ Part of [How it works](../HOW_IT_WORKS.md). Describes the system as it is now.
 
 | Step | Runs | Where it's defined |
 |---|---|---|
-| 1 | Factory loader (internal flash) finds `UBOOT.BIN` on the card. It needs the ARK header, which the image builder adds | closed source; [notes](../reference/UBOOT_REVERSE_ENGINEERING.md) |
+| 1 | Factory loader (internal flash) finds `UBOOT.BIN` on the card. It needs the ARK header, which the image builder adds, and has to be the first file on the card | closed source; [notes](../reference/UBOOT_REVERSE_ENGINEERING.md) |
 | 2 | U-Boot reads its settings from `uEnv.txt` on the card, then follows its built-in order | `image/build.sh` writes the file; `CONFIG_BOOTCOMMAND` in linux-arkmicro has the order |
 | 3 | `bootcheck` counts starts. After 3 unconfirmed ones it goes to the stock firmware | `u-boot/board/arkmicro/ark1668_limcet_p305/ark1668_boot_cmds.c` in linux-arkmicro |
 | 4 | `bootusb`, or `bootmmc` if there's no usable stick, loads the kernel and device tree, corrects the panel timing from `arkdata.ini`, and starts the kernel with a 20-second watchdog running | same file |

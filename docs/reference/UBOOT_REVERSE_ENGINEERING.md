@@ -27,6 +27,28 @@ Disassembly of the newer file (ARM, offsets from the start of the file):
 This was read from the update packages, not from the box's own chip, so a different loader version on
 another box can't be ruled out.
 
+## The loader only finds `UBOOT.BIN` in the first two folder entries (2026-12-29)
+
+[Issue #3](https://github.com/yogihybo/Limcet-P305-Box-Android-Auto-Carplay/issues/3): a Smart-P306 in a BMW ignored cards with 1.0.0 and 1.0.1
+and started stock. The same `Stepldr.bin` (md5 `6f1f22c5…`), offsets from the start of the file:
+
+- `0x313c` finds the FAT32 partition and reads **one sector** of its root folder.
+- `0x34b4`-`0x34e4` compares 11 bytes with `UBOOT   BIN` at offset 0, then at offset 32. There is no loop. If neither matches, it prints
+  `Not found UBOOT.BIN.`, and the main function goes on to U-Boot in NAND.
+- The volume name is entry 0, so `UBOOT.BIN` has to be entry 1: the first file written after formatting.
+
+Since 24 December 2026 (`7202fd1f`) the image builder copied the files in alphabetical order, with long file names, which put it at entry 18. The
+older builder copied it first. The test car didn't show it, because its card was written before that and only supplies U-Boot for the stick.
+
+`tools/check_loader_reads_image.py` runs the loader's own card routine in an emulator, with sectors read from an image file:
+
+| Image | What the loader prints |
+|---|---|
+| 1.0.0, 1.0.1 | `Not found UBOOT.BIN.`, `check_loaderfile fail.` |
+| 1.0.1 with only the file order changed | `Launch UBOOT from sd...`, and jumps to `0x30000` with all of `UBOOT.BIN` there |
+
+`image/verify.sh` now fails if the file is anywhere else.
+
 ## Stock boot loop — disassembly findings
 
 The stock U-Boot has a custom boot loop, not a standard `bootdelay` countdown. Disassembly of the binary (`TEXT_BASE=0x00030000`, function at `0x0003cf3c`) confirms the mechanism:

@@ -524,7 +524,10 @@ run mkfs.fat -F32 -n BOOT -h 2048 -g 64/63 "$P1_IMG"
 if $DRY_RUN; then
     echo -e "${DIM}  [dry-run] mcopy $MNT1/* -> p1${RESET}"
 else
-    MTOOLS_SKIP_CHECK=1 mcopy -i "$P1_IMG" -m "$MNT1"/* ::
+    # UBOOT.BIN goes first: the factory loader looks at the first two entries of the root folder only (the first is
+    # the volume name). Anywhere else, it starts the stock firmware.
+    MTOOLS_SKIP_CHECK=1 mcopy -i "$P1_IMG" -m "$MNT1/UBOOT.BIN" ::
+    find "$MNT1" -mindepth 1 -maxdepth 1 ! -name UBOOT.BIN -print0 | sort -z | MTOOLS_SKIP_CHECK=1 xargs -0 sh -c 'mcopy -i "$0" -m "$@" ::' "$P1_IMG"
 fi
 run mkfs.ext4 -q -O "$EXT4_COMPAT" -L rootfs -d "$MNT2" -F "$P2_IMG"
 run mkfs.ext4 -q -O "$EXT4_COMPAT" -L userdata -F "$P3_IMG"

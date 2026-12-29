@@ -135,6 +135,8 @@ flowchart LR
 - **Stepldr** looks for `UBOOT.BIN` on the card's first FAT partition. It only accepts a file with
   a 96-byte ARK header (magic `0x12345678`), which `build_tools/inject_ark_header.py` adds. This is
   what makes a normal install possible without touching internal flash.
+- **`UBOOT.BIN` must be the first file written to that partition.** Stepldr compares only the first two entries of the
+  root folder, and the volume name takes the first. Images 1.0.0 and 1.0.1 had it at entry 18, so the box ignored the card.
 - **Three programs choose what to start, each with its own order:**
 
   | Program | Order | USB? |
